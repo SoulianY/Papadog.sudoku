@@ -94,12 +94,3 @@ export async function followers() {
   const snap = await limit(s.fs.getDocs(s.fs.collection(s.db, 'papadog_players', s.uid, 'followers')));
   return snap.docs.map((d) => d.id);
 }
-
-// Unfriend both ways: drop their note on my record and mine on theirs, so neither comes back on a sync.
-export async function unlink(uid) {
-  const s = await connect();
-  await limit(Promise.all([
-    s.fs.deleteDoc(s.fs.doc(s.db, 'papadog_players', s.uid, 'followers', uid)),
-    s.fs.deleteDoc(s.fs.doc(s.db, 'papadog_players', uid, 'followers', s.uid)),
-  ]));
-}

@@ -50,10 +50,9 @@ async function render() {
     ? data.friends.map((uid) => {
       const p = data.players[uid] ?? { name: '(불러오지 못함)', code: '' };
       const li = document.createElement('li');
-      li.innerHTML = '<span class="f-name"></span><span class="f-code"></span><button class="remove">삭제</button>';
+      li.innerHTML = '<span class="f-name"></span><span class="f-code"></span>';
       li.querySelector('.f-name').textContent = p.name;
       li.querySelector('.f-code').textContent = p.code;
-      li.querySelector('.remove').dataset.uid = uid;
       return li;
     })
     : [Object.assign(document.createElement('li'), { className: 'empty', textContent: '친구 코드를 추가하면 게임별 순위를 비교할 수 있어요.' })]));
@@ -136,7 +135,6 @@ $('.add').addEventListener('submit', async (e) => {
     await cloud.follow(friend.uid);
     data.friends.push(friend.uid);
     data.linked = [...(data.linked ?? []), friend.uid];
-    data.removed = (data.removed ?? []).filter((u) => u !== friend.uid);
     data.players[friend.uid] = friend;
     save(data);
     input.value = '';
@@ -145,20 +143,6 @@ $('.add').addEventListener('submit', async (e) => {
   } catch {
     say('서버에 연결하지 못했어요. 잠시 뒤 다시 해 주세요.');
   }
-});
-
-$('.friends').addEventListener('click', (e) => {
-  const btn = e.target.closest('.remove');
-  if (!btn) return;
-  const uid = btn.dataset.uid;
-  if (!confirm(`${data.players[uid]?.name ?? '이 친구'}님을 친구 목록에서 뺄까요?`)) return;
-  data.friends = data.friends.filter((u) => u !== uid);
-  data.linked = (data.linked ?? []).filter((u) => u !== uid);
-  data.removed = [...(data.removed ?? []), uid]; // both notes are deleted on the next online sync
-  delete data.players[uid];
-  save(data);
-  render();
-  sync();
 });
 
 // ---------- one game's full ranking ----------

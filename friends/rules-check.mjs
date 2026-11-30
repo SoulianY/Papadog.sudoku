@@ -65,7 +65,7 @@ test('anyone signed in can read one record or code, nobody can list them, nobody
   await assertFails(getDoc(doc(anon, 'papadog_players', 'alice')));
 });
 
-test('adding a friend leaves a note only the added person can list, and only as yourself', async () => {
+test('adding a friend leaves a note only the added person can list, only as yourself, and nobody deletes it', async () => {
   const bob = env.authenticatedContext('bob').firestore();
   await join(bob, 'bob', 'BBB234');
   const alice = env.authenticatedContext('alice').firestore();
@@ -76,9 +76,7 @@ test('adding a friend leaves a note only the added person can list, and only as 
   await assertFails(setDoc(doc(alice, 'papadog_players/bob/followers/alice'), { at: serverTimestamp(), extra: 1 }));
   await assertSucceeds(getDocs(collection(bob, 'papadog_players/bob/followers')));
   await assertFails(getDocs(collection(alice, 'papadog_players/bob/followers')));
-  const carol = env.authenticatedContext('carol').firestore();
-  await assertFails(deleteDoc(doc(carol, 'papadog_players/bob/followers/alice')));
-  await assertSucceeds(deleteDoc(doc(bob, 'papadog_players/bob/followers/alice')));
-  await assertSucceeds(setDoc(doc(alice, 'papadog_players/bob/followers/alice'), { at: serverTimestamp() }));
-  await assertSucceeds(deleteDoc(doc(alice, 'papadog_players/bob/followers/alice')));
+  // There is no unfriending, so nobody deletes these notes.
+  await assertFails(deleteDoc(doc(bob, 'papadog_players/bob/followers/alice')));
+  await assertFails(deleteDoc(doc(alice, 'papadog_players/bob/followers/alice')));
 });
