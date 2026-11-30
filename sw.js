@@ -1,5 +1,7 @@
 // Offline support: precache the game list, then network-first so updates show up on the next load.
-// Each game's files are cached the first time it is opened.
+// Each game's files are cached the first time it is opened. Online requests revalidate with the server
+// (cache: 'no-cache') instead of using the browser's HTTP cache, which GitHub Pages keeps for 10 minutes,
+// so an installed app picks up a new release as soon as it is published.
 const CACHE = 'games';
 const FILES = [
   './',
@@ -26,7 +28,7 @@ self.addEventListener('activate', (e) => {
 self.addEventListener('fetch', (e) => {
   if (e.request.method !== 'GET' || new URL(e.request.url).origin !== location.origin) return;
   e.respondWith(
-    fetch(e.request)
+    fetch(e.request, { cache: 'no-cache' })
       .then((res) => {
         const copy = res.clone();
         caches.open(CACHE).then((c) => c.put(e.request, copy));
