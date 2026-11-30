@@ -239,6 +239,7 @@ fit/test/             조각·풀이기·판 카드 검증
 - 온라인: 페이지를 열 때 내 기록을 올리고 친구 기록을 새로 받음. 게임 선택 화면을 열 때도 기록이 바뀌었으면 백그라운드로 올림
 - 오프라인: 마지막으로 받은 친구 기록을 언제 받았는지와 함께 보여줌. 친구 추가는 온라인에서만
 - 저장소: Firestore(푸드파이터와 같은 Firebase 프로젝트). `papadog_codes/{코드}`(주인), `papadog_players/{사용자}`(이름·코드·게임별 숫자). 규칙(`friends/firestore.rules`): 코드는 만들기만 되고 남의 코드는 못 가져감, 기록은 본인만 씀, 하나씩 읽기만 되고 목록 조회는 막힘. 친구 추가 기록(`papadog_players/{uid}/followers/{fid}`)은 추가한 본인 이름으로만 만들고, 목록은 추가된 사람만 읽고, 아무도 지우지 못함
+- 규칙 배포: `friends/firestore.rules`의 `papadog-start`~`papadog-end` 블록을 푸드파이터 저장소 `firestore.rules`에 그대로 넣고 `rules-test/papadog.test.js`도 맞춘 뒤 푸드파이터 기본 브랜치에 올린다. 푸드파이터의 GitHub Actions(`deploy.yml`)가 규칙 테스트 후 Firebase에 게시한다. 게임 코드는 규칙이 게시된 뒤에 배포한다
 - 설정: `friends/firebase-config.js`에 Firebase 웹 앱 설정값. 비어 있으면 온라인 기능이 꺼지고 내 기록만 보임
 
 ```

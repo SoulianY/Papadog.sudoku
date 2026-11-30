@@ -1,6 +1,7 @@
 rules_version = '2';
 // 파파독 게임 친구 전적. Firestore 프로젝트를 푸드파이터와 같이 쓰므로, 아래 두 match 블록을
-// 푸드파이터 firestore.rules의 `match /databases/{db}/documents { ... }` 안에 그대로 넣어 함께 배포한다.
+// 푸드파이터 firestore.rules의 `match /databases/{db}/documents { ... }` 안에 그대로 넣는다.
+// 푸드파이터 기본 브랜치에 올리면 GitHub Actions(deploy.yml)가 규칙 테스트 뒤 Firebase에 게시한다.
 service cloud.firestore {
   match /databases/{db}/documents {
     // papadog-start
