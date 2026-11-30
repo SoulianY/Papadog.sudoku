@@ -17,7 +17,7 @@ test('my stats come from each game\'s own records', () => {
   const stats = myStats((k) => store[k] ?? null, new Set([nine(2)]));
   assert.deepEqual(stats, {
     sudoku6: 1, sudokuEasy: 2, sudoku: 1, blocks: 1520, itda: 2, drop: 8400, charye: 1, chulcha: 0,
-    baseball: 4, lights: 0, bridges: 3, pairs: 0, hanoi: 0, pipes: 0, fit: 6,
+    baseball: 2.5, lights: 0, bridges: 3, pairs: 0, hanoi: 0, pipes: 0, fit: 4,
   });
   assert.deepEqual(Object.keys(stats).sort(), GAMES.map((g) => g.id).sort());
 });

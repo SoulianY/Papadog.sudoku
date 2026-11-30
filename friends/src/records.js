@@ -9,17 +9,18 @@ export const GAMES = [
   { id: 'drop', name: '낙하', unit: '점' },
   { id: 'charye', name: '차례', unit: '단계' },
   { id: 'chulcha', name: '출차', unit: '단계' },
-  { id: 'baseball', name: '숫자야구', unit: '승' },
+  { id: 'baseball', name: '숫자야구', unit: '점' },
   { id: 'lights', name: '불 끄기', unit: '단계' },
   { id: 'bridges', name: '다리 놓기', unit: '단계' },
   { id: 'pairs', name: '짝 맞추기', unit: '단계' },
   { id: 'hanoi', name: '하노이의 탑', unit: '단계' },
   { id: 'pipes', name: '파이프 잇기', unit: '단계' },
-  { id: 'fit', name: '딱맞춤', unit: '승' },
+  { id: 'fit', name: '딱맞춤', unit: '점' },
 ];
 
 const count = (o) => (o && typeof o === 'object' ? Object.keys(o).length : 0);
-const wins = (byMode) => Object.values(byMode ?? {}).reduce((sum, m) => sum + (m?.won ?? 0), 0);
+// Wins weighted by mode, e.g. { easy: 0.5, hard: 1 }: a win in the harder mode counts double.
+const points = (byMode, weights) => Object.entries(weights).reduce((sum, [mode, w]) => sum + (byMode?.[mode]?.won ?? 0) * w, 0);
 
 // read(key) returns the parsed value a game stored under that localStorage key, or null.
 // classic is the set of puzzles in the 400-puzzle 스도쿠, to tell its solves from 스도쿠 (쉬움).
@@ -34,13 +35,13 @@ export function myStats(read, classic) {
     drop: Number(read('drop-best')) || 0,
     charye: count(read('charye-best')),
     chulcha: count(read('chulcha-best')),
-    baseball: wins(read('baseball-stats')),
+    baseball: points(read('baseball-stats'), { 3: 0.5, 4: 1 }),
     lights: count(read('lights-best')),
     bridges: Array.isArray(read('bridges-done')) ? read('bridges-done').length : 0,
     pairs: count(read('pairs-records')),
     hanoi: count(read('hanoi-best')),
     pipes: count(read('pipes-best')),
-    fit: wins(read('fit-stats')),
+    fit: points(read('fit-stats'), { easy: 0.5, hard: 1 }),
   };
 }
 
