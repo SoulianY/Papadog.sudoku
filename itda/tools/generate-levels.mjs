@@ -1,8 +1,8 @@
-// Generates levels.json: 500 puzzles with unique solutions.
+// Generates levels.json: 1000 puzzles with unique solutions.
 // Run: node tools/generate-levels.mjs
 import { writeFileSync } from 'node:fs';
 
-const LEVEL_COUNT = 500;
+const LEVEL_COUNT = 1000;
 const SEED = 20261118;
 const SOLVER_NODE_LIMIT = 200000;
 
