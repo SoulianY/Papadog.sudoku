@@ -3,11 +3,12 @@
 import { Game } from './game.js';
 import { makeShape } from './shape.js';
 import * as progress from './storage.js';
+import '../../friends/src/podium.js';
 
 const TONES = ['var(--easy)', 'var(--medium)', 'var(--hard)', 'var(--expert)', 'var(--master)'];
 const formatTime = (s) => `${String(Math.floor(s / 60)).padStart(2, '0')}:${String(s % 60).padStart(2, '0')}`;
 
-export function startSudoku({ title, boxRows, boxCols, levels }) {
+export function startSudoku({ title, boxRows, boxCols, levels, rankId }) {
   const shape = makeShape(boxRows, boxCols);
   const { size, count, row, col, peers } = shape;
   const byKey = Object.fromEntries(levels.map((level, k) => [level.key, { ...level, tone: TONES[k % TONES.length] }]));
@@ -35,6 +36,7 @@ export function startSudoku({ title, boxRows, boxCols, levels }) {
   function showLevels() {
     app.innerHTML = `
       <header class="bar"><a class="back" href="../" aria-label="게임 목록">‹</a><h1>${title}</h1></header>
+      <papadog-podium game="${rankId}"></papadog-podium>
       <main class="levels">
         ${levels.map(({ key, name, note, puzzles }) => {
           const solved = progress.countSolved(puzzles);

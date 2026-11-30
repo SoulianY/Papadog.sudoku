@@ -20,4 +20,8 @@ function read(key) {
   }
 }
 
-export const localStats = async () => myStats(read, await classicPuzzles());
+// For one game only the 9×9 스도쿠 sets need the puzzle list, so other games skip loading it.
+export async function localStats(game) {
+  const needClassic = !game || game === 'sudoku' || game === 'sudokuEasy';
+  return myStats(read, needClassic ? await classicPuzzles() : new Set());
+}
