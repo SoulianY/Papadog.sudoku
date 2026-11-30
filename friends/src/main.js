@@ -2,6 +2,7 @@ import { GAMES, ranking } from './records.js';
 import { localStats } from './local.js';
 import { load, save } from './store.js';
 import * as cloud from './cloud.js';
+import { reconcile } from './friendship.js';
 
 const $ = (sel) => document.querySelector(sel);
 const data = load();
@@ -75,10 +76,12 @@ async function sync() {
     if (data.code) await cloud.publish(data.code, data.name, stats);
     else data.code = (await cloud.register(data.name, stats)).code;
     data.publishedStats = JSON.stringify(stats);
+    const added = await reconcile(data);
     for (const p of await cloud.fetchPlayers(data.friends)) data.players[p.uid] = p;
     data.syncedAt = Date.now();
     save(data);
-    status('방금 갱신했어요.');
+    const names = added.map((uid) => data.players[uid]?.name).filter(Boolean);
+    status(names.length ? `${names.join(', ')}님이 나를 친구로 추가해서 내 친구 목록에도 넣었어요.` : '방금 갱신했어요.');
   } catch {
     showOffline('서버에 연결하지 못했어요.');
   }
@@ -130,11 +133,14 @@ $('.add').addEventListener('submit', async (e) => {
     const friend = await cloud.findByCode(code);
     if (!friend) return say('그 코드를 쓰는 사람이 없어요. 코드를 다시 확인해 주세요.');
     if (data.friends.includes(friend.uid)) return say(`${friend.name}님은 이미 친구예요.`);
+    await cloud.follow(friend.uid);
     data.friends.push(friend.uid);
+    data.linked = [...(data.linked ?? []), friend.uid];
+    data.removed = (data.removed ?? []).filter((u) => u !== friend.uid);
     data.players[friend.uid] = friend;
     save(data);
     input.value = '';
-    say(`${friend.name}님을 친구로 추가했어요.`);
+    say(`${friend.name}님을 친구로 추가했어요. ${friend.name}님 목록에도 내가 추가돼요.`);
     render();
   } catch {
     say('서버에 연결하지 못했어요. 잠시 뒤 다시 해 주세요.');
@@ -147,9 +153,12 @@ $('.friends').addEventListener('click', (e) => {
   const uid = btn.dataset.uid;
   if (!confirm(`${data.players[uid]?.name ?? '이 친구'}님을 친구 목록에서 뺄까요?`)) return;
   data.friends = data.friends.filter((u) => u !== uid);
+  data.linked = (data.linked ?? []).filter((u) => u !== uid);
+  data.removed = [...(data.removed ?? []), uid]; // both notes are deleted on the next online sync
   delete data.players[uid];
   save(data);
   render();
+  sync();
 });
 
 // ---------- one game's full ranking ----------

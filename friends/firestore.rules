@@ -20,6 +20,17 @@ service cloud.firestore {
         && getAfter(/databases/$(db)/documents/papadog_codes/$(request.resource.data.code)).data.uid == uid;
       allow update: if request.auth != null && request.auth.uid == uid && playerOk()
         && request.resource.data.code == resource.data.code;
+
+      // 나를 친구로 추가한 사람(fid). 추가한 본인만 자기 이름으로 만들고, 목록은 나만 읽고, 지우기는 두 사람 다.
+      // 내 쪽에서 이 목록을 읽어 그 사람을 내 친구 목록에도 넣는다(서로 친구).
+      match /followers/{fid} {
+        allow get, list: if request.auth != null && request.auth.uid == uid;
+        allow create, update: if request.auth != null && request.auth.uid == fid && fid != uid
+          && request.resource.data.keys().hasOnly(['at']) && request.resource.data.at == request.time
+          && exists(/databases/$(db)/documents/papadog_players/$(uid))
+          && exists(/databases/$(db)/documents/papadog_players/$(fid));
+        allow delete: if request.auth != null && (request.auth.uid == uid || request.auth.uid == fid);
+      }
     }
     function playerOk() {
       let d = request.resource.data;

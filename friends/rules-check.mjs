@@ -2,7 +2,7 @@
 import { test, before, after } from 'node:test';
 import { readFileSync } from 'node:fs';
 import { initializeTestEnvironment, assertSucceeds, assertFails } from '@firebase/rules-unit-testing';
-import { doc, getDoc, setDoc, updateDoc, writeBatch, collection, getDocs, serverTimestamp } from 'firebase/firestore';
+import { doc, getDoc, setDoc, updateDoc, deleteDoc, writeBatch, collection, getDocs, serverTimestamp } from 'firebase/firestore';
 
 let env;
 before(async () => {
@@ -63,4 +63,22 @@ test('anyone signed in can read one record or code, nobody can list them, nobody
   await assertFails(updateDoc(doc(bob, 'papadog_players', 'alice'), { name: '해커', updatedAt: serverTimestamp() }));
   const anon = env.unauthenticatedContext().firestore();
   await assertFails(getDoc(doc(anon, 'papadog_players', 'alice')));
+});
+
+test('adding a friend leaves a note only the added person can list, and only as yourself', async () => {
+  const bob = env.authenticatedContext('bob').firestore();
+  await join(bob, 'bob', 'BBB234');
+  const alice = env.authenticatedContext('alice').firestore();
+  await assertSucceeds(setDoc(doc(alice, 'papadog_players/bob/followers/alice'), { at: serverTimestamp() }));
+  await assertFails(setDoc(doc(alice, 'papadog_players/bob/followers/carol'), { at: serverTimestamp() })); // not as someone else
+  await assertFails(setDoc(doc(alice, 'papadog_players/alice/followers/alice'), { at: serverTimestamp() })); // not yourself
+  await assertFails(setDoc(doc(alice, 'papadog_players/nobody/followers/alice'), { at: serverTimestamp() })); // only existing players
+  await assertFails(setDoc(doc(alice, 'papadog_players/bob/followers/alice'), { at: serverTimestamp(), extra: 1 }));
+  await assertSucceeds(getDocs(collection(bob, 'papadog_players/bob/followers')));
+  await assertFails(getDocs(collection(alice, 'papadog_players/bob/followers')));
+  const carol = env.authenticatedContext('carol').firestore();
+  await assertFails(deleteDoc(doc(carol, 'papadog_players/bob/followers/alice')));
+  await assertSucceeds(deleteDoc(doc(bob, 'papadog_players/bob/followers/alice')));
+  await assertSucceeds(setDoc(doc(alice, 'papadog_players/bob/followers/alice'), { at: serverTimestamp() }));
+  await assertSucceeds(deleteDoc(doc(alice, 'papadog_players/bob/followers/alice')));
 });

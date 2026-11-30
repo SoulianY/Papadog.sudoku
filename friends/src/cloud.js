@@ -81,3 +81,25 @@ export async function fetchPlayers(uids) {
     return { uid: d.id, name, code, stats };
   });
 }
+
+// "I added this player as a friend": a note under their record, so they add me back on their next sync.
+export async function follow(uid) {
+  const s = await connect();
+  await limit(s.fs.setDoc(s.fs.doc(s.db, 'papadog_players', uid, 'followers', s.uid), { at: s.fs.serverTimestamp() }));
+}
+
+// Players who added me.
+export async function followers() {
+  const s = await connect();
+  const snap = await limit(s.fs.getDocs(s.fs.collection(s.db, 'papadog_players', s.uid, 'followers')));
+  return snap.docs.map((d) => d.id);
+}
+
+// Unfriend both ways: drop their note on my record and mine on theirs, so neither comes back on a sync.
+export async function unlink(uid) {
+  const s = await connect();
+  await limit(Promise.all([
+    s.fs.deleteDoc(s.fs.doc(s.db, 'papadog_players', s.uid, 'followers', uid)),
+    s.fs.deleteDoc(s.fs.doc(s.db, 'papadog_players', uid, 'followers', s.uid)),
+  ]));
+}
