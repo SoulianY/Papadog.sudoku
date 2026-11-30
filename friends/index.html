@@ -1,0 +1,61 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#f6f3ec" media="(prefers-color-scheme: light)">
+  <meta name="theme-color" content="#16181d" media="(prefers-color-scheme: dark)">
+  <title>친구 전적</title>
+  <link rel="icon" href="../icons/icon.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="../icons/apple-touch-icon.png">
+  <link rel="stylesheet" href="styles.css">
+  <script type="module" src="src/main.js"></script>
+</head>
+<body>
+  <main id="list" hidden>
+    <header class="bar">
+      <a class="back" href="../" aria-label="게임 목록">‹</a>
+      <h1>친구 전적</h1>
+      <span></span>
+    </header>
+    <section class="me">
+      <div class="me-row">
+        <span class="my-name"></span>
+        <button class="rename">이름 바꾸기</button>
+      </div>
+      <div class="me-row">
+        <span class="code-label">내 코드</span>
+        <b class="code"></b>
+        <button class="copy">복사</button>
+      </div>
+      <p class="status" role="status"></p>
+    </section>
+    <form class="add">
+      <input class="add-code" maxlength="6" placeholder="친구 코드 6자리" autocapitalize="characters" autocomplete="off" spellcheck="false" aria-label="친구 코드">
+      <button>친구 추가</button>
+    </form>
+    <p class="add-msg" role="status"></p>
+    <h2>게임별 순위</h2>
+    <ul class="games"></ul>
+    <h2>친구 목록 <small class="friend-count"></small></h2>
+    <ul class="friends"></ul>
+  </main>
+
+  <main id="detail" hidden>
+    <header class="bar">
+      <button class="detail-back" aria-label="친구 전적">‹</button>
+      <h1 class="detail-title"></h1>
+      <span></span>
+    </header>
+    <ol class="board"></ol>
+  </main>
+
+  <dialog class="name-dialog">
+    <form class="name-form">
+      <h2>친구에게 보일 이름</h2>
+      <input class="name-input" maxlength="12" required placeholder="최대 12자" autocomplete="nickname">
+      <button class="primary">저장</button>
+    </form>
+  </dialog>
+</body>
+</html>

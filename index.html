@@ -15,7 +15,10 @@
 </head>
 <body>
   <main>
-    <h1>파파독 게임</h1>
+    <div class="top">
+      <h1>파파독 게임</h1>
+      <a class="friends-link" href="friends/">친구 전적</a>
+    </div>
     <nav class="games">
       <a class="card" href="sudoku6/">
         <svg viewBox="0 0 48 48" aria-hidden="true">
@@ -162,6 +165,10 @@
       </a>
     </nav>
   </main>
-  <script>navigator.serviceWorker?.register('sw.js').catch(() => {});</script>
+  <script type="module">
+    navigator.serviceWorker?.register('sw.js').catch(() => {});
+    // Keep my records on the friend rankings up to date (only once a friend code exists, only when online).
+    import('./friends/src/sync.js').then((m) => m.publishInBackground()).catch(() => {});
+  </script>
 </body>
 </html>

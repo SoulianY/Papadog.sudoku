@@ -32,7 +32,9 @@ main {
   margin: 0 auto;
   padding: 28px 18px 24px;
 }
-h1 { margin: 0 0 20px; font-size: 28px; letter-spacing: -0.03em; }
+h1 { margin: 0; font-size: 28px; letter-spacing: -0.03em; }
+.top { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 20px; }
+.friends-link { padding: 9px 14px; border-radius: 999px; border: 1px solid var(--line); background: var(--surface); color: var(--ink); text-decoration: none; font-weight: 600; font-size: 15px; }
 
 .games { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
 .card {
