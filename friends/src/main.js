@@ -3,10 +3,13 @@ import { localStats } from './local.js';
 import { load, save } from './store.js';
 import * as cloud from './cloud.js';
 import { exchange } from './friendship.js';
+import { pager, PAGE } from './pager.js';
 
 const $ = (sel) => document.querySelector(sel);
 const data = load();
 let syncing = false;
+const showFriends = pager($('.friends'), $('.friends + .pager'));
+const showBoard = pager($('.board'), $('.board + .pager'));
 
 const when = (t) => new Date(t).toLocaleString('ko-KR', { month: 'long', day: 'numeric', hour: '2-digit', minute: '2-digit' });
 const status = (text) => { $('.status').textContent = text; };
@@ -46,16 +49,16 @@ async function render() {
     return li;
   }));
   $('.friend-count').textContent = `${data.friends.length}명`;
-  $('.friends').replaceChildren(...(data.friends.length
-    ? data.friends.map((uid) => {
-      const p = data.players[uid] ?? { name: '(불러오지 못함)', code: '' };
-      const li = document.createElement('li');
-      li.innerHTML = '<span class="f-name"></span><span class="f-code"></span>';
-      li.querySelector('.f-name').textContent = p.name;
-      li.querySelector('.f-code').textContent = p.code;
-      return li;
-    })
-    : [Object.assign(document.createElement('li'), { className: 'empty', textContent: '친구 코드를 추가하면 게임별 순위를 비교할 수 있어요.' })]));
+  const friendItem = (uid) => {
+    const p = data.players[uid] ?? { name: '(불러오지 못함)', code: '' };
+    const li = document.createElement('li');
+    li.innerHTML = '<span class="f-name"></span><span class="f-code"></span>';
+    li.querySelector('.f-name').textContent = p.name;
+    li.querySelector('.f-code').textContent = p.code;
+    return li;
+  };
+  if (data.friends.length) showFriends(data.friends, friendItem);
+  else showFriends([{}], () => Object.assign(document.createElement('li'), { className: 'empty', textContent: '친구 코드를 추가하면 게임별 순위를 비교할 수 있어요.' }));
 }
 
 function showOffline(reason) {
@@ -150,13 +153,15 @@ $('.games').addEventListener('click', async (e) => {
   const game = GAMES.find((g) => g.id === btn.dataset.game);
   $('.detail-title').textContent = game.name;
   const rows = ranking(await everyone(), game.id);
-  $('.board').replaceChildren(...rows.map((r) => {
+  const myPage = Math.floor(rows.findIndex((r) => r.isMe) / PAGE);
+  showBoard(rows, (r) => {
     const li = document.createElement('li');
-    li.className = r.isMe ? 'me' : '';
+    li.classList.toggle('me', Boolean(r.isMe));
+    li.classList.toggle('first', r.rank === 1);
     li.innerHTML = `<span class="r-rank">${r.rank}</span><span class="r-name"></span><span class="r-value">${valueText(game, r.value)}</span>`;
     li.querySelector('.r-name').textContent = r.isMe ? `${r.name} (나)` : r.name;
     return li;
-  }));
+  }, myPage);
   show('detail');
   scrollTo(0, 0);
 });
