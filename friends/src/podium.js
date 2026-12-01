@@ -82,7 +82,7 @@ class Podium extends HTMLElement {
     }
 
     const stats = await localStats(game.id);
-    const players = [{ uid: 'me', isMe: true, name: data.name ?? '나', stats }, ...data.friends.map((u) => data.players[u]).filter(Boolean)];
+    const players = [{ uid: 'me', isMe: true, name: data.name, stats }, ...data.friends.map((u) => data.players[u]).filter(Boolean)];
     const rows = ranking(players, game.id);
     const mine = rows.find((r) => r.isMe);
     if (rows[0].value === 0) {

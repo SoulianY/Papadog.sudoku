@@ -1,11 +1,30 @@
-// Keeps friendship mutual. Online only; changes `data` in place.
-//   - friends I have but haven't told: leave a note on their record (data.linked = already told)
-//   - players who added me: add them to my list
-// Returns the uids that were added because they added me.
+// One online round trip for my friend data. Changes `data` in place; the caller saves it.
+//   - upload my stats when they changed (the first time, claim a friend code with them)
+//   - the admin is everyone's friend: add the admin if I haven't yet
+//   - keep friendship mutual: leave a note on friends I added (data.linked = already told),
+//     and add players who left a note on me
+// Returns the uids added because they added me.
+import { localStats } from './local.js';
 import * as cloud from './cloud.js';
 
-export async function reconcile(data) {
+export const ADMIN_CODE = '6MHDSL';
+
+export async function exchange(data) {
+  const stats = await localStats();
+  const snapshot = JSON.stringify(stats);
+  if (!data.code) data.code = (await cloud.register(data.name, stats)).code;
+  else if (snapshot !== data.publishedStats) await cloud.publish(data.code, data.name, stats);
+  data.publishedStats = snapshot;
+
   data.linked ??= [];
+  if (!data.adminUid && data.code !== ADMIN_CODE) {
+    const admin = await cloud.findByCode(ADMIN_CODE);
+    if (admin) {
+      if (!data.friends.includes(admin.uid)) data.friends.push(admin.uid);
+      data.players[admin.uid] = admin;
+      data.adminUid = admin.uid;
+    }
+  }
   for (const uid of data.friends) {
     if (data.linked.includes(uid)) continue;
     await cloud.follow(uid);

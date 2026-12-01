@@ -36,3 +36,11 @@ test('ranking puts the best first and shares ranks on ties', () => {
   ], 'fit');
   assert.deepEqual(rows.map((r) => [r.uid, r.value, r.rank]), [['b', 7, 1], ['a', 3, 2], ['c', 3, 2], ['d', 0, 4]]);
 });
+
+test('random names fit the 12-letter name limit', async () => {
+  const { randomName } = await import('../src/store.js');
+  for (let i = 0; i < 500; i++) {
+    const name = randomName();
+    assert.ok(name.length >= 1 && name.length <= 12, name);
+  }
+});

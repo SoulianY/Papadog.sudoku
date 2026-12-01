@@ -2,7 +2,7 @@ import { GAMES, ranking } from './records.js';
 import { localStats } from './local.js';
 import { load, save } from './store.js';
 import * as cloud from './cloud.js';
-import { reconcile } from './friendship.js';
+import { exchange } from './friendship.js';
 
 const $ = (sel) => document.querySelector(sel);
 const data = load();
@@ -17,14 +17,14 @@ function show(id) {
 }
 
 async function everyone() {
-  const mine = { uid: 'me', isMe: true, name: data.name ?? '나', code: data.code, stats: await localStats() };
+  const mine = { uid: 'me', isMe: true, name: data.name, code: data.code, stats: await localStats() };
   return [mine, ...data.friends.map((uid) => data.players[uid]).filter(Boolean)];
 }
 
 const valueText = (game, value) => `${value.toLocaleString()}${game.unit}`;
 
 async function render() {
-  $('.my-name').textContent = data.name ?? '이름을 정해 주세요';
+  $('.my-name').textContent = data.name;
   $('.code').textContent = data.code ?? '······';
   $('.copy').disabled = !data.code;
   const all = await everyone();
@@ -62,20 +62,16 @@ function showOffline(reason) {
   status(`${reason} ${data.syncedAt ? `${when(data.syncedAt)}에 받은 기록이에요.` : '아직 받은 친구 기록이 없어요.'}`);
 }
 
-// Online: claim or keep my code, upload my stats, fetch every friend's current records.
+// Online: claim or keep my code, upload my stats, add the admin, fetch every friend's current records.
 // Offline or on any failure: keep showing what was fetched last time.
 async function sync() {
   if (!cloud.configured()) return status('온라인 기능을 준비하고 있어요. 지금은 내 기록만 보여요.');
-  if (!data.name || syncing) return;
+  if (syncing) return;
   if (!navigator.onLine) return showOffline('오프라인이에요.');
   syncing = true;
   status('기록을 주고받는 중이에요…');
   try {
-    const stats = await localStats();
-    if (data.code) await cloud.publish(data.code, data.name, stats);
-    else data.code = (await cloud.register(data.name, stats)).code;
-    data.publishedStats = JSON.stringify(stats);
-    const added = await reconcile(data);
+    const added = await exchange(data);
     for (const p of await cloud.fetchPlayers(data.friends)) data.players[p.uid] = p;
     data.syncedAt = Date.now();
     save(data);
@@ -92,7 +88,7 @@ async function sync() {
 
 const dialog = $('.name-dialog');
 function askName() {
-  $('.name-input').value = data.name ?? '';
+  $('.name-input').value = data.name;
   dialog.showModal();
 }
 $('.name-form').addEventListener('submit', (e) => {
@@ -100,6 +96,7 @@ $('.name-form').addEventListener('submit', (e) => {
   const name = $('.name-input').value.trim();
   if (!name) return;
   data.name = name.slice(0, 12);
+  data.publishedStats = null; // upload again with the new name
   save(data);
   dialog.close();
   render();
@@ -126,7 +123,7 @@ $('.add').addEventListener('submit', async (e) => {
   if (!cloud.CODE_PATTERN.test(code)) return say('친구 코드는 영문·숫자 6자리예요.');
   if (code === data.code) return say('내 코드예요. 친구의 코드를 넣어 주세요.');
   if (!cloud.configured() || !navigator.onLine) return say('친구 추가는 온라인일 때 할 수 있어요.');
-  if (!data.code) return say('먼저 이름을 정하면 내 코드가 생겨요.');
+  if (!data.code) return say('내 코드를 받는 중이에요. 잠시 뒤 다시 해 주세요.');
   say('찾는 중이에요…');
   try {
     const friend = await cloud.findByCode(code);
@@ -170,6 +167,5 @@ addEventListener('offline', () => showOffline('오프라인이에요.'));
 
 show('list');
 await render();
-if (!data.name) askName();
 sync();
 navigator.serviceWorker?.register('../sw.js').catch(() => {});
