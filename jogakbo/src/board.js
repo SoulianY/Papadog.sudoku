@@ -1,10 +1,13 @@
-// SVG board: draws the cloth, the patches and the clue badges, and turns a drag from one cell to
-// another into a rectangle. Releasing where the drag started on a patch removes that patch.
-import { cellsOf, spanned, patchOk, tones } from './patches.js';
+// SVG board: draws the cloth, the patches and the clue badges, and turns touches into patches.
+// One stroke makes one patch: the rectangle around every cell it passed over. A stroke that starts on
+// a patch grows that patch. Either way it stops at other patches instead of covering them. A tap on
+// open cloth makes a one-cell patch; a quick double tap on a patch removes it.
+import { cellsOf, patchOk, tones, union, stretch } from './patches.js';
 
 const NS = 'http://www.w3.org/2000/svg';
 const CELL = 100;
 const GAP = 6; // a margin around the cells
+const DOUBLE_TAP = 350; // ms
 
 function el(name, attrs, parent) {
   const node = document.createElementNS(NS, name);
@@ -21,12 +24,15 @@ const BADGE = {
 };
 
 export class Board {
-  // onCommit(rect) for a drawn rectangle, onErase(index) for a tap on patch `index`.
+  // onCommit(rect, patch) for a drawn rectangle (replacing `patch` when the stroke grew it),
+  // onErase(patch) for a double tap on a patch.
   constructor(svg, { onCommit, onErase }) {
     this.svg = svg;
     this.onCommit = onCommit;
     this.onErase = onErase;
-    this.start = null;
+    this.stroke = null;
+    this.lastTap = { patch: null, at: 0 };
+    this.patches = [];
     svg.addEventListener('pointerdown', (e) => this.down(e));
     svg.addEventListener('pointermove', (e) => this.move(e));
     svg.addEventListener('pointerup', (e) => this.up(e));
@@ -61,6 +67,7 @@ export class Board {
   // anything else stays grey with a dashed edge so it reads as not right yet.
   render(patches, solved) {
     const { size, clues } = this.stage;
+    this.patches = patches;
     this.patchLayer.replaceChildren(...patches.map((p) => {
       const g = el('g', {}, null);
       const ok = patchOk(p, clues, size);
@@ -79,7 +86,7 @@ export class Board {
     const unit = box.width / (size * CELL + GAP * 2);
     const x = Math.floor(((e.clientX - box.left) / unit - GAP) / CELL);
     const y = Math.floor(((e.clientY - box.top) / unit - GAP) / CELL);
-    return Math.min(size - 1, Math.max(0, y)) * size + Math.min(size - 1, Math.max(0, x));
+    return { r: Math.min(size - 1, Math.max(0, y)), c: Math.min(size - 1, Math.max(0, x)), h: 1, w: 1 };
   }
 
   showPreview(rect) {
@@ -92,35 +99,46 @@ export class Board {
   }
 
   down(e) {
-    if (this.svg.classList.contains('solved') || this.start !== null) return;
+    if (this.svg.classList.contains('solved') || this.stroke) return;
     this.svg.setPointerCapture(e.pointerId);
-    this.start = this.cellAt(e);
-    this.end = this.start;
-    this.moved = false;
-    this.showPreview(spanned(this.start, this.end, this.stage.size));
+    const cell = this.cellAt(e);
+    const { size } = this.stage;
+    const at = cell.r * size + cell.c;
+    const patch = this.patches.find((p) => cellsOf(p, size).includes(at)) ?? null;
+    const base = patch ?? cell;
+    this.stroke = { patch, base, cell, swept: base, rect: base, moved: false };
+    this.showPreview(base);
   }
 
   move(e) {
-    if (this.start === null) return;
+    const stroke = this.stroke;
+    if (!stroke) return;
     const cell = this.cellAt(e);
-    if (cell === this.end) return;
-    this.end = cell;
-    this.moved = true;
-    this.showPreview(spanned(this.start, this.end, this.stage.size));
+    if (cell.r === stroke.cell.r && cell.c === stroke.cell.c) return;
+    stroke.cell = cell;
+    stroke.moved = true;
+    stroke.swept = union(stroke.swept, cell);
+    stroke.rect = stretch(stroke.base, stroke.swept, this.patches.filter((p) => p !== stroke.patch));
+    this.showPreview(stroke.rect);
   }
 
   up(e) {
-    if (this.start === null) return;
-    const rect = spanned(this.start, this.cellAt(e), this.stage.size);
-    const tapped = !this.moved && this.start === this.end;
-    const start = this.start;
+    const stroke = this.stroke;
+    if (!stroke) return;
     this.cancel();
-    if (tapped && this.onErase(start)) return;
-    this.onCommit(rect);
+    if (!stroke.moved) {
+      if (!stroke.patch) { this.onCommit(stroke.rect, null); return; }
+      const now = e.timeStamp;
+      const second = this.lastTap.patch === stroke.patch && now - this.lastTap.at < DOUBLE_TAP;
+      this.lastTap = second ? { patch: null, at: 0 } : { patch: stroke.patch, at: now };
+      if (second) this.onErase(stroke.patch);
+      return;
+    }
+    if (stroke.rect !== stroke.base) this.onCommit(stroke.rect, stroke.patch);
   }
 
   cancel() {
-    this.start = null;
+    this.stroke = null;
     this.preview.setAttribute('visibility', 'hidden');
   }
 }

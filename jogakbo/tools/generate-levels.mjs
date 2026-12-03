@@ -1,14 +1,21 @@
-// Generates levels.json: 500 조각보 boards, each with exactly one solution (checked by the solver).
+// Generates levels.json: 1000 조각보 boards, each with exactly one solution (checked by the solver).
 // Run: node jogakbo/tools/generate-levels.mjs
 // A random split of the board into rectangles gets one clue per rectangle with its exact shape and
 // area; then clue details are hidden (number → blank, shape → any) in random order while the answer
-// stays unique. Later stages hide more and use bigger boards.
+// stays unique. Each stage gets a difficulty 1–5 (bigger board, more hidden); every 10 stages hold a
+// fixed mix of difficulties in random order, and the mix shifts toward hard ones later on.
 import { writeFileSync } from 'node:fs';
 import { shapeOf, countSolutions } from '../src/patches.js';
 
 const SEED = 20261203;
-// [size, stages, largest patch area]
-const BLOCKS = [[5, 60, 6], [6, 110, 8], [7, 130, 9], [8, 120, 10], [9, 80, 12]];
+// Difficulty 1–5: [size, largest patch area, share of clue details hidden]
+const LEVELS = { 1: [5, 6, 0.3], 2: [6, 8, 0.4], 3: [7, 9, 0.5], 4: [8, 10, 0.55], 5: [9, 12, 0.6] };
+// [last stage, difficulties of each 10 stages]
+const PHASES = [
+  [300, [1, 1, 1, 1, 1, 2, 2, 2, 3, 3]],
+  [700, [1, 1, 1, 2, 2, 2, 3, 3, 4, 4]],
+  [1000, [3, 3, 4, 4, 4, 5, 5, 5, 5, 5]],
+];
 
 function mulberry32(a) {
   return () => {
@@ -72,12 +79,14 @@ function makeStage(size, maxArea, hideShare) {
 }
 
 const stages = [];
-for (const [size, count, maxArea] of BLOCKS) {
-  for (let i = 0; i < count; i++) {
-    // Within each board size, hide from about a quarter of the details up to two thirds.
-    stages.push(makeStage(size, maxArea, 0.25 + 0.42 * (i / (count - 1))));
+for (const [last, mix] of PHASES) {
+  while (stages.length < last) {
+    for (const level of shuffle(mix.slice())) {
+      const [size, maxArea, hideShare] = LEVELS[level];
+      stages.push({ level, ...makeStage(size, maxArea, hideShare) });
+    }
   }
-  console.log(`${size}×${size}: ${count}판`);
+  console.log(`~${last}단계`);
 }
 writeFileSync(new URL('../levels.json', import.meta.url), JSON.stringify(stages));
 console.log(`total ${stages.length}`);

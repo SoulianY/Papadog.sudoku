@@ -17,10 +17,27 @@ export function fits([, shape, area], rect) {
   return (shape === 'A' || shape === shapeOf(rect)) && (!area || area === rect.h * rect.w);
 }
 
-// The rectangle spanned by two corner cells.
-export function spanned(a, b, size) {
-  const [ra, ca, rb, cb] = [Math.floor(a / size), a % size, Math.floor(b / size), b % size];
-  return { r: Math.min(ra, rb), c: Math.min(ca, cb), h: Math.abs(ra - rb) + 1, w: Math.abs(ca - cb) + 1 };
+// The smallest rectangle holding both rectangles.
+export function union(a, b) {
+  const r = Math.min(a.r, b.r), c = Math.min(a.c, b.c);
+  return { r, c, h: Math.max(a.r + a.h, b.r + b.h) - r, w: Math.max(a.c + a.w, b.c + b.w) - c };
+}
+
+const overlaps = (a, b) => a.r < b.r + b.h && b.r < a.r + a.h && a.c < b.c + b.w && b.c < a.c + a.w;
+
+// A drag grows `base` toward `target` (which holds it) but stops at other patches: the largest
+// rectangle between the two that overlaps none of `others`.
+export function stretch(base, target, others) {
+  let best = base;
+  for (let r = target.r; r <= base.r; r++) for (let c = target.c; c <= base.c; c++) {
+    for (let bottom = base.r + base.h; bottom <= target.r + target.h; bottom++) {
+      for (let right = base.c + base.w; right <= target.c + target.w; right++) {
+        const rect = { r, c, h: bottom - r, w: right - c };
+        if (rect.h * rect.w > best.h * best.w && !others.some((o) => overlaps(o, rect))) best = rect;
+      }
+    }
+  }
+  return best;
 }
 
 // The clues inside one patch.

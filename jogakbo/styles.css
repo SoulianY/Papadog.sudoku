@@ -70,7 +70,6 @@ papadog-podium { margin-top: 22px; }
 .primary { width: 100%; padding: 16px; border: 0; border-radius: 14px; background: var(--ink); color: #fff; font-weight: 700; font-size: 17px; }
 .primary:active { opacity: 0.85; }
 .sections h2 { display: flex; align-items: baseline; gap: 8px; margin: 30px 0 12px; font-size: 18px; font-weight: 800; }
-.sections small { font-size: 13px; font-weight: 500; color: var(--ink-soft); }
 .stages { display: grid; grid-template-columns: repeat(auto-fill, minmax(44px, 1fr)); gap: 6px; }
 .stages button { aspect-ratio: 1; border: 1px solid var(--line); border-radius: 10px; background: var(--surface); font-weight: 600; font-size: 15px; font-variant-numeric: tabular-nums; }
 /* Solved stages take a patch colour, cycling like a finished board. */

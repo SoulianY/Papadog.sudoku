@@ -1,5 +1,5 @@
 import { Board } from './board.js';
-import { cellsOf, solved } from './patches.js';
+import { solved } from './patches.js';
 import { loadBest, saveBest } from './storage.js';
 
 const $ = (sel) => document.querySelector(sel);
@@ -15,24 +15,18 @@ function show(id) {
   for (const el of document.querySelectorAll('main')) el.hidden = el.id !== id;
 }
 
-// Stages come grouped by board size, in order.
-function sections() {
-  const out = [];
-  stages.forEach(({ size }, i) => {
-    if (out.at(-1)?.size !== size) out.push({ size, from: i + 1, count: 0 });
-    out.at(-1).count++;
-  });
-  return out;
-}
+// The stage list in groups of 100.
+const GROUP = 100;
+const sections = () => Array.from({ length: Math.ceil(TOTAL / GROUP) }, (_, i) => ({ from: i * GROUP + 1, count: Math.min(GROUP, TOTAL - i * GROUP) }));
 
 function renderHome() {
   const done = Object.keys(best).length;
   $('.progress-text').textContent = `${done} / ${TOTAL}`;
   $('.progress-bar span').style.width = `${(done / TOTAL) * 100}%`;
   $('.continue').textContent = `${firstOpen()}단계 하기`;
-  $('.sections').replaceChildren(...sections().map(({ size, from, count }) => {
+  $('.sections').replaceChildren(...sections().map(({ from, count }) => {
     const section = document.createElement('section');
-    section.innerHTML = `<h2>${size}×${size} <small>${from}–${from + count - 1}단계</small></h2><div class="stages"></div>`;
+    section.innerHTML = `<h2>${from}–${from + count - 1}단계</h2><div class="stages"></div>`;
     for (let s = from; s < from + count; s++) {
       const btn = document.createElement('button');
       btn.textContent = s;
@@ -45,20 +39,9 @@ function renderHome() {
 }
 
 const board = new Board($('.board'), {
-  // A new patch replaces every patch it overlaps.
-  onCommit(rect) {
-    const { size } = stages[stage - 1];
-    const cells = new Set(cellsOf(rect, size));
-    change(patches.filter((p) => !cellsOf(p, size).some((x) => cells.has(x))).concat(rect));
-  },
-  // A tap on a patch removes it; a tap on open cloth makes a one-cell patch (returns false).
-  onErase(cell) {
-    const { size } = stages[stage - 1];
-    const i = patches.findIndex((p) => cellsOf(p, size).includes(cell));
-    if (i === -1) return false;
-    change(patches.filter((_, j) => j !== i));
-    return true;
-  },
+  // A drawn patch never overlaps others; when the stroke grew a patch, it takes that patch's place.
+  onCommit: (rect, grown) => change(patches.filter((p) => p !== grown).concat(rect)),
+  onErase: (patch) => change(patches.filter((p) => p !== patch)),
 });
 
 function change(next) {
@@ -80,12 +63,12 @@ function render() {
 
 function openStage(s) {
   stage = s;
-  const { size } = stages[s - 1];
+  const { size, level } = stages[s - 1];
   patches = [];
   history = [];
   won = false;
   $('.stage-title').textContent = `${s}단계`;
-  $('.stage-sub').textContent = `${size}×${size} 판${best[s] !== undefined ? `, 최고 ${clock(best[s])}` : ''}`;
+  $('.stage-sub').textContent = `난이도 ${level} · ${size}×${size}${best[s] !== undefined ? `, 최고 ${clock(best[s])}` : ''}`;
   $('.win').hidden = true;
   board.load(stages[s - 1]);
   render();
