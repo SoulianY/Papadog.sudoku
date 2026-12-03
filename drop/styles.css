@@ -107,3 +107,6 @@ dialog button.primary { background: var(--accent); border-color: var(--accent); 
 .howto b { display: inline-block; min-width: 110px; }
 .final { font-size: 30px; font-weight: 800; margin: 0; font-variant-numeric: tabular-nums; }
 .final-best, .start-best { color: var(--muted); margin: 6px 0 4px; }
+
+/* iOS: no zoom on a quick double tap (pinch zoom still works) */
+html { touch-action: manipulation; }

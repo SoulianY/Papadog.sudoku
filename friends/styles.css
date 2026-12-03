@@ -93,3 +93,6 @@ h2 small { margin-left: 6px; font-size: 13px; font-weight: 400; color: var(--mut
 .name-form { display: grid; gap: 12px; }
 .name-form h2 { margin: 0; }
 .name-input { padding: 12px 14px; border-radius: 12px; border: 1px solid var(--line); background: var(--bg); }
+
+/* iOS: no zoom on a quick double tap (pinch zoom still works) */
+html { touch-action: manipulation; }

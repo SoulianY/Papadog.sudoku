@@ -143,3 +143,6 @@ button { font: inherit; color: inherit; background: none; border: 0; cursor: poi
   color: var(--surface);
   font-weight: 700;
 }
+
+/* iOS: no zoom on a quick double tap (pinch zoom still works) */
+html { touch-action: manipulation; }

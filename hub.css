@@ -71,3 +71,6 @@ h1 { margin: 0; font-size: 28px; letter-spacing: -0.03em; }
 .bridge { fill: none; stroke: var(--ink); stroke-width: 2.5; }
 .isle { fill: var(--surface); stroke: var(--ink); stroke-width: 2; }
 .num { fill: var(--bg); font-size: 8px; font-weight: 800; text-anchor: middle; }
+
+/* iOS: no zoom on a quick double tap (pinch zoom still works) */
+html { touch-action: manipulation; }

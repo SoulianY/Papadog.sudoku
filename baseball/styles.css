@@ -100,3 +100,6 @@ main {
 .card h2 { margin: 0 0 6px; font-size: 28px; }
 .card p { margin: 0 0 16px; color: var(--muted); font-size: 17px; }
 .primary { width: 100%; padding: 15px; border: 0; border-radius: 999px; background: var(--accent); color: #fff; font-weight: 700; font-size: 17px; }
+
+/* iOS: no zoom on a quick double tap (pinch zoom still works) */
+html { touch-action: manipulation; }

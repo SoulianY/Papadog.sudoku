@@ -187,3 +187,6 @@ button.primary {
 .win-title { font-size: 1.8rem; font-weight: 800; margin: 0; }
 .win-time { font-size: 1.1rem; color: var(--muted); margin: 0 0 8px; font-variant-numeric: tabular-nums; }
 @keyframes fade { from { opacity: 0; } }
+
+/* iOS: no zoom on a quick double tap (pinch zoom still works) */
+html { touch-action: manipulation; }

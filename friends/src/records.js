@@ -16,6 +16,7 @@ export const GAMES = [
   { id: 'hanoi', name: '하노이의 탑', unit: '단계' },
   { id: 'pipes', name: '파이프 잇기', unit: '단계' },
   { id: 'fit', name: '딱맞춤', unit: '점' },
+  { id: 'jogakbo', name: '조각보', unit: '단계' },
 ];
 
 const count = (o) => (o && typeof o === 'object' ? Object.keys(o).length : 0);
@@ -42,6 +43,7 @@ export function myStats(read, classic) {
     hanoi: count(read('hanoi-best')),
     pipes: count(read('pipes-best')),
     fit: points(read('fit-stats'), { easy: 0.5, hard: 1 }),
+    jogakbo: count(read('jogakbo-best')),
   };
 }
 

@@ -216,3 +216,6 @@ button:disabled { cursor: default; }
   font-weight: 600;
 }
 .done-actions a.secondary { background: var(--peer); color: var(--ink); }
+
+/* iOS: no zoom on a quick double tap (pinch zoom still works) */
+html { touch-action: manipulation; }
