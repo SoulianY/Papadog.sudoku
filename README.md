@@ -21,9 +21,11 @@
 | 딱맞춤 | https://souliany.github.io/Papadog.sudoku/fit/ | `fit/` |
 | 조각보 | https://souliany.github.io/Papadog.sudoku/jogakbo/ | `jogakbo/` |
 
-루트에는 게임 선택 화면(`index.html`, `hub.css`)과 공용 PWA 파일(`manifest.webmanifest`, `sw.js`, `icons/`)만 있습니다.
+루트에는 게임 선택 화면(`index.html`, `hub.css`), 공용 PWA 파일(`manifest.webmanifest`, `sw.js`, `icons/`), 공용 스크립트 `ios-tap.js`만 있습니다.
 
-모든 화면의 CSS 끝에 `html { touch-action: manipulation; }`: 아이폰에서 빠르게 두 번 톡 했을 때 화면이 커지지 않게 함(두 손가락 확대는 그대로). 아이폰은 viewport의 `user-scalable=no`를 무시해서 CSS로 막음. 새 게임에도 넣을 것
+아이폰 두 번 톡 확대 막기(두 손가락 확대는 그대로). 아이폰은 viewport의 `user-scalable=no`를 무시해서 두 가지로 막음. 새 게임에도 둘 다 넣을 것
+- 모든 화면 CSS 끝의 `html { touch-action: manipulation; }`
+- 모든 화면 `<head>`의 `ios-tap.js`: CSS가 닿지 않는 곳(화면 아래 빈 곳, 위에 뜬 요소)이 있어서, 아이폰에서만 빠른 두 번째 톡의 기본 동작(확대)을 취소하고 그 톡의 클릭을 대신 보냄. 끌기·두 손가락·입력칸은 건드리지 않음
 
 ## 스도쿠 3종 (`sudoku6/`, `sudoku-easy/`, `sudoku/`)
 
