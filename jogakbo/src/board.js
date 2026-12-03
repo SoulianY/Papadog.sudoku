@@ -4,7 +4,7 @@ import { cellsOf, spanned, patchOk, tones } from './patches.js';
 
 const NS = 'http://www.w3.org/2000/svg';
 const CELL = 100;
-const GAP = 6; // a margin of lit cloth around the cells
+const GAP = 6; // a margin around the cells
 
 function el(name, attrs, parent) {
   const node = document.createElementNS(NS, name);
@@ -15,9 +15,9 @@ function el(name, attrs, parent) {
 
 // Badge outline per clue shape (centered on 0,0); the number sits inside.
 const BADGE = {
-  S: { width: 56, height: 56 },
-  W: { width: 72, height: 46 },
-  T: { width: 46, height: 72 },
+  S: { width: 50, height: 50 },
+  W: { width: 64, height: 42 },
+  T: { width: 42, height: 64 },
 };
 
 export class Board {
@@ -40,25 +40,25 @@ export class Board {
     const span = size * CELL;
     this.svg.replaceChildren();
     this.svg.setAttribute('viewBox', `${-GAP} ${-GAP} ${span + GAP * 2} ${span + GAP * 2}`);
-    el('rect', { x: -GAP, y: -GAP, width: span + GAP * 2, height: span + GAP * 2, rx: 10, class: 'cloth' }, this.svg);
-    const stitches = el('g', { class: 'grid' }, this.svg);
+    el('rect', { x: -GAP + 1, y: -GAP + 1, width: span + GAP * 2 - 2, height: span + GAP * 2 - 2, rx: 16, class: 'cloth' }, this.svg);
+    const lines = el('g', { class: 'grid' }, this.svg);
     for (let i = 1; i < size; i++) {
-      el('line', { x1: i * CELL, y1: 0, x2: i * CELL, y2: span }, stitches);
-      el('line', { x1: 0, y1: i * CELL, x2: span, y2: i * CELL }, stitches);
+      el('line', { x1: i * CELL, y1: 0, x2: i * CELL, y2: span }, lines);
+      el('line', { x1: 0, y1: i * CELL, x2: span, y2: i * CELL }, lines);
     }
     this.patchLayer = el('g', {}, this.svg);
     this.preview = el('rect', { class: 'preview', visibility: 'hidden' }, this.svg);
     const clueLayer = el('g', { class: 'clues' }, this.svg);
     stage.clues.forEach(([cell, shape, area], k) => {
       const g = el('g', { class: 'clue', transform: `translate(${(cell % size) * CELL + CELL / 2} ${Math.floor(cell / size) * CELL + CELL / 2})` }, clueLayer);
-      if (shape === 'A') el('circle', { r: 29 }, g);
+      if (shape === 'A') el('circle', { r: 26 }, g);
       else el('rect', { x: -BADGE[shape].width / 2, y: -BADGE[shape].height / 2, ...BADGE[shape], rx: 9 }, g);
       if (area) el('text', { dy: '0.36em' }, g).textContent = area;
     });
   }
 
-  // patches: [{ r, c, h, w }]. A patch with exactly one clue that it satisfies becomes dyed ramie with
-  // a double seam along its edge; anything else is drawn as loose basting so it reads as unfinished.
+  // patches: [{ r, c, h, w }]. A patch with exactly one clue that it satisfies takes that clue's colour;
+  // anything else stays grey with a dashed edge so it reads as not right yet.
   render(patches, solved) {
     const { size, clues } = this.stage;
     this.patchLayer.replaceChildren(...patches.map((p) => {
@@ -67,9 +67,7 @@ export class Board {
       const cells = new Set(cellsOf(p, size));
       const k = clues.findIndex(([cell]) => cells.has(cell));
       g.setAttribute('class', ok ? `patch tone${this.tones[k]}` : 'patch loose');
-      const box = { x: p.c * CELL + 2, y: p.r * CELL + 2, width: p.w * CELL - 4, height: p.h * CELL - 4 };
-      el('rect', { ...box, rx: 3, class: 'fabric' }, g);
-      el('rect', { x: box.x + 9, y: box.y + 9, width: box.width - 18, height: box.height - 18, rx: 2, class: 'seam' }, g);
+      el('rect', { x: p.c * CELL + 4, y: p.r * CELL + 4, width: p.w * CELL - 8, height: p.h * CELL - 8, rx: 12, class: 'fabric' }, g);
       return g;
     }));
     this.svg.classList.toggle('solved', solved);
@@ -89,6 +87,7 @@ export class Board {
     this.preview.setAttribute('y', rect.r * CELL + 4);
     this.preview.setAttribute('width', rect.w * CELL - 8);
     this.preview.setAttribute('height', rect.h * CELL - 8);
+    this.preview.setAttribute('rx', 12);
     this.preview.setAttribute('visibility', 'visible');
   }
 

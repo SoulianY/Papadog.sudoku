@@ -1,148 +1,125 @@
-/* 조각보 at dusk: a ramie wrapping cloth hung in the window, lit from behind. The light makes the
-   dyed patches glow and turns every seam into a dark double line. Everything around it stays quiet. */
+/* 조각보: a clean puzzle screen. White board, thin grid, flat pastel patches with a crisp edge of the
+   same hue, solid ink badges. One typeface, lots of air, no ornament. */
 :root {
-  --dusk: #26303b;
-  --dusk-deep: #1d252e;
-  --dusk-line: #3a4654;
-  --lit: #f1ecd8;          /* ramie with light behind it */
-  --lit-thread: rgba(120, 100, 70, 0.28);
-  --text: #ece6d6;
-  --text-soft: #a9b2bd;
-  --ink: #2f2a24;          /* ink on the cloth */
-  --chip: #fbf8ee;
-  --lamp: #e8b84a;         /* gardenia: the lamp-light accent */
-  /* natural dyes: 쪽, 홍화, 치자, 쑥, 자초, 옥, 연지, 먹 */
-  --tone0: #4a6fa5; --tone1: #d4645a; --tone2: #e8b84a; --tone3: #86a86a;
-  --tone4: #9a73a8; --tone5: #5fb0a6; --tone6: #e597a0; --tone7: #6b6258;
-  --font: "Gothic A1", system-ui, -apple-system, "Apple SD Gothic Neo", sans-serif;
-  --title: "Song Myung", "Nanum Myeongjo", serif;
-  color-scheme: dark;
+  --bg: #fafafa;
+  --surface: #ffffff;
+  --ink: #1f2328;
+  --ink-soft: #6b7280;
+  --line: #e5e7eb;
+  --line-strong: #d1d5db;
+  /* patch fill / patch edge */
+  --tone0: #cfe0ff; --edge0: #4a7bd8;
+  --tone1: #ffd6cf; --edge1: #dd6a55;
+  --tone2: #ffe9a8; --edge2: #c89b12;
+  --tone3: #d3f0cf; --edge3: #4b9e57;
+  --tone4: #e3d9ff; --edge4: #7d61d4;
+  --tone5: #c6efe9; --edge5: #23988b;
+  --tone6: #ffd6e8; --edge6: #d15691;
+  --tone7: #ffe0c4; --edge7: #d27a2a;
+  --font: "Pretendard Variable", Pretendard, system-ui, -apple-system, "Apple SD Gothic Neo", "Noto Sans KR", sans-serif;
+  color-scheme: light;
 }
 
 * { box-sizing: border-box; }
 html, body { margin: 0; }
 body {
   min-height: 100dvh;
-  background: linear-gradient(var(--dusk), var(--dusk-deep)) fixed;
-  color: var(--text);
+  background: var(--bg);
+  color: var(--ink);
   font-family: var(--font);
+  letter-spacing: -0.01em;
   -webkit-tap-highlight-color: transparent;
   -webkit-user-select: none;
   user-select: none;
 }
 [hidden] { display: none !important; }
 button { font: inherit; color: inherit; cursor: pointer; touch-action: manipulation; }
-button:focus-visible, a:focus-visible { outline: 3px solid var(--lamp); outline-offset: 2px; }
-main { max-width: 560px; margin: 0 auto; padding: 0 16px 24px; }
+button:focus-visible, a:focus-visible { outline: 2px solid var(--edge0); outline-offset: 2px; }
+main { max-width: 520px; margin: 0 auto; padding: 0 20px 28px; }
 
-.bar { display: grid; grid-template-columns: 48px 1fr 48px; align-items: center; height: 56px; }
-.hub, .back { color: var(--text); text-decoration: none; background: none; border: 0; font-size: 34px; line-height: 1; padding: 4px 8px 8px; text-align: left; }
+.bar { display: grid; grid-template-columns: 44px 1fr 44px; align-items: center; height: 56px; }
+.hub, .back { color: var(--ink); text-decoration: none; background: none; border: 0; font-size: 32px; line-height: 1; padding: 4px 8px 8px 0; text-align: left; }
 .title { text-align: center; }
-.title h1 { margin: 0; font-family: var(--title); font-weight: 400; font-size: 24px; }
-.stage-sub { font-size: 13px; color: var(--text-soft); }
+.title h1 { margin: 0; font-size: 18px; font-weight: 700; }
+.stage-sub { font-size: 13px; color: var(--ink-soft); }
 
 /* ---------- home ---------- */
-.hanging { position: relative; margin: -14px auto 18px; max-width: 360px; }
-.hanging svg { display: block; width: 100%; }
-.rod { stroke: #8a6a45; stroke-width: 4; stroke-linecap: round; }
-.rod-end { fill: #8a6a45; }
-.string { stroke: #c9b994; stroke-width: 1.5; }
-.hero-cloth { filter: drop-shadow(0 0 16px rgba(241, 236, 216, 0.28)); }
-.hero-cloth .lit { fill: var(--lit); }
-.hero-cloth rect:not(.lit) { fill: var(--tone); fill-opacity: 0.82; stroke: color-mix(in srgb, var(--tone) 55%, #2a2118); stroke-width: 1.5; }
-.hanging h1 {
-  position: absolute;
-  left: 0; right: 0; top: 43%;
-  margin: 0;
-  text-align: center;
-  font-family: var(--title);
-  font-weight: 400;
-  font-size: clamp(34px, 11vw, 44px);
-  line-height: 1;
-  letter-spacing: 0.12em;
-  color: var(--ink);
-}
+.hero { display: flex; align-items: center; justify-content: space-between; gap: 16px; margin: 4px 0 22px; }
+.hero h1 { margin: 0; font-size: 40px; font-weight: 800; letter-spacing: -0.04em; line-height: 1.1; }
+.hero p { margin: 8px 0 0; font-size: 15px; color: var(--ink-soft); line-height: 1.5; }
+.sample { width: 128px; flex: none; }
+.sample .cloth { fill: var(--surface); stroke: var(--line-strong); stroke-width: 1.5; }
+.sample .fabric { fill: var(--tone); stroke: var(--edge); stroke-width: 2; }
+.badge rect, .badge circle { fill: var(--ink); }
+.badge text { fill: #fff; font-family: var(--font); font-weight: 700; font-size: 12px; text-anchor: middle; }
 
-.intro { margin: 0 0 16px; font-size: 15px; line-height: 1.7; color: var(--text-soft); }
-.intro p { margin: 0; }
-.legend { display: grid; grid-template-columns: 1fr 1fr; gap: 8px 12px; margin: 12px 0; padding: 0; list-style: none; color: var(--text); font-size: 14px; }
+.rules { padding: 18px 0; border-top: 1px solid var(--line); border-bottom: 1px solid var(--line); font-size: 15px; line-height: 1.6; }
+.rules p { margin: 0; }
+.legend { display: grid; grid-template-columns: 1fr 1fr; gap: 10px 12px; margin: 14px 0; padding: 0; list-style: none; font-size: 14px; }
 .legend li { display: flex; align-items: center; gap: 8px; }
-.legend svg { width: 34px; height: 34px; flex: none; }
-/* each badge sits on a scrap of lit cloth, the way it does on the board */
-.legend .swatch { fill: var(--lit); stroke: none; }
-.legend rect:not(.swatch), .legend circle { fill: var(--chip); stroke: var(--ink); stroke-width: 3; }
-.legend text { font-weight: 800; font-size: 14px; text-anchor: middle; fill: var(--ink); }
-.intro .note { font-size: 14px; }
+.legend svg { width: 24px; height: 24px; flex: none; }
+.legend rect, .legend circle { fill: var(--ink); }
+.legend text { fill: #fff; font-family: var(--font); font-weight: 700; font-size: 11px; text-anchor: middle; }
+.rules .note { font-size: 14px; color: var(--ink-soft); }
 
-.progress { display: flex; align-items: center; gap: 12px; margin: 18px 0 14px; }
-/* Progress: a seam being sewn, dyed where it is done. */
-.progress-bar { flex: 1; height: 8px; border-radius: 4px; background: var(--dusk-line); overflow: hidden; }
-.progress-bar span { display: block; height: 100%; width: 0; background: repeating-linear-gradient(90deg, var(--tone0) 0 18px, var(--tone1) 18px 30px, var(--tone2) 30px 44px, var(--tone3) 44px 60px); }
-.progress-text { font-weight: 800; font-size: 15px; font-variant-numeric: tabular-nums; }
-.primary {
-  width: 100%;
-  padding: 15px;
-  border: 0;
-  border-radius: 6px;
-  background: var(--lamp);
-  color: var(--ink);
-  font-weight: 800;
-  font-size: 18px;
-  box-shadow: 0 0 22px rgba(232, 184, 74, 0.3);
-}
-.primary:active { transform: translateY(1px); box-shadow: none; }
-.sections h2 { margin: 28px 0 10px; font-family: var(--title); font-weight: 400; font-size: 21px; }
-.sections small { margin-left: 8px; font-family: var(--font); font-size: 13px; color: var(--text-soft); }
-.stages { display: grid; grid-template-columns: repeat(auto-fill, minmax(46px, 1fr)); gap: 4px; }
-.stages button { aspect-ratio: 1; border: 1px solid var(--dusk-line); border-radius: 3px; background: transparent; color: var(--text-soft); font-weight: 800; font-size: 15px; font-variant-numeric: tabular-nums; }
-/* A solved stage is a lit patch. */
-.stages button.done { border: 0; color: var(--ink); background: var(--lit); }
-.stages button.done:nth-child(4n + 1) { background: color-mix(in srgb, var(--tone0) 45%, var(--lit)); }
-.stages button.done:nth-child(4n + 2) { background: color-mix(in srgb, var(--tone2) 55%, var(--lit)); }
-.stages button.done:nth-child(4n + 3) { background: color-mix(in srgb, var(--tone5) 45%, var(--lit)); }
-.stages button.done:nth-child(4n) { background: color-mix(in srgb, var(--tone6) 50%, var(--lit)); }
+papadog-podium { margin-top: 22px; }
+.progress { display: flex; align-items: center; gap: 12px; margin: 22px 0 12px; }
+.progress-bar { flex: 1; height: 6px; border-radius: 3px; background: var(--line); overflow: hidden; }
+.progress-bar span { display: block; height: 100%; width: 0; border-radius: 3px; background: var(--ink); }
+.progress-text { font-weight: 700; font-size: 14px; color: var(--ink-soft); font-variant-numeric: tabular-nums; }
+.primary { width: 100%; padding: 16px; border: 0; border-radius: 14px; background: var(--ink); color: #fff; font-weight: 700; font-size: 17px; }
+.primary:active { opacity: 0.85; }
+.sections h2 { display: flex; align-items: baseline; gap: 8px; margin: 30px 0 12px; font-size: 18px; font-weight: 800; }
+.sections small { font-size: 13px; font-weight: 500; color: var(--ink-soft); }
+.stages { display: grid; grid-template-columns: repeat(auto-fill, minmax(44px, 1fr)); gap: 6px; }
+.stages button { aspect-ratio: 1; border: 1px solid var(--line); border-radius: 10px; background: var(--surface); font-weight: 600; font-size: 15px; font-variant-numeric: tabular-nums; }
+/* Solved stages take a patch colour, cycling like a finished board. */
+.stages button.done { border-color: transparent; font-weight: 700; }
+.stages button.done:nth-child(5n + 1) { background: var(--tone0); }
+.stages button.done:nth-child(5n + 2) { background: var(--tone2); }
+.stages button.done:nth-child(5n + 3) { background: var(--tone3); }
+.stages button.done:nth-child(5n + 4) { background: var(--tone4); }
+.stages button.done:nth-child(5n) { background: var(--tone1); }
 
 /* ---------- play ---------- */
-.status { display: flex; justify-content: center; gap: 34px; margin: 2px 0 14px; }
-.status div { display: flex; flex-direction: column; align-items: center; }
-.label { font-size: 12px; color: var(--text-soft); }
-.status span:not(.label) { font-weight: 800; font-size: 22px; font-variant-numeric: tabular-nums; }
+.status { display: flex; justify-content: space-between; margin: 6px 0 16px; padding: 12px 18px; border-radius: 14px; background: var(--surface); border: 1px solid var(--line); }
+.status div { display: flex; flex-direction: column; align-items: center; gap: 2px; min-width: 70px; }
+.label { font-size: 12px; color: var(--ink-soft); }
+.status span:not(.label) { font-weight: 700; font-size: 20px; font-variant-numeric: tabular-nums; }
 
-/* The board is the cloth in the window: it glows. */
-.board { display: block; width: min(100%, 60dvh); margin: 0 auto; touch-action: none; filter: drop-shadow(0 0 22px rgba(241, 236, 216, 0.22)); }
-.cloth { fill: var(--lit); }
-.grid line { stroke: var(--lit-thread); stroke-width: 2; stroke-dasharray: 1 8; stroke-linecap: round; }
+.board { display: block; width: min(100%, 60dvh); margin: 0 auto; touch-action: none; filter: drop-shadow(0 6px 18px rgba(17, 20, 24, 0.08)); }
+.cloth { fill: var(--surface); stroke: var(--line-strong); stroke-width: 2; }
+.grid line { stroke: var(--line); stroke-width: 2; }
+.patch .fabric { fill: var(--tone); stroke: var(--edge); stroke-width: 4; }
+.patch.loose .fabric { fill: #f3f4f6; stroke: #9ca3af; stroke-width: 3; stroke-dasharray: 10 8; }
+.tone0 { --tone: var(--tone0); --edge: var(--edge0); } .tone1 { --tone: var(--tone1); --edge: var(--edge1); }
+.tone2 { --tone: var(--tone2); --edge: var(--edge2); } .tone3 { --tone: var(--tone3); --edge: var(--edge3); }
+.tone4 { --tone: var(--tone4); --edge: var(--edge4); } .tone5 { --tone: var(--tone5); --edge: var(--edge5); }
+.tone6 { --tone: var(--tone6); --edge: var(--edge6); } .tone7 { --tone: var(--tone7); --edge: var(--edge7); }
+.preview { fill: rgba(31, 35, 40, 0.05); stroke: var(--ink); stroke-width: 4; stroke-dasharray: 12 8; pointer-events: none; }
 
-/* Dyed ramie: see-through colour, a dark seam on the edge and a second fine seam inside it (쌈솔). */
-.patch .fabric { fill: var(--tone); fill-opacity: 0.8; stroke: color-mix(in srgb, var(--tone) 55%, #2a2118); stroke-width: 4; }
-.patch .seam { fill: none; stroke: color-mix(in srgb, var(--tone) 50%, #2a2118); stroke-opacity: 0.45; stroke-width: 2; }
-.patch.loose .fabric { fill: rgba(47, 42, 36, 0.08); stroke: var(--ink); stroke-opacity: 0.55; stroke-width: 3; stroke-dasharray: 12 8; }
-.patch.loose .seam { display: none; }
-.tone0 { --tone: var(--tone0); } .tone1 { --tone: var(--tone1); } .tone2 { --tone: var(--tone2); } .tone3 { --tone: var(--tone3); }
-.tone4 { --tone: var(--tone4); } .tone5 { --tone: var(--tone5); } .tone6 { --tone: var(--tone6); } .tone7 { --tone: var(--tone7); }
-.preview { fill: rgba(47, 42, 36, 0.1); stroke: var(--ink); stroke-width: 4; stroke-dasharray: 12 8; pointer-events: none; }
-
-.clue rect, .clue circle { fill: var(--chip); stroke: var(--ink); stroke-width: 5; }
-.clue text { font-family: var(--font); font-weight: 800; font-size: 40px; text-anchor: middle; fill: var(--ink); }
+.clue rect, .clue circle { fill: var(--ink); }
+.clue text { font-family: var(--font); font-weight: 700; font-size: 32px; text-anchor: middle; fill: #fff; }
 .clues { pointer-events: none; }
-/* Finished: the lamp comes up behind the cloth once. */
-.board.solved { animation: lamp 1.1s ease-out; }
-@keyframes lamp { 35% { filter: drop-shadow(0 0 46px rgba(255, 226, 150, 0.75)) brightness(1.08); } }
+/* Finished: the board gives one small bounce. */
+.board.solved { animation: done 0.5s cubic-bezier(0.3, 1.6, 0.5, 1); }
+@keyframes done { 40% { transform: scale(1.03); } }
 
-.controls { display: flex; gap: 10px; justify-content: center; margin-top: 20px; }
-.controls button { flex: 1; max-width: 180px; padding: 12px; border: 1px solid var(--dusk-line); border-radius: 6px; background: transparent; font-weight: 800; }
+.controls { display: flex; gap: 10px; justify-content: center; margin-top: 18px; }
+.controls button { flex: 1; max-width: 200px; padding: 13px; border: 1px solid var(--line-strong); border-radius: 14px; background: var(--surface); font-weight: 600; font-size: 15px; }
 .controls button:disabled { opacity: 0.4; cursor: default; }
 
-.win { position: fixed; inset: 0; display: grid; place-items: center; background: rgba(20, 26, 33, 0.6); padding: 24px; z-index: 5; }
-.win-card { width: min(100%, 320px); padding: 26px 22px 18px; border-radius: 6px; text-align: center; background: var(--lit); color: var(--ink); box-shadow: 0 0 40px rgba(241, 236, 216, 0.3); display: grid; gap: 8px; }
-.win-card h2 { margin: 0; font-family: var(--title); font-weight: 400; font-size: 30px; }
-.win-time { margin: 0; color: var(--ink); font-size: 17px; font-weight: 800; }
-.win-record { margin: 0; color: #7a6a52; font-size: 14px; }
-.win-card .next { margin-top: 10px; box-shadow: none; }
-.win-card button:not(.primary) { padding: 12px; border: 1px solid rgba(47, 42, 36, 0.25); border-radius: 6px; background: transparent; font-weight: 800; }
+.win { position: fixed; inset: 0; display: grid; place-items: end center; background: rgba(17, 20, 24, 0.35); padding: 16px; z-index: 5; }
+.win-card { width: min(100%, 480px); padding: 26px 20px 16px; border-radius: 22px; text-align: center; background: var(--surface); box-shadow: 0 10px 40px rgba(17, 20, 24, 0.2); display: grid; gap: 6px; animation: rise 0.25s ease-out; }
+@keyframes rise { from { transform: translateY(24px); opacity: 0; } }
+.win-card h2 { margin: 0; font-size: 26px; font-weight: 800; }
+.win-time { margin: 0; font-size: 16px; color: var(--ink-soft); font-variant-numeric: tabular-nums; }
+.win-record { margin: 0; font-size: 14px; font-weight: 700; color: var(--edge3); }
+.win-card .next { margin-top: 12px; }
+.win-card button:not(.primary) { padding: 13px; border: 0; border-radius: 14px; background: transparent; font-weight: 600; color: var(--ink-soft); }
 
 @media (prefers-reduced-motion: reduce) {
-  .board.solved { animation: none; }
+  .board.solved, .win-card { animation: none; }
 }
 
 /* iOS: no zoom on a quick double tap (pinch zoom still works) */
