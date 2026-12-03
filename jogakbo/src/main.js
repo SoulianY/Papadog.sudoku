@@ -85,7 +85,7 @@ function openStage(s) {
   history = [];
   won = false;
   $('.stage-title').textContent = `${s}단계`;
-  $('.stage-sub').textContent = `${size}×${size}${best[s] !== undefined ? ` · 최고 ${clock(best[s])}` : ''}`;
+  $('.stage-sub').textContent = `${size}×${size} 판${best[s] !== undefined ? `, 최고 ${clock(best[s])}` : ''}`;
   $('.win').hidden = true;
   board.load(stages[s - 1]);
   render();
@@ -105,7 +105,8 @@ function win() {
   if (record) { best[stage] = ms; saveBest(best); }
   render();
   navigator.vibrate?.(60);
-  $('.win-time').textContent = `${clock(ms)} 만에 완성${record ? ' · 최고 기록' : ''}`;
+  $('.win-time').textContent = `${clock(ms)} 만에 완성`;
+  $('.win-record').hidden = !record;
   $('.next').hidden = stage >= TOTAL;
   // The finger has just lifted from the last patch; let the finished cloth show before the card.
   setTimeout(() => { if (won) $('.win').hidden = false; }, 900);

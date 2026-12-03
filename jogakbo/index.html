@@ -3,13 +3,13 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, user-scalable=no">
-  <meta name="theme-color" content="#efe6d4">
+  <meta name="theme-color" content="#26303b">
   <title>조각보</title>
   <link rel="icon" href="../icons/icon.svg" type="image/svg+xml">
   <link rel="apple-touch-icon" href="../icons/apple-touch-icon.png">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Gothic+A1:wght@500;800&family=Gowun+Batang:wght@700&display=swap">
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Gothic+A1:wght@500;800&family=Song+Myung&display=swap">
   <link rel="stylesheet" href="styles.css">
   <script type="module" src="src/main.js"></script>
   <script type="module" src="../friends/src/podium.js"></script>
@@ -19,16 +19,32 @@
   <main id="home" hidden>
     <header class="bar">
       <a class="hub" href="../" aria-label="게임 목록">‹</a>
-      <h1>조각보</h1>
-      <span></span>
     </header>
+    <div class="hanging">
+      <svg viewBox="0 0 320 132" aria-hidden="true">
+        <path class="rod" d="M14 10H306"/><circle class="rod-end" cx="12" cy="10" r="5"/><circle class="rod-end" cx="308" cy="10" r="5"/>
+        <path class="string" d="M60 10V24M260 10V24"/>
+        <g class="hero-cloth">
+          <rect x="24" y="24" width="272" height="102" rx="3" class="lit"/>
+          <rect x="24" y="24" width="64" height="46" style="--tone: var(--tone0)"/>
+          <rect x="24" y="70" width="36" height="56" style="--tone: var(--tone2)"/>
+          <rect x="60" y="70" width="28" height="56" style="--tone: var(--tone5)"/>
+          <rect x="88" y="24" width="144" height="18" style="--tone: var(--tone6)"/>
+          <rect x="232" y="24" width="64" height="30" style="--tone: var(--tone3)"/>
+          <rect x="232" y="54" width="30" height="72" style="--tone: var(--tone1)"/>
+          <rect x="262" y="54" width="34" height="72" style="--tone: var(--tone4)"/>
+          <rect x="88" y="104" width="144" height="22" style="--tone: var(--tone7)"/>
+        </g>
+      </svg>
+      <h1>조각보</h1>
+    </div>
     <section class="intro">
       <p>판 위를 끌어 네모난 천 조각을 대고, 판을 빈틈없이 덮으세요. 조각마다 표시가 딱 하나씩 들어가야 해요.</p>
       <ul class="legend">
-        <li><svg viewBox="0 0 40 40" aria-hidden="true"><rect x="9" y="9" width="22" height="22" rx="4"/><text x="20" y="20" dy="0.36em">4</text></svg>정사각형, 4칸</li>
-        <li><svg viewBox="0 0 40 40" aria-hidden="true"><rect x="5" y="12" width="30" height="16" rx="4"/></svg>가로로 긴 네모</li>
-        <li><svg viewBox="0 0 40 40" aria-hidden="true"><rect x="12" y="5" width="16" height="30" rx="4"/></svg>세로로 긴 네모</li>
-        <li><svg viewBox="0 0 40 40" aria-hidden="true"><circle cx="20" cy="20" r="12"/></svg>아무 네모</li>
+        <li><svg viewBox="0 0 40 40" aria-hidden="true"><rect class="swatch" width="40" height="40" rx="5"/><rect x="9" y="9" width="22" height="22" rx="4"/><text x="20" y="20" dy="0.36em">4</text></svg>정사각형, 4칸</li>
+        <li><svg viewBox="0 0 40 40" aria-hidden="true"><rect class="swatch" width="40" height="40" rx="5"/><rect x="5" y="12" width="30" height="16" rx="4"/></svg>가로로 긴 네모</li>
+        <li><svg viewBox="0 0 40 40" aria-hidden="true"><rect class="swatch" width="40" height="40" rx="5"/><rect x="12" y="5" width="16" height="30" rx="4"/></svg>세로로 긴 네모</li>
+        <li><svg viewBox="0 0 40 40" aria-hidden="true"><rect class="swatch" width="40" height="40" rx="5"/><circle cx="20" cy="20" r="12"/></svg>아무 네모</li>
       </ul>
       <p class="note">숫자는 조각의 칸 수예요. 숫자가 없으면 크기도 찾아야 해요. 조각을 톡 누르면 떼어져요.</p>
     </section>
@@ -64,6 +80,7 @@
       <div class="win-card">
         <h2>조각보 완성!</h2>
         <p class="win-time"></p>
+        <p class="win-record" hidden>이 단계 최고 기록이에요</p>
         <button class="next primary">다음 단계</button>
         <button class="again">다시 하기</button>
         <button class="to-list">단계 목록</button>
