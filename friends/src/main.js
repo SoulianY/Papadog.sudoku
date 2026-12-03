@@ -52,7 +52,10 @@ async function render() {
   const friendItem = (uid) => {
     const p = data.players[uid] ?? { name: '(불러오지 못함)', code: '' };
     const li = document.createElement('li');
-    li.innerHTML = '<span class="f-name"></span><span class="f-code"></span>';
+    li.innerHTML = '<button class="f-open"><span class="f-name"></span><span class="f-code"></span></button>';
+    const btn = li.querySelector('.f-open');
+    btn.dataset.uid = uid;
+    btn.disabled = !data.players[uid];
     li.querySelector('.f-name').textContent = p.name;
     li.querySelector('.f-code').textContent = p.code;
     return li;
@@ -145,32 +148,93 @@ $('.add').addEventListener('submit', async (e) => {
   }
 });
 
-// ---------- one game's full ranking ----------
+// ---------- screens: #rank/<game> one game's full ranking, #friend/<uid> one friend against me ----------
+// Each screen is a history entry, so the phone's back gesture steps back through them.
 
-$('.games').addEventListener('click', async (e) => {
-  const btn = e.target.closest('.more');
-  if (!btn) return;
-  const game = GAMES.find((g) => g.id === btn.dataset.game);
+let navigated = false; // whether this visit has pushed a screen (else ‹ must not leave the page)
+let listY = 0, boardGame = null;
+history.scrollRestoration = 'manual';
+const go = (hash) => { navigated = true; location.hash = hash; };
+
+async function openRank(game) {
   $('.detail-title').textContent = game.name;
   const rows = ranking(await everyone(), game.id);
-  const myPage = Math.floor(rows.findIndex((r) => r.isMe) / PAGE);
+  // Coming back from a friend keeps the page; a new game opens on my page.
+  const start = boardGame === game.id ? undefined : Math.floor(rows.findIndex((r) => r.isMe) / PAGE);
+  boardGame = game.id;
   showBoard(rows, (r) => {
     const li = document.createElement('li');
     li.classList.toggle('me', Boolean(r.isMe));
     li.classList.toggle('first', r.rank === 1);
+    if (!r.isMe) li.dataset.uid = r.uid;
     li.innerHTML = `<span class="r-rank">${r.rank}</span><span class="r-name"></span><span class="r-value">${valueText(game, r.value)}</span>`;
     li.querySelector('.r-name').textContent = r.isMe ? `${r.name} (나)` : r.name;
     return li;
-  }, myPage);
+  }, start);
   show('detail');
-  scrollTo(0, 0);
+}
+
+// Per game: the friend's and my rank among everyone (me and all my friends) and number; the one ahead is marked.
+async function openFriend(uid) {
+  const friend = data.players[uid];
+  const all = await everyone();
+  $('.friend-title').textContent = friend.name;
+  $('.friend-sub').textContent = friend.code;
+  $('.vs-them').textContent = friend.name;
+  $('.versus').replaceChildren(...GAMES.map((game) => {
+    const rows = ranking(all, game.id);
+    const them = rows.find((r) => r.uid === uid);
+    const me = rows.find((r) => r.isMe);
+    const li = document.createElement('li');
+    li.innerHTML = '<span class="vs-game"></span><span class="vs-cell"><b></b><small></small></span><span class="vs-cell"><b></b><small></small></span>';
+    li.querySelector('.vs-game').textContent = game.name;
+    [them, me].forEach((r, i) => {
+      const cell = li.querySelectorAll('.vs-cell')[i];
+      cell.querySelector('b').textContent = valueText(game, r.value);
+      cell.querySelector('small').textContent = `${r.rank}위 / ${rows.length}명`;
+      cell.classList.toggle('ahead', r.value > (i ? them : me).value);
+    });
+    return li;
+  }));
+  show('friend');
+}
+
+async function route() {
+  const [kind, id] = decodeURIComponent(location.hash.slice(1)).split('/');
+  const leavingList = !$('#list').hidden;
+  if (leavingList) listY = scrollY;
+  const game = kind === 'rank' && GAMES.find((g) => g.id === id);
+  if (game) await openRank(game);
+  else if (kind === 'friend' && data.players[id]) await openFriend(id);
+  else {
+    show('list');
+    scrollTo(0, listY);
+    return;
+  }
+  if (leavingList || kind === 'friend') scrollTo(0, 0);
+}
+
+$('.games').addEventListener('click', (e) => {
+  const btn = e.target.closest('.more');
+  if (btn) go(`rank/${btn.dataset.game}`);
 });
-$('.detail-back').addEventListener('click', () => show('list'));
+$('.friends').addEventListener('click', (e) => {
+  const btn = e.target.closest('.f-open');
+  if (btn) go(`friend/${btn.dataset.uid}`);
+});
+$('.board').addEventListener('click', (e) => {
+  const li = e.target.closest('li[data-uid]');
+  if (li) go(`friend/${li.dataset.uid}`);
+});
+for (const btn of document.querySelectorAll('.nav-back')) {
+  btn.addEventListener('click', () => (navigated ? history.back() : location.replace('#')));
+}
+addEventListener('hashchange', route);
 
 addEventListener('online', sync);
 addEventListener('offline', () => showOffline('오프라인이에요.'));
 
-show('list');
 await render();
+await route();
 sync();
 navigator.serviceWorker?.register('../sw.js').catch(() => {});

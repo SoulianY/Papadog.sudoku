@@ -45,12 +45,23 @@
 
   <main id="detail" hidden>
     <header class="bar">
-      <button class="detail-back" aria-label="친구 전적">‹</button>
+      <button class="nav-back" aria-label="뒤로">‹</button>
       <h1 class="detail-title"></h1>
       <span></span>
     </header>
     <ol class="board"></ol>
     <nav class="pager" aria-label="쪽" hidden><button type="button">이전</button><span></span><button type="button">다음</button></nav>
+  </main>
+
+  <main id="friend" hidden>
+    <header class="bar">
+      <button class="nav-back" aria-label="뒤로">‹</button>
+      <h1 class="friend-title"></h1>
+      <span></span>
+    </header>
+    <p class="friend-sub"></p>
+    <div class="versus-head"><span>게임</span><span class="vs-them"></span><span>나</span></div>
+    <ul class="versus"></ul>
   </main>
 
   <dialog class="name-dialog">
