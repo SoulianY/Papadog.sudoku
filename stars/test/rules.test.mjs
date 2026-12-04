@@ -11,7 +11,7 @@ const answer = new Set([1, 9, 12, 15, 23]);
 test('stars clash in a row, column or region, or when they touch (corners too)', () => {
   assert.deepEqual([...clashes(new Set([0, 3]), sample)].sort(), [0, 3], 'same row');
   assert.deepEqual([...clashes(new Set([0, 15]), sample)].sort(), [0, 15], 'same column');
-  assert.deepEqual([...clashes(new Set([0, 7]), sample)].sort(), [0, 7], 'same region, not touching');
+  assert.deepEqual([...clashes(new Set([3, 5]), sample)].sort(), [3, 5], 'same region, not touching');
   assert.deepEqual([...clashes(new Set([6, 12]), sample)].sort(), [12, 6].sort(), 'diagonal touch');
   assert.equal(clashes(answer, sample).size, 0);
 });
