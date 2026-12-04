@@ -1,9 +1,8 @@
-// SVG board: softly tinted regions split by ink walls (hairlines between cells inside a region),
-// and the player's marks. Region colours are one family: same lightness and chroma, hues spread
-// evenly round the wheel, and regions that touch get hues far apart.
+// SVG board: regions in flat, clear colours with a thin line round every cell and ink walls between
+// regions, and the player's marks. Regions that touch get colours far apart on the hue-ordered palette.
 // Tap a cell: empty → × → ★ → empty. Drag from an empty cell: × on every empty cell passed; drag
 // from a ×: clears the × marks passed. Stars are never changed by a drag. Stars that break a rule
-// are drawn red.
+// are drawn as hollow red stars, so they read without colour too.
 import { clashes } from './rules.js';
 
 const NS = 'http://www.w3.org/2000/svg';
@@ -17,9 +16,12 @@ function el(name, attrs, parent) {
   return node;
 }
 
-// Hue (degrees) per region: n hues spread evenly; greedy, biggest region first, each region takes the
-// unused hue farthest (on the wheel) from the hues its neighbours already have.
-function hues(size, regions) {
+// Ten colours in hue order (a ring: the last sits next to the first).
+const PALETTE = ['#ff8f70', '#ffc857', '#c5e063', '#86d39b', '#5fd0c5', '#7cc0fa', '#9aa6f5', '#c39df2', '#f59ad0', '#cfc1ae'];
+
+// Colour per region: n slots spread evenly round the palette; greedy, biggest region first, each region
+// takes the unused slot farthest from the slots its neighbours already have.
+function colours(size, regions) {
   const n = size;
   const touching = Array.from({ length: n }, () => new Set());
   for (let x = 0; x < size * size; x++) {
@@ -41,7 +43,7 @@ function hues(size, regions) {
     pick[g] = best;
     free.delete(best);
   }
-  return pick.map((i) => 25 + (360 * i) / n);
+  return pick.map((i) => PALETTE[Math.floor((i * PALETTE.length) / n)]);
 }
 
 // A five-point star centred on 0,0.
@@ -73,11 +75,10 @@ export class Board {
     const span = size * CELL;
     this.svg.replaceChildren();
     this.svg.setAttribute('viewBox', `${-GAP} ${-GAP} ${span + GAP * 2} ${span + GAP * 2}`);
-    const hue = hues(size, regions);
-    el('rect', { x: 0, y: 0, width: span, height: span, rx: 6, class: 'ground' }, this.svg);
+    const colour = colours(size, regions);
     const cells = el('g', {}, this.svg);
     for (let x = 0; x < size * size; x++) {
-      el('rect', { x: (x % size) * CELL, y: Math.floor(x / size) * CELL, width: CELL, height: CELL, class: 'cell', style: `--hue: ${hue[regions[x]]}` }, cells);
+      el('rect', { x: (x % size) * CELL, y: Math.floor(x / size) * CELL, width: CELL, height: CELL, class: 'cell', fill: colour[regions[x]] }, cells);
     }
     const grid = el('g', { class: 'grid' }, this.svg);
     const walls = el('g', { class: 'walls' }, this.svg);
@@ -86,7 +87,7 @@ export class Board {
       if (c < size - 1) el('line', { x1: (c + 1) * CELL, y1: r * CELL, x2: (c + 1) * CELL, y2: (r + 1) * CELL }, regions[x] === regions[x + 1] ? grid : walls);
       if (r < size - 1) el('line', { x1: c * CELL, y1: (r + 1) * CELL, x2: (c + 1) * CELL, y2: (r + 1) * CELL }, regions[x] === regions[x + size] ? grid : walls);
     }
-    el('rect', { x: 0, y: 0, width: span, height: span, rx: 6, class: 'frame' }, this.svg);
+    el('rect', { x: 0, y: 0, width: span, height: span, class: 'frame' }, this.svg);
     this.markLayer = el('g', { class: 'marks' }, this.svg);
     this.shown = new Set();
   }

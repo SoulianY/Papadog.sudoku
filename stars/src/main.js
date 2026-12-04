@@ -1,5 +1,5 @@
 import { Board, STAR } from './board.js';
-import { solved } from './rules.js';
+import { solved, clashes } from './rules.js';
 import { loadBest, saveBest } from './storage.js';
 
 const $ = (sel) => document.querySelector(sel);
@@ -57,7 +57,9 @@ const board = new Board($('.play-board'), {
 function render() {
   const { size } = stages[stage - 1];
   board.render(marks, won);
-  $('.star-count').textContent = `${starsOf(marks).size}/${size}`;
+  // Only stars that break no rule count.
+  const placed = starsOf(marks);
+  $('.star-count').textContent = `${placed.size - clashes(placed, stages[stage - 1]).size}/${size}`;
   $('.undo').disabled = !moves.length || won;
   $('.reset').disabled = !marks.size || won;
 }
