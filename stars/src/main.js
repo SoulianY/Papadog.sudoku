@@ -1,4 +1,4 @@
-import { Board } from './board.js';
+import { Board, STAR } from './board.js';
 import { solved } from './rules.js';
 import { loadBest, saveBest } from './storage.js';
 
@@ -40,6 +40,9 @@ function renderHome() {
   }));
 }
 
+// The little star next to the count uses the board's star shape.
+$('.meter polygon').setAttribute('points', STAR);
+
 const board = new Board($('.play-board'), {
   onChange(cells, mark) {
     const next = new Map(marks);
@@ -54,7 +57,7 @@ const board = new Board($('.play-board'), {
 function render() {
   const { size } = stages[stage - 1];
   board.render(marks, won);
-  $('.star-count').textContent = `${starsOf(marks).size} / ${size}`;
+  $('.star-count').textContent = `${starsOf(marks).size}/${size}`;
   $('.undo').disabled = !moves.length || won;
   $('.reset').disabled = !marks.size || won;
 }
@@ -66,7 +69,7 @@ function openStage(s) {
   moves = [];
   won = false;
   $('.stage-title').textContent = `${s}단계`;
-  $('.stage-sub').textContent = `난이도 ${level} · ${size}×${size}${best[s] !== undefined ? `, 최고 ${clock(best[s])}` : ''}`;
+  $('.stage-sub').textContent = `${size}×${size} 판, 난이도 ${level}${best[s] !== undefined ? `, 최고 ${clock(best[s])}` : ''}`;
   $('.win').hidden = true;
   board.load(stages[s - 1]);
   render();

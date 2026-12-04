@@ -1,4 +1,6 @@
-// SVG board: coloured regions with thick borders between them, and the player's marks.
+// SVG board: coloured regions split by thin ink walls (white gaps between cells inside a region),
+// and the player's marks. Region colours are one family: same lightness and chroma, hues spread
+// evenly round the wheel, and regions that touch get hues far apart.
 // Tap a cell: empty → × → ★ → empty. Drag from an empty cell: × on every empty cell passed; drag
 // from a ×: clears the × marks passed. Stars are never changed by a drag. Stars that break a rule
 // are drawn red.
@@ -15,12 +17,39 @@ function el(name, attrs, parent) {
   return node;
 }
 
+// Hue (degrees) per region: n hues spread evenly; greedy, biggest region first, each region takes the
+// unused hue farthest (on the wheel) from the hues its neighbours already have.
+function hues(size, regions) {
+  const n = size;
+  const touching = Array.from({ length: n }, () => new Set());
+  for (let x = 0; x < size * size; x++) {
+    const a = Number(regions[x]);
+    if (x % size < size - 1 && regions[x + 1] !== regions[x]) { touching[a].add(Number(regions[x + 1])); touching[Number(regions[x + 1])].add(a); }
+    if (x + size < size * size && regions[x + size] !== regions[x]) { touching[a].add(Number(regions[x + size])); touching[Number(regions[x + size])].add(a); }
+  }
+  const area = Array(n).fill(0);
+  for (const g of regions) area[Number(g)]++;
+  const step = (i, j) => { const d = Math.abs(i - j) % n; return Math.min(d, n - d); };
+  const pick = Array(n).fill(-1), free = new Set([...Array(n).keys()]);
+  for (const g of [...Array(n).keys()].sort((a, b) => area[b] - area[a] || a - b)) {
+    let best = -1, bestGap = -1;
+    for (const i of free) {
+      const near = [...touching[g]].filter((h) => pick[h] !== -1).map((h) => step(i, pick[h]));
+      const gap = near.length ? Math.min(...near) : n;
+      if (gap > bestGap) { best = i; bestGap = gap; }
+    }
+    pick[g] = best;
+    free.delete(best);
+  }
+  return pick.map((i) => 25 + (360 * i) / n);
+}
+
 // A five-point star centred on 0,0.
-const STAR = (() => {
+export const STAR = (() => {
   const pts = [];
   for (let i = 0; i < 10; i++) {
     const a = -Math.PI / 2 + (i * Math.PI) / 5;
-    const r = i % 2 ? 13 : 31;
+    const r = i % 2 ? 14 : 33;
     pts.push(`${(Math.cos(a) * r).toFixed(1)},${(Math.sin(a) * r + 2).toFixed(1)}`);
   }
   return pts.join(' ');
@@ -44,9 +73,11 @@ export class Board {
     const span = size * CELL;
     this.svg.replaceChildren();
     this.svg.setAttribute('viewBox', `${-GAP} ${-GAP} ${span + GAP * 2} ${span + GAP * 2}`);
+    const hue = hues(size, regions);
+    el('rect', { x: 0, y: 0, width: span, height: span, rx: 12, class: 'ground' }, this.svg);
     const cells = el('g', {}, this.svg);
     for (let x = 0; x < size * size; x++) {
-      el('rect', { x: (x % size) * CELL, y: Math.floor(x / size) * CELL, width: CELL, height: CELL, class: `cell region${regions[x]}` }, cells);
+      el('rect', { x: (x % size) * CELL, y: Math.floor(x / size) * CELL, width: CELL, height: CELL, class: 'cell', style: `--hue: ${hue[regions[x]]}` }, cells);
     }
     const grid = el('g', { class: 'grid' }, this.svg);
     const walls = el('g', { class: 'walls' }, this.svg);
@@ -55,25 +86,32 @@ export class Board {
       if (c < size - 1) el('line', { x1: (c + 1) * CELL, y1: r * CELL, x2: (c + 1) * CELL, y2: (r + 1) * CELL }, regions[x] === regions[x + 1] ? grid : walls);
       if (r < size - 1) el('line', { x1: c * CELL, y1: (r + 1) * CELL, x2: (c + 1) * CELL, y2: (r + 1) * CELL }, regions[x] === regions[x + size] ? grid : walls);
     }
-    el('rect', { x: 0, y: 0, width: span, height: span, rx: 10, class: 'frame' }, this.svg);
+    el('rect', { x: 0, y: 0, width: span, height: span, rx: 12, class: 'frame' }, this.svg);
     this.markLayer = el('g', { class: 'marks' }, this.svg);
+    this.shown = new Set();
   }
 
-  // marks: Map cell → 'x' | 'star'
+  // marks: Map cell → 'x' | 'star'. A star that was not on the board before pops in; when solved,
+  // the stars light up one after another, top row first.
   render(marks, solved) {
     const { size } = this.stage;
     this.marks = marks;
     const stars = new Set([...marks].filter(([, m]) => m === 'star').map(([x]) => x));
     const bad = clashes(stars, this.stage);
+    const order = [...stars].sort((a, b) => a - b);
     this.markLayer.replaceChildren(...[...marks].map(([x, m]) => {
       const g = el('g', { transform: `translate(${(x % size) * CELL + CELL / 2} ${Math.floor(x / size) * CELL + CELL / 2})` }, null);
-      if (m === 'star') el('polygon', { points: STAR, class: bad.has(x) ? 'star clash' : 'star' }, g);
+      if (m === 'star') {
+        const cls = ['star', bad.has(x) && 'clash', !this.shown.has(x) && 'new'].filter(Boolean).join(' ');
+        el('polygon', { points: STAR, class: cls, style: solved ? `--i: ${order.indexOf(x)}` : '' }, g);
+      }
       else {
         el('line', { x1: -11, y1: -11, x2: 11, y2: 11, class: 'x' }, g);
         el('line', { x1: 11, y1: -11, x2: -11, y2: 11, class: 'x' }, g);
       }
       return g;
     }));
+    this.shown = stars;
     this.svg.classList.toggle('solved', solved);
   }
 
@@ -110,9 +148,10 @@ export class Board {
   preview(cells, paint) {
     const next = new Map(this.marks);
     for (const x of cells) { if (paint) next.set(x, paint); else next.delete(x); }
-    const keep = this.marks;
+    const keep = this.marks, shown = this.shown;
     this.render(next, false);
     this.marks = keep;
+    this.shown = shown;
   }
 
   up() {
