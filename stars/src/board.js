@@ -1,4 +1,4 @@
-// SVG board: coloured regions split by thin ink walls (white gaps between cells inside a region),
+// SVG board: softly tinted regions split by ink walls (hairlines between cells inside a region),
 // and the player's marks. Region colours are one family: same lightness and chroma, hues spread
 // evenly round the wheel, and regions that touch get hues far apart.
 // Tap a cell: empty → × → ★ → empty. Drag from an empty cell: × on every empty cell passed; drag
@@ -74,7 +74,7 @@ export class Board {
     this.svg.replaceChildren();
     this.svg.setAttribute('viewBox', `${-GAP} ${-GAP} ${span + GAP * 2} ${span + GAP * 2}`);
     const hue = hues(size, regions);
-    el('rect', { x: 0, y: 0, width: span, height: span, rx: 12, class: 'ground' }, this.svg);
+    el('rect', { x: 0, y: 0, width: span, height: span, rx: 6, class: 'ground' }, this.svg);
     const cells = el('g', {}, this.svg);
     for (let x = 0; x < size * size; x++) {
       el('rect', { x: (x % size) * CELL, y: Math.floor(x / size) * CELL, width: CELL, height: CELL, class: 'cell', style: `--hue: ${hue[regions[x]]}` }, cells);
@@ -86,7 +86,7 @@ export class Board {
       if (c < size - 1) el('line', { x1: (c + 1) * CELL, y1: r * CELL, x2: (c + 1) * CELL, y2: (r + 1) * CELL }, regions[x] === regions[x + 1] ? grid : walls);
       if (r < size - 1) el('line', { x1: c * CELL, y1: (r + 1) * CELL, x2: (c + 1) * CELL, y2: (r + 1) * CELL }, regions[x] === regions[x + size] ? grid : walls);
     }
-    el('rect', { x: 0, y: 0, width: span, height: span, rx: 12, class: 'frame' }, this.svg);
+    el('rect', { x: 0, y: 0, width: span, height: span, rx: 6, class: 'frame' }, this.svg);
     this.markLayer = el('g', { class: 'marks' }, this.svg);
     this.shown = new Set();
   }
@@ -106,8 +106,8 @@ export class Board {
         el('polygon', { points: STAR, class: cls, style: solved ? `--i: ${order.indexOf(x)}` : '' }, g);
       }
       else {
-        el('line', { x1: -11, y1: -11, x2: 11, y2: 11, class: 'x' }, g);
-        el('line', { x1: 11, y1: -11, x2: -11, y2: 11, class: 'x' }, g);
+        el('line', { x1: -9, y1: -9, x2: 9, y2: 9, class: 'x' }, g);
+        el('line', { x1: 9, y1: -9, x2: -9, y2: 9, class: 'x' }, g);
       }
       return g;
     }));
