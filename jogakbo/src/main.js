@@ -6,7 +6,7 @@ const $ = (sel) => document.querySelector(sel);
 const stages = await (await fetch('levels.json')).json();
 const TOTAL = stages.length;
 const best = loadBest();
-let stage = 1, patches = [], history = [], startedAt = 0, timer = 0, won = false;
+let stage = 1, patches = [], moves = [], startedAt = 0, timer = 0, won = false;
 
 const firstOpen = () => { let s = 1; while (s < TOTAL && best[s] !== undefined) s++; return s; };
 const clock = (ms) => { const s = Math.floor(ms / 1000); return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`; };
@@ -46,7 +46,7 @@ const board = new Board($('.board'), {
 });
 
 function change(next) {
-  history.push(patches);
+  moves.push(patches);
   patches = next;
   render();
   const { size, clues } = stages[stage - 1];
@@ -59,14 +59,14 @@ function render() {
   const covered = patches.reduce((n, p) => n + p.h * p.w, 0);
   $('.covered').textContent = `${covered} / ${size * size}`;
   $('.patch-count').textContent = `${patches.length} / ${clues.length}`;
-  $('.undo').disabled = !history.length || won;
+  $('.undo').disabled = !moves.length || won;
 }
 
 function openStage(s) {
   stage = s;
   const { size, level } = stages[s - 1];
   patches = [];
-  history = [];
+  moves = [];
   won = false;
   $('.stage-title').textContent = `${s}단계`;
   $('.stage-sub').textContent = `난이도 ${level} · ${size}×${size}${best[s] !== undefined ? `, 최고 ${clock(best[s])}` : ''}`;
@@ -97,8 +97,8 @@ function win() {
 }
 
 $('.undo').addEventListener('click', () => {
-  if (!history.length || won) return;
-  patches = history.pop();
+  if (!moves.length || won) return;
+  patches = moves.pop();
   render();
 });
 $('.reset').addEventListener('click', () => { if (!won && patches.length) change([]); });
