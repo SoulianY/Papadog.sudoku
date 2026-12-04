@@ -27,6 +27,10 @@
 허브 카드(`index.html`), `friends/src/records.js`의 `GAMES`·`myStats`와 테스트, 시작 화면 `<papadog-podium>`, `<head>`의 `../ios-tap.js`,
 CSS 끝의 `html { touch-action: manipulation; }`, README 표와 섹션. 판을 추가할 때는 기존 단계 번호(진행 기록 키)가 바뀌지 않게 한다.
 
+## 디자인
+
+- 화면을 만들거나 다듬을 때는 저장소의 `frontend-design` 스킬(`.claude/skills/frontend-design/`, anthropics/skills에서 가져옴)을 쓴다.
+
 ## 사용자가 고친 것에서 얻은 원칙
 
 - 디자인은 깔끔하고 세련되게: 흰/옅은 바탕, 얇은 선, 글꼴 하나, 장식은 빼고 퍼즐이 주인공. 주제 소품(무늬·질감·전통 장식)을 쌓지 않는다.
