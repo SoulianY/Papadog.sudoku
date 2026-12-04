@@ -51,14 +51,16 @@
         <h1 class="stage-title"></h1>
         <span class="stage-sub"></span>
       </div>
-      <span class="time" aria-label="시간">0:00</span>
+      <span></span>
     </header>
-    <svg class="board play-board" role="img" aria-label="별 놓기 판"></svg>
-    <div class="controls">
-      <button class="undo">되돌리기</button>
+    <!-- Time, stars placed, and 처음부터 above the board, apart from 되돌리기 so it is not hit by mistake. -->
+    <div class="status">
+      <span class="time" aria-label="시간">0:00</span>
       <p class="meter" aria-label="놓은 별"><svg viewBox="-36 -36 72 72" aria-hidden="true"><polygon class="star"/></svg><b class="star-count"></b></p>
       <button class="reset">처음부터</button>
     </div>
+    <svg class="board play-board" role="img" aria-label="별 놓기 판"></svg>
+    <button class="undo">되돌리기</button>
     <section class="guide">
       <p>줄·영역마다 별 하나, 서로 닿지 않게</p>
       <p>톡 ×, 두 번 톡 ★, 끌어서 여러 칸 × <button class="link help-open">자세히</button></p>

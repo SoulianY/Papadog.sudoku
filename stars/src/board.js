@@ -1,5 +1,5 @@
-// SVG board: regions in flat, clear colours with a thin line round every cell and ink walls between
-// regions, and the player's marks. Regions that touch get colours far apart on the hue-ordered palette.
+// SVG board: regions in flat, clear colours with a thin dark line round every cell and heavy ink walls
+// between regions, and the player's marks. Regions that touch get colours far apart on the hue-ordered palette.
 // Tap a cell: empty → × → ★ → empty. Drag from an empty cell: × on every empty cell passed; drag
 // from a ×: clears the × marks passed. Stars are never changed by a drag. Stars that break a rule
 // are drawn as hollow red stars, so they read without colour too.
@@ -7,7 +7,7 @@ import { clashes } from './rules.js';
 
 const NS = 'http://www.w3.org/2000/svg';
 const CELL = 100;
-const GAP = 4;
+const GAP = 6;
 
 function el(name, attrs, parent) {
   const node = document.createElementNS(NS, name);
@@ -87,7 +87,7 @@ export class Board {
       if (c < size - 1) el('line', { x1: (c + 1) * CELL, y1: r * CELL, x2: (c + 1) * CELL, y2: (r + 1) * CELL }, regions[x] === regions[x + 1] ? grid : walls);
       if (r < size - 1) el('line', { x1: c * CELL, y1: (r + 1) * CELL, x2: (c + 1) * CELL, y2: (r + 1) * CELL }, regions[x] === regions[x + size] ? grid : walls);
     }
-    el('rect', { x: 0, y: 0, width: span, height: span, class: 'frame' }, this.svg);
+    el('rect', { x: 0, y: 0, width: span, height: span, rx: 6, class: 'frame' }, this.svg);
     this.markLayer = el('g', { class: 'marks' }, this.svg);
     this.shown = new Set();
   }
@@ -107,8 +107,8 @@ export class Board {
         el('polygon', { points: STAR, class: cls, style: solved ? `--i: ${order.indexOf(x)}` : '' }, g);
       }
       else {
-        el('line', { x1: -9, y1: -9, x2: 9, y2: 9, class: 'x' }, g);
-        el('line', { x1: 9, y1: -9, x2: -9, y2: 9, class: 'x' }, g);
+        el('line', { x1: -10, y1: -10, x2: 10, y2: 10, class: 'x' }, g);
+        el('line', { x1: 10, y1: -10, x2: -10, y2: 10, class: 'x' }, g);
       }
       return g;
     }));
