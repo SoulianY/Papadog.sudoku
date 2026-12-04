@@ -1,0 +1,133 @@
+/* 별 놓기: a clean puzzle screen. Soft pastel regions split by ink walls, thin grid inside regions,
+   ink stars and light × notes. One typeface, lots of air, no ornament. */
+:root {
+  --bg: #fafafa;
+  --surface: #ffffff;
+  --ink: #1f2328;
+  --ink-soft: #6b7280;
+  --line: #e5e7eb;
+  --line-strong: #d1d5db;
+  /* region fills: ten clearly different soft hues */
+  --region0: #f7cdc7; --region1: #fbdcae; --region2: #f3eaa2; --region3: #cfe9b9; --region4: #b7e3d6;
+  --region5: #bdd8f3; --region6: #d2caf2; --region7: #f0c8e4; --region8: #ddd6ca; --region9: #c5ced8;
+  --clash: #d93025;
+  --font: "Pretendard Variable", Pretendard, system-ui, -apple-system, "Apple SD Gothic Neo", "Noto Sans KR", sans-serif;
+  color-scheme: light;
+}
+
+* { box-sizing: border-box; }
+html, body { margin: 0; }
+body {
+  min-height: 100dvh;
+  background: var(--bg);
+  color: var(--ink);
+  font-family: var(--font);
+  letter-spacing: -0.01em;
+  -webkit-tap-highlight-color: transparent;
+  -webkit-user-select: none;
+  user-select: none;
+}
+[hidden] { display: none !important; }
+button { font: inherit; color: inherit; cursor: pointer; touch-action: manipulation; }
+button:focus-visible, a:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
+main { max-width: 520px; margin: 0 auto; padding: 0 20px 28px; }
+
+.bar { display: grid; grid-template-columns: 44px 1fr 44px; align-items: center; height: 56px; }
+.hub, .back { color: var(--ink); text-decoration: none; background: none; border: 0; font-size: 32px; line-height: 1; padding: 4px 8px 8px 0; text-align: left; }
+.title { text-align: center; }
+.title h1 { margin: 0; font-size: 18px; font-weight: 700; }
+.stage-sub { font-size: 13px; color: var(--ink-soft); }
+
+/* ---------- home ---------- */
+.hero { display: flex; align-items: center; justify-content: space-between; gap: 16px; margin: 4px 0 22px; }
+.hero h1 { margin: 0; font-size: 40px; font-weight: 800; letter-spacing: -0.04em; line-height: 1.1; }
+.hero p { margin: 8px 0 0; font-size: 15px; color: var(--ink-soft); line-height: 1.5; }
+.sample { width: 128px; flex: none; }
+
+.rules { padding: 18px 0; border-top: 1px solid var(--line); border-bottom: 1px solid var(--line); font-size: 15px; line-height: 1.6; }
+.rules p { margin: 0; }
+.rule-list { margin: 0 0 12px; padding-left: 20px; display: grid; gap: 4px; }
+.rules .note { font-size: 14px; color: var(--ink-soft); }
+.link { padding: 0; border: 0; background: none; color: var(--ink); font-weight: 600; text-decoration: underline; text-underline-offset: 3px; }
+
+papadog-podium { margin-top: 22px; }
+.progress { display: flex; align-items: center; gap: 12px; margin: 22px 0 12px; }
+.progress-bar { flex: 1; height: 6px; border-radius: 3px; background: var(--line); overflow: hidden; }
+.progress-bar span { display: block; height: 100%; width: 0; border-radius: 3px; background: var(--ink); }
+.progress-text { font-weight: 700; font-size: 14px; color: var(--ink-soft); font-variant-numeric: tabular-nums; }
+.primary { width: 100%; padding: 16px; border: 0; border-radius: 14px; background: var(--ink); color: #fff; font-weight: 700; font-size: 17px; }
+.primary:active { opacity: 0.85; }
+.sections h2 { display: flex; align-items: baseline; gap: 8px; margin: 30px 0 12px; font-size: 18px; font-weight: 800; }
+.stages { display: grid; grid-template-columns: repeat(auto-fill, minmax(44px, 1fr)); gap: 6px; }
+.stages button { aspect-ratio: 1; border: 1px solid var(--line); border-radius: 10px; background: var(--surface); font-weight: 600; font-size: 15px; font-variant-numeric: tabular-nums; }
+/* Solved stages take a region colour, cycling. */
+.stages button.done { border-color: transparent; font-weight: 700; }
+.stages button.done:nth-child(5n + 1) { background: var(--region5); }
+.stages button.done:nth-child(5n + 2) { background: var(--region2); }
+.stages button.done:nth-child(5n + 3) { background: var(--region3); }
+.stages button.done:nth-child(5n + 4) { background: var(--region6); }
+.stages button.done:nth-child(5n) { background: var(--region0); }
+/* Harder stages (difficulty 6–7): a small dot in the corner. */
+.stages button { position: relative; }
+.stages button.hard::after { content: ''; position: absolute; top: 5px; right: 5px; width: 5px; height: 5px; border-radius: 50%; background: var(--ink); }
+
+/* ---------- play ---------- */
+.time { justify-self: end; font-weight: 700; font-size: 16px; font-variant-numeric: tabular-nums; }
+.meter { display: flex; justify-content: center; gap: 8px; margin: 2px 0 14px; font-size: 13px; color: var(--ink-soft); }
+.meter b { color: var(--ink); font-weight: 700; font-variant-numeric: tabular-nums; }
+
+.board { display: block; touch-action: none; }
+.play-board { width: min(100%, calc(100dvh - 300px)); margin: 0 auto; filter: drop-shadow(0 6px 18px rgba(17, 20, 24, 0.08)); }
+.sample { width: 128px; flex: none; pointer-events: none; }
+.region0 { fill: var(--region0); } .region1 { fill: var(--region1); } .region2 { fill: var(--region2); } .region3 { fill: var(--region3); } .region4 { fill: var(--region4); }
+.region5 { fill: var(--region5); } .region6 { fill: var(--region6); } .region7 { fill: var(--region7); } .region8 { fill: var(--region8); } .region9 { fill: var(--region9); }
+.grid line { stroke: rgba(31, 35, 40, 0.14); stroke-width: 2; }
+.walls line { stroke: var(--ink); stroke-width: 6; stroke-linecap: round; }
+.frame { fill: none; stroke: var(--ink); stroke-width: 8; }
+.star { fill: var(--ink); }
+.star.clash { fill: var(--clash); }
+.x { stroke: rgba(31, 35, 40, 0.45); stroke-width: 6; stroke-linecap: round; }
+.marks { pointer-events: none; }
+/* Finished: the board gives one small bounce. */
+.board.solved .star { fill: var(--ink); }
+.board.solved { animation: done 0.5s cubic-bezier(0.3, 1.6, 0.5, 1); }
+@keyframes done { 40% { transform: scale(1.03); } }
+
+.controls { display: flex; gap: 10px; justify-content: center; margin-top: 16px; }
+.controls button { flex: 1; max-width: 200px; padding: 12px; border: 1px solid var(--line-strong); border-radius: 12px; background: var(--surface); font-weight: 600; font-size: 15px; }
+.controls button:disabled { opacity: 0.4; cursor: default; }
+
+/* A short how-to under the board; 자세히 opens the full sheet. */
+.guide { margin-top: 18px; padding-top: 14px; border-top: 1px solid var(--line); text-align: center; }
+.guide p { margin: 0; font-size: 13px; line-height: 1.55; color: var(--ink-soft); word-break: keep-all; }
+.guide .link { font-size: 13px; margin-left: 2px; }
+
+.help { width: min(100% - 24px, 520px); max-height: min(86dvh, 760px); margin: auto auto 12px; padding: 0; border: 0; border-radius: 20px; background: var(--surface); color: var(--ink); box-shadow: 0 10px 40px rgba(17, 20, 24, 0.2); }
+.help::backdrop { background: rgba(17, 20, 24, 0.35); }
+.help[open] { animation: rise 0.25s ease-out; }
+.help article:focus { outline: none; }
+.help article { padding: 0 20px 22px; font-size: 15px; line-height: 1.6; word-break: keep-all; }
+.help header { position: sticky; top: 0; display: flex; align-items: center; justify-content: space-between; padding: 18px 0 10px; background: var(--surface); }
+.help h2 { margin: 0; font-size: 20px; font-weight: 800; }
+.help-close { padding: 6px 12px; border: 1px solid var(--line-strong); border-radius: 999px; background: none; font-size: 14px; }
+.help h3 { margin: 20px 0 6px; font-size: 15px; font-weight: 800; }
+.help p { margin: 0; }
+.help .help .steps, .help .tips { margin: 0; padding-left: 20px; display: grid; gap: 8px; }
+.help .steps { list-style: none; padding-left: 0; }
+.help li b { display: block; font-weight: 700; }
+
+.win { position: fixed; inset: 0; display: grid; place-items: end center; background: rgba(17, 20, 24, 0.35); padding: 16px; z-index: 5; }
+.win-card { width: min(100%, 480px); padding: 26px 20px 16px; border-radius: 22px; text-align: center; background: var(--surface); box-shadow: 0 10px 40px rgba(17, 20, 24, 0.2); display: grid; gap: 6px; animation: rise 0.25s ease-out; }
+@keyframes rise { from { transform: translateY(24px); opacity: 0; } }
+.win-card h2 { margin: 0; font-size: 26px; font-weight: 800; }
+.win-time { margin: 0; font-size: 16px; color: var(--ink-soft); font-variant-numeric: tabular-nums; }
+.win-record { margin: 0; font-size: 14px; font-weight: 700; color: #3f7f3a; }
+.win-card .next { margin-top: 12px; }
+.win-card button:not(.primary) { padding: 13px; border: 0; border-radius: 14px; background: transparent; font-weight: 600; color: var(--ink-soft); }
+
+@media (prefers-reduced-motion: reduce) {
+  .board.solved, .win-card, .help[open] { animation: none; }
+}
+
+/* iOS: no zoom on a quick double tap (pinch zoom still works) */
+html { touch-action: manipulation; }

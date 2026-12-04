@@ -1,0 +1,113 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, user-scalable=no">
+  <meta name="theme-color" content="#fafafa">
+  <title>별 놓기</title>
+  <link rel="icon" href="../icons/icon.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="../icons/apple-touch-icon.png">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
+  <link rel="stylesheet" href="styles.css">
+  <script type="module" src="src/main.js"></script>
+  <script type="module" src="../friends/src/podium.js"></script>
+  <script src="../ios-tap.js"></script>
+</head>
+<body>
+  <main id="home" hidden>
+    <header class="bar">
+      <a class="hub" href="../" aria-label="게임 목록">‹</a>
+    </header>
+    <section class="hero">
+      <div>
+        <h1>별 놓기</h1>
+        <p>줄마다, 칸마다, 색마다 별 하나</p>
+      </div>
+      <!-- a finished 5×5 board: what the goal looks like -->
+      <svg class="board sample" aria-hidden="true"></svg>
+    </section>
+    <section class="rules">
+      <ul class="rule-list">
+        <li>가로줄마다 별 하나</li>
+        <li>세로줄마다 별 하나</li>
+        <li>색 영역마다 별 하나</li>
+        <li>별끼리는 대각선으로도 닿지 않게</li>
+      </ul>
+      <p class="note">한 번 톡은 ×, 두 번 톡은 ★, 끌면 여러 칸에 ×. <button class="link help-open">게임 방법 자세히</button></p>
+    </section>
+    <papadog-podium game="stars"></papadog-podium>
+    <div class="progress">
+      <div class="progress-bar"><span></span></div>
+      <span class="progress-text"></span>
+    </div>
+    <button class="continue primary"></button>
+    <div class="sections"></div>
+  </main>
+
+  <main id="play" hidden>
+    <header class="bar">
+      <button class="back" aria-label="단계 목록">‹</button>
+      <div class="title">
+        <h1 class="stage-title"></h1>
+        <span class="stage-sub"></span>
+      </div>
+      <span class="time" aria-label="시간">0:00</span>
+    </header>
+    <p class="meter">별 <b class="star-count"></b></p>
+    <svg class="board play-board" role="img" aria-label="별 놓기 판"></svg>
+    <div class="controls">
+      <button class="undo">되돌리기</button>
+      <button class="reset">처음부터</button>
+    </div>
+    <section class="guide">
+      <p>줄·칸·색마다 별 하나, 별끼리 닿지 않게</p>
+      <p>톡 ×, 두 번 톡 ★, 끌어서 여러 칸 × <button class="link help-open">자세히</button></p>
+    </section>
+    <div class="win" hidden>
+      <div class="win-card">
+        <h2>완성!</h2>
+        <p class="win-time"></p>
+        <p class="win-record" hidden>이 단계 최고 기록이에요</p>
+        <button class="next primary">다음 단계</button>
+        <button class="again">다시 하기</button>
+        <button class="to-list">단계 목록</button>
+      </div>
+    </div>
+  </main>
+
+  <dialog class="help" aria-labelledby="help-title">
+    <article tabindex="-1" autofocus>
+      <header>
+        <h2 id="help-title">게임 방법</h2>
+        <button class="help-close" aria-label="닫기">닫기</button>
+      </header>
+
+      <h3>목표</h3>
+      <p>판에 별을 놓아요. 판이 N×N이면 별도 N개예요.</p>
+      <ul class="steps">
+        <li>가로줄 하나에 별 하나</li>
+        <li>세로줄 하나에 별 하나</li>
+        <li>같은 색 영역 하나에 별 하나</li>
+        <li>별끼리는 위아래·옆·대각선으로 맞닿으면 안 돼요</li>
+      </ul>
+
+      <h3>조작</h3>
+      <ul class="steps">
+        <li><b>톡</b> 빈칸 → × → ★ → 빈칸 순서로 바뀌어요. ×는 "여긴 별이 아님" 메모예요.</li>
+        <li><b>끌기</b> 빈칸에서 시작해 끌면 지나간 빈칸에 모두 ×가 생겨요. ×에서 시작해 끌면 지나간 ×가 지워져요. 별은 끌기로 바뀌지 않아요.</li>
+        <li><b>되돌리기·처음부터</b> 되돌리기는 한 수씩, 처음부터는 판을 비워요.</li>
+        <li><b>틀린 별</b> 규칙을 어긴 별은 빨갛게 보여요.</li>
+      </ul>
+
+      <h3>이렇게 하면 쉬워요</h3>
+      <ol class="tips">
+        <li><b>작은 영역부터</b> 칸이 적은 색 영역은 별 자리 후보가 몇 개 없어요. 한 칸짜리 영역이면 바로 별이에요.</li>
+        <li><b>별을 놓으면 ×로 지우기</b> 별의 가로줄·세로줄·색 영역과 둘레 8칸에는 더 이상 별이 올 수 없어요. 끌어서 ×를 한 번에 치세요.</li>
+        <li><b>한 줄에 갇힌 영역</b> 어떤 색 영역이 한 가로줄 안에만 있으면, 그 줄의 별은 그 영역 것이에요. 그 줄의 다른 칸은 모두 ×예요.</li>
+        <li><b>두 영역이 두 줄에 갇히면</b> 두 색 영역이 두 줄 안에만 있으면, 그 두 줄의 별 둘은 그 영역들 몫이에요. 두 줄의 나머지 칸은 모두 ×예요.</li>
+        <li><b>놓아 보고 지우기</b> "여기에 별을 놓으면 어떤 영역에 남는 칸이 없어진다"면 그 칸은 ×예요. 어려운 단계(난이도 6·7)는 이 방법이 필요해요.</li>
+      </ol>
+    </article>
+  </dialog>
+</body>
+</html>
