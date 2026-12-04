@@ -16,6 +16,8 @@
   --tone5: #c6efe9; --edge5: #23988b;
   --tone6: #ffd6e8; --edge6: #d15691;
   --tone7: #ffe0c4; --edge7: #d27a2a;
+  /* clue badges: one colour per shape, dark enough for a white number */
+  --shape-S: #2563eb; --shape-W: #15803d; --shape-T: #c2410c; --shape-A: #7c3aed;
   --font: "Pretendard Variable", Pretendard, system-ui, -apple-system, "Apple SD Gothic Neo", "Noto Sans KR", sans-serif;
   color-scheme: light;
 }
@@ -50,7 +52,9 @@ main { max-width: 520px; margin: 0 auto; padding: 0 20px 28px; }
 .sample { width: 128px; flex: none; }
 .sample .cloth { fill: var(--surface); stroke: var(--line-strong); stroke-width: 1.5; }
 .sample .fabric { fill: var(--tone); stroke: var(--edge); stroke-width: 2; }
-.badge rect, .badge circle { fill: var(--ink); }
+.shape-S { --shape: var(--shape-S); } .shape-W { --shape: var(--shape-W); }
+.shape-T { --shape: var(--shape-T); } .shape-A { --shape: var(--shape-A); }
+.badge rect, .badge circle { fill: var(--shape); }
 .badge text { fill: #fff; font-family: var(--font); font-weight: 700; font-size: 12px; text-anchor: middle; }
 
 .rules { padding: 18px 0; border-top: 1px solid var(--line); border-bottom: 1px solid var(--line); font-size: 15px; line-height: 1.6; }
@@ -58,9 +62,10 @@ main { max-width: 520px; margin: 0 auto; padding: 0 20px 28px; }
 .legend { display: grid; grid-template-columns: 1fr 1fr; gap: 10px 12px; margin: 14px 0; padding: 0; list-style: none; font-size: 14px; }
 .legend li { display: flex; align-items: center; gap: 8px; }
 .legend svg { width: 24px; height: 24px; flex: none; }
-.legend rect, .legend circle { fill: var(--ink); }
+.legend rect, .legend circle, .chips rect, .chips circle { fill: var(--shape); }
 .legend text { fill: #fff; font-family: var(--font); font-weight: 700; font-size: 11px; text-anchor: middle; }
 .rules .note { font-size: 14px; color: var(--ink-soft); }
+.link { padding: 0; border: 0; background: none; color: var(--ink); font-weight: 600; text-decoration: underline; text-underline-offset: 3px; }
 
 papadog-podium { margin-top: 22px; }
 .progress { display: flex; align-items: center; gap: 12px; margin: 22px 0 12px; }
@@ -79,14 +84,16 @@ papadog-podium { margin-top: 22px; }
 .stages button.done:nth-child(5n + 3) { background: var(--tone3); }
 .stages button.done:nth-child(5n + 4) { background: var(--tone4); }
 .stages button.done:nth-child(5n) { background: var(--tone1); }
+/* Harder stages (difficulty 6–7): a small dot in the corner. */
+.stages button { position: relative; }
+.stages button.hard::after { content: ''; position: absolute; top: 5px; right: 5px; width: 5px; height: 5px; border-radius: 50%; background: var(--ink); }
 
 /* ---------- play ---------- */
-.status { display: flex; justify-content: space-between; margin: 6px 0 16px; padding: 12px 18px; border-radius: 14px; background: var(--surface); border: 1px solid var(--line); }
-.status div { display: flex; flex-direction: column; align-items: center; gap: 2px; min-width: 70px; }
-.label { font-size: 12px; color: var(--ink-soft); }
-.status span:not(.label) { font-weight: 700; font-size: 20px; font-variant-numeric: tabular-nums; }
+.time { justify-self: end; font-weight: 700; font-size: 16px; font-variant-numeric: tabular-nums; }
+.meter { display: flex; justify-content: center; gap: 8px; margin: 2px 0 14px; font-size: 13px; color: var(--ink-soft); }
+.meter b { color: var(--ink); font-weight: 700; font-variant-numeric: tabular-nums; }
 
-.board { display: block; width: min(100%, 60dvh); margin: 0 auto; touch-action: none; filter: drop-shadow(0 6px 18px rgba(17, 20, 24, 0.08)); }
+.board { display: block; width: min(100%, calc(100dvh - 330px)); margin: 0 auto; touch-action: none; filter: drop-shadow(0 6px 18px rgba(17, 20, 24, 0.08)); }
 .cloth { fill: var(--surface); stroke: var(--line-strong); stroke-width: 2; }
 .grid line { stroke: var(--line); stroke-width: 2; }
 .patch .fabric { fill: var(--tone); stroke: var(--edge); stroke-width: 4; }
@@ -95,18 +102,43 @@ papadog-podium { margin-top: 22px; }
 .tone2 { --tone: var(--tone2); --edge: var(--edge2); } .tone3 { --tone: var(--tone3); --edge: var(--edge3); }
 .tone4 { --tone: var(--tone4); --edge: var(--edge4); } .tone5 { --tone: var(--tone5); --edge: var(--edge5); }
 .tone6 { --tone: var(--tone6); --edge: var(--edge6); } .tone7 { --tone: var(--tone7); --edge: var(--edge7); }
-.preview { fill: rgba(31, 35, 40, 0.05); stroke: var(--ink); stroke-width: 4; stroke-dasharray: 12 8; pointer-events: none; }
+.preview { pointer-events: none; }
+.preview rect { fill: rgba(31, 35, 40, 0.05); stroke: var(--ink); stroke-width: 4; stroke-dasharray: 12 8; }
+.preview text { font-family: var(--font); font-weight: 800; font-size: 40px; text-anchor: middle; fill: var(--ink); paint-order: stroke; stroke: #fff; stroke-width: 10px; stroke-linejoin: round; }
 
-.clue rect, .clue circle { fill: var(--ink); }
+.clue rect, .clue circle { fill: var(--shape); }
 .clue text { font-family: var(--font); font-weight: 700; font-size: 32px; text-anchor: middle; fill: #fff; }
 .clues { pointer-events: none; }
 /* Finished: the board gives one small bounce. */
 .board.solved { animation: done 0.5s cubic-bezier(0.3, 1.6, 0.5, 1); }
 @keyframes done { 40% { transform: scale(1.03); } }
 
-.controls { display: flex; gap: 10px; justify-content: center; margin-top: 18px; }
-.controls button { flex: 1; max-width: 200px; padding: 13px; border: 1px solid var(--line-strong); border-radius: 14px; background: var(--surface); font-weight: 600; font-size: 15px; }
+.controls { display: flex; gap: 10px; justify-content: center; margin-top: 16px; }
+.controls button { flex: 1; max-width: 200px; padding: 12px; border: 1px solid var(--line-strong); border-radius: 12px; background: var(--surface); font-weight: 600; font-size: 15px; }
 .controls button:disabled { opacity: 0.4; cursor: default; }
+
+/* A short how-to under the board; 자세히 opens the full sheet. */
+.guide { margin-top: 18px; padding-top: 14px; border-top: 1px solid var(--line); text-align: center; }
+.chips { display: flex; justify-content: center; gap: 14px; margin: 0 0 8px; padding: 0; list-style: none; font-size: 13px; color: var(--ink-soft); }
+.chips li { display: flex; align-items: center; gap: 4px; }
+.chips svg { width: 18px; height: 18px; }
+.guide p { margin: 0; font-size: 13px; line-height: 1.55; color: var(--ink-soft); word-break: keep-all; }
+.guide .link { font-size: 13px; margin-left: 2px; }
+
+.help { width: min(100% - 24px, 520px); max-height: min(86dvh, 760px); margin: auto auto 12px; padding: 0; border: 0; border-radius: 20px; background: var(--surface); color: var(--ink); box-shadow: 0 10px 40px rgba(17, 20, 24, 0.2); }
+.help::backdrop { background: rgba(17, 20, 24, 0.35); }
+.help[open] { animation: rise 0.25s ease-out; }
+.help article:focus { outline: none; }
+.help article { padding: 0 20px 22px; font-size: 15px; line-height: 1.6; word-break: keep-all; }
+.help header { position: sticky; top: 0; display: flex; align-items: center; justify-content: space-between; padding: 18px 0 10px; background: var(--surface); }
+.help h2 { margin: 0; font-size: 20px; font-weight: 800; }
+.help-close { padding: 6px 12px; border: 1px solid var(--line-strong); border-radius: 999px; background: none; font-size: 14px; }
+.help h3 { margin: 20px 0 6px; font-size: 15px; font-weight: 800; }
+.help p { margin: 0; }
+.help .legend { margin: 8px 0 10px; grid-template-columns: 1fr; gap: 8px; }
+.help .steps, .help .tips { margin: 0; padding-left: 20px; display: grid; gap: 8px; }
+.help .steps { list-style: none; padding-left: 0; }
+.help li b { display: block; font-weight: 700; }
 
 .win { position: fixed; inset: 0; display: grid; place-items: end center; background: rgba(17, 20, 24, 0.35); padding: 16px; z-index: 5; }
 .win-card { width: min(100%, 480px); padding: 26px 20px 16px; border-radius: 22px; text-align: center; background: var(--surface); box-shadow: 0 10px 40px rgba(17, 20, 24, 0.2); display: grid; gap: 6px; animation: rise 0.25s ease-out; }
@@ -118,7 +150,7 @@ papadog-podium { margin-top: 22px; }
 .win-card button:not(.primary) { padding: 13px; border: 0; border-radius: 14px; background: transparent; font-weight: 600; color: var(--ink-soft); }
 
 @media (prefers-reduced-motion: reduce) {
-  .board.solved, .win-card { animation: none; }
+  .board.solved, .win-card, .help[open] { animation: none; }
 }
 
 /* iOS: no zoom on a quick double tap (pinch zoom still works) */

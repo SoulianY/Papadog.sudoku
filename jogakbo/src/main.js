@@ -30,8 +30,9 @@ function renderHome() {
     for (let s = from; s < from + count; s++) {
       const btn = document.createElement('button');
       btn.textContent = s;
-      if (best[s] !== undefined) btn.className = 'done';
-      btn.addEventListener('click', () => openStage(s));
+      btn.classList.toggle('done', best[s] !== undefined);
+      btn.classList.toggle('hard', stages[s - 1].level >= 6);
+      btn.addEventListener('click', () => go(s));
       section.querySelector('.stages').appendChild(btn);
     }
     return section;
@@ -39,7 +40,7 @@ function renderHome() {
 }
 
 const board = new Board($('.board'), {
-  // A drawn patch never overlaps others; when the stroke grew a patch, it takes that patch's place.
+  // A drawn patch never overlaps others; when the stroke resized a patch, it takes that patch's place.
   onCommit: (rect, grown) => change(patches.filter((p) => p !== grown).concat(rect)),
   onErase: (patch) => change(patches.filter((p) => p !== patch)),
 });
@@ -101,12 +102,28 @@ $('.undo').addEventListener('click', () => {
   render();
 });
 $('.reset').addEventListener('click', () => { if (!won && patches.length) change([]); });
-$('.continue').addEventListener('click', () => openStage(firstOpen()));
-$('.back').addEventListener('click', () => { clearInterval(timer); renderHome(); show('home'); });
-$('.next').addEventListener('click', () => openStage(stage + 1));
+// Each stage has its own address (#12), so the phone's back gesture returns to the list.
+let navigated = false; // whether this visit pushed a stage (else ‹ must not leave the page)
+const go = (s) => { navigated = true; location.hash = s; };
+function route() {
+  const s = Number(location.hash.slice(1));
+  if (Number.isInteger(s) && s >= 1 && s <= TOTAL) return openStage(s);
+  clearInterval(timer);
+  renderHome();
+  show('home');
+}
+addEventListener('hashchange', route);
+
+$('.continue').addEventListener('click', () => go(firstOpen()));
+$('.back').addEventListener('click', () => (navigated ? history.back() : location.replace('#')));
+$('.next').addEventListener('click', () => location.replace(`#${stage + 1}`));
 $('.again').addEventListener('click', () => openStage(stage));
 $('.to-list').addEventListener('click', () => $('.back').click());
 
-renderHome();
-show('home');
+const help = $('.help');
+for (const btn of document.querySelectorAll('.help-open')) btn.addEventListener('click', () => help.showModal());
+$('.help-close').addEventListener('click', () => help.close());
+help.addEventListener('click', (e) => { if (e.target === help) help.close(); }); // a tap outside the sheet
+
+route();
 navigator.serviceWorker?.register('../sw.js').catch(() => {});

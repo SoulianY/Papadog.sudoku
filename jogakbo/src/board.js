@@ -1,8 +1,10 @@
 // SVG board: draws the cloth, the patches and the clue badges, and turns touches into patches.
-// One stroke makes one patch: the rectangle around every cell it passed over. A stroke that starts on
-// a patch grows that patch. Either way it stops at other patches instead of covering them. A tap on
-// open cloth makes a one-cell patch; a quick double tap on a patch removes it.
-import { cellsOf, patchOk, tones, union, stretch } from './patches.js';
+// A stroke on open cloth makes one patch: the rectangle around every cell it passed over. A stroke
+// that starts on a patch resizes it: the edge nearer the grabbed cell follows the finger, so it grows
+// or shrinks. Either way it stops at other patches instead of covering them. While dragging, the
+// cell count shows next to it. A tap on open cloth makes a one-cell patch; a quick double tap on a
+// patch removes it.
+import { cellsOf, patchOk, tones, union, stretch, resized } from './patches.js';
 
 const NS = 'http://www.w3.org/2000/svg';
 const CELL = 100;
@@ -24,7 +26,7 @@ const BADGE = {
 };
 
 export class Board {
-  // onCommit(rect, patch) for a drawn rectangle (replacing `patch` when the stroke grew it),
+  // onCommit(rect, patch) for a drawn rectangle (replacing `patch` when the stroke resized it),
   // onErase(patch) for a double tap on a patch.
   constructor(svg, { onCommit, onErase }) {
     this.svg = svg;
@@ -53,10 +55,12 @@ export class Board {
       el('line', { x1: 0, y1: i * CELL, x2: span, y2: i * CELL }, lines);
     }
     this.patchLayer = el('g', {}, this.svg);
-    this.preview = el('rect', { class: 'preview', visibility: 'hidden' }, this.svg);
+    this.preview = el('g', { class: 'preview', visibility: 'hidden' }, this.svg);
+    this.previewBox = el('rect', { rx: 12 }, this.preview);
+    this.previewCount = el('text', { dy: '0.36em' }, this.preview);
     const clueLayer = el('g', { class: 'clues' }, this.svg);
     stage.clues.forEach(([cell, shape, area], k) => {
-      const g = el('g', { class: 'clue', transform: `translate(${(cell % size) * CELL + CELL / 2} ${Math.floor(cell / size) * CELL + CELL / 2})` }, clueLayer);
+      const g = el('g', { class: `clue shape-${shape}`, transform: `translate(${(cell % size) * CELL + CELL / 2} ${Math.floor(cell / size) * CELL + CELL / 2})` }, clueLayer);
       if (shape === 'A') el('circle', { r: 26 }, g);
       else el('rect', { x: -BADGE[shape].width / 2, y: -BADGE[shape].height / 2, ...BADGE[shape], rx: 9 }, g);
       if (area) el('text', { dy: '0.36em' }, g).textContent = area;
@@ -90,11 +94,15 @@ export class Board {
   }
 
   showPreview(rect) {
-    this.preview.setAttribute('x', rect.c * CELL + 4);
-    this.preview.setAttribute('y', rect.r * CELL + 4);
-    this.preview.setAttribute('width', rect.w * CELL - 8);
-    this.preview.setAttribute('height', rect.h * CELL - 8);
-    this.preview.setAttribute('rx', 12);
+    const box = { x: rect.c * CELL + 4, y: rect.r * CELL + 4, width: rect.w * CELL - 8, height: rect.h * CELL - 8 };
+    for (const [k, v] of Object.entries(box)) this.previewBox.setAttribute(k, v);
+    // The count sits just above the rectangle (below it on the top row, inside when it spans the
+    // board), clear of the finger and the badges.
+    const { size } = this.stage;
+    const y = rect.r > 0 ? box.y - 30 : rect.r + rect.h < size ? box.y + box.height + 30 : box.y + box.height / 2;
+    this.previewCount.setAttribute('x', box.x + box.width / 2);
+    this.previewCount.setAttribute('y', y);
+    this.previewCount.textContent = rect.h * rect.w;
     this.preview.setAttribute('visibility', 'visible');
   }
 
@@ -106,7 +114,7 @@ export class Board {
     const at = cell.r * size + cell.c;
     const patch = this.patches.find((p) => cellsOf(p, size).includes(at)) ?? null;
     const base = patch ?? cell;
-    this.stroke = { patch, base, cell, swept: base, rect: base, moved: false };
+    this.stroke = { patch, base, start: cell, cell, swept: base, rect: base, moved: false };
     this.showPreview(base);
   }
 
@@ -117,8 +125,14 @@ export class Board {
     if (cell.r === stroke.cell.r && cell.c === stroke.cell.c) return;
     stroke.cell = cell;
     stroke.moved = true;
-    stroke.swept = union(stroke.swept, cell);
-    stroke.rect = stretch(stroke.base, stroke.swept, this.patches.filter((p) => p !== stroke.patch));
+    const others = this.patches.filter((p) => p !== stroke.patch);
+    if (stroke.patch) {
+      const { rect, keep } = resized(stroke.patch, stroke.start, cell);
+      stroke.rect = stretch(keep, rect, others);
+    } else {
+      stroke.swept = union(stroke.swept, cell);
+      stroke.rect = stretch(stroke.base, stroke.swept, others);
+    }
     this.showPreview(stroke.rect);
   }
 
@@ -134,7 +148,8 @@ export class Board {
       if (second) this.onErase(stroke.patch);
       return;
     }
-    if (stroke.rect !== stroke.base) this.onCommit(stroke.rect, stroke.patch);
+    const { r, c, h, w } = stroke.rect, b = stroke.base;
+    if (r !== b.r || c !== b.c || h !== b.h || w !== b.w) this.onCommit(stroke.rect, stroke.patch);
   }
 
   cancel() {

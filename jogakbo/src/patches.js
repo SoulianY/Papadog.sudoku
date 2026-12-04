@@ -40,6 +40,24 @@ export function stretch(base, target, others) {
   return best;
 }
 
+// Resizing `patch` by dragging from cell `from` to cell `to` (both { r, c }): on each axis the edge
+// nearer the grabbed cell follows the finger while the far edge stays (from the middle, the drag's
+// direction picks the edge; no movement on an axis keeps it). Outward grows, inward shrinks; past the
+// far edge the whole patch grows that way. Returns the wanted rectangle and a cell of the patch that
+// stays in it.
+export function resized(patch, from, to) {
+  const axis = (lo, len, a, b) => {
+    const hi = lo + len - 1;
+    if (a === b) return [lo, hi, lo];
+    const moveLo = a - lo < hi - a || (a - lo === hi - a && b < a);
+    if (moveLo) return b <= hi ? [b, hi, hi] : [lo, b, lo];
+    return b >= lo ? [lo, b, lo] : [b, hi, hi];
+  };
+  const [top, bottom, row] = axis(patch.r, patch.h, from.r, to.r);
+  const [left, right, col] = axis(patch.c, patch.w, from.c, to.c);
+  return { rect: { r: top, c: left, h: bottom - top + 1, w: right - left + 1 }, keep: { r: row, c: col, h: 1, w: 1 } };
+}
+
 // The clues inside one patch.
 export const cluesIn = (rect, clues, size) => {
   const cells = new Set(cellsOf(rect, size));
@@ -122,19 +140,22 @@ function search(clues, size, stop, nodeLimit) {
 // How many ways the clues split the board, counting up to `stop`.
 export const countSolutions = (clues, size, stop = 2, nodeLimit = 200000) => search(clues, size, stop, nodeLimit).count;
 
+// The answer: the cells of each clue's patch.
+export const answer = (clues, size) => search(clues, size, 1, Infinity).first;
+
 // Fabric for each clue so that patches touching in the answer never share one: greedy colouring of
 // the answer's patches, largest first. Returns a tone number (0..tones-1) per clue.
 export function tones(clues, size, count = 8) {
-  const answer = search(clues, size, 1, Infinity).first;
+  const patches = answer(clues, size);
   const owner = new Int32Array(size * size);
-  answer.forEach((cells, k) => { for (const x of cells) owner[x] = k; });
-  const touching = answer.map(() => new Set());
+  patches.forEach((cells, k) => { for (const x of cells) owner[x] = k; });
+  const touching = patches.map(() => new Set());
   for (let x = 0; x < size * size; x++) {
     if (x % size < size - 1 && owner[x] !== owner[x + 1]) { touching[owner[x]].add(owner[x + 1]); touching[owner[x + 1]].add(owner[x]); }
     if (x + size < size * size && owner[x] !== owner[x + size]) { touching[owner[x]].add(owner[x + size]); touching[owner[x + size]].add(owner[x]); }
   }
   const tone = new Int32Array(clues.length).fill(-1);
-  const order = answer.map((cells, k) => k).sort((a, b) => answer[b].length - answer[a].length || a - b);
+  const order = patches.map((cells, k) => k).sort((a, b) => patches[b].length - patches[a].length || a - b);
   for (const k of order) {
     const taken = new Set([...touching[k]].map((n) => tone[n]));
     // Spread colours: start from a different tone for each patch, take the first free one.
