@@ -12,6 +12,7 @@
 - 이 환경에서는 gstatic(Firebase SDK)·jsdelivr·Google Fonts가 막혀 있다. 친구 기능 e2e는 SDK 요청을 `node_modules/firebase/`로 돌리고
   `friends/firebase-config.js`를 에뮬레이터 설정으로 바꿔 `friends/`에서 `firebase emulators:exec --only firestore,auth`로 돌린다.
 - 아이폰 동작은 WebKit이 없어 실기기 확인을 사용자에게 부탁한다.
+- 오이 다섯 개(`oi/`, 온라인·WebRTC)는 `npm run test:oi`(에뮬레이터 + 브라우저 4개로 한 판)로 확인한다. 이 게임은 친구 전적·포디움에 넣지 않는다(사용자 결정).
 
 ## 친구 전적 · Firebase
 

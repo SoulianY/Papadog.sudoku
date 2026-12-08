@@ -17,7 +17,7 @@ const limit = (promise) => Promise.race([
 
 let session = null;
 
-async function connect() {
+export async function connect() {
   if (session) return session;
   const [app, auth, fs] = await limit(Promise.all([
     import(`${SDK}/firebase-app.js`), import(`${SDK}/firebase-auth.js`), import(`${SDK}/firebase-firestore.js`),

@@ -39,6 +39,44 @@ service cloud.firestore {
         && d.stats is map && d.stats.size() <= 40
         && d.updatedAt == request.time;
     }
+    // 오이 다섯 개(온라인): 판 하나(current), 방마다 들어온 사람(peers)과 WebRTC 연결 맺기(signals).
+    // 게임 진행은 기기끼리 직접 주고받고 여기에는 쓰지 않는다. 친목용이라 형식만 검사한다.
+    match /papadog_oi/current {
+      allow get: if request.auth != null;
+      allow create, update: if request.auth != null
+        && request.resource.data.keys().hasOnly(['gameId', 'status', 'at', 'seed', 'order', 'aliveAt'])
+        && request.resource.data.gameId is string && request.resource.data.gameId.size() <= 40
+        && request.resource.data.status in ['lobby', 'playing']
+        && request.resource.data.order is list && request.resource.data.order.size() <= 6;
+    }
+    match /papadog_oi_rooms/{gid}/peers/{uid} {
+      allow get, list: if request.auth != null;
+      allow create, update: if request.auth != null && request.auth.uid == uid
+        && request.resource.data.keys().hasOnly(['name', 'ver', 'at'])
+        && request.resource.data.name is string && request.resource.data.name.size() >= 1
+        && request.resource.data.name.size() <= 12 && request.resource.data.ver is int;
+    }
+    // 문서 id = 보내는 uid_받는 uid. 보내는 쪽은 offer를(다시 보낼 때는 n을 올리고 answer를 비움),
+    // 받는 쪽은 그 n에 맞는 answer만 쓴다. 둘 말고는 못 읽는다.
+    match /papadog_oi_rooms/{gid}/signals/{id} {
+      allow get: if request.auth != null
+        && (resource == null || request.auth.uid in [resource.data.from, resource.data.to]);
+      allow list: if request.auth != null
+        && (resource.data.to == request.auth.uid || resource.data.from == request.auth.uid);
+      allow create: if request.auth != null && oiOffer() && request.resource.data.n == 1;
+      allow update: if request.auth != null && (
+        (oiOffer() && request.resource.data.n == resource.data.n + 1)
+        || (request.auth.uid == resource.data.to
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['answer', 'an'])
+          && request.resource.data.an == resource.data.n
+          && request.resource.data.answer is string && request.resource.data.answer.size() <= 10000));
+      function oiOffer() {
+        let d = request.resource.data;
+        return d.keys().hasOnly(['from', 'to', 'n', 'offer', 'answer', 'an'])
+          && d.from == request.auth.uid && d.to is string && id == d.from + '_' + d.to
+          && d.n is int && d.offer is string && d.offer.size() <= 10000 && d.answer == null;
+      }
+    }
     // papadog-end
   }
 }

@@ -2,7 +2,7 @@
 import { test, before, after } from 'node:test';
 import { readFileSync } from 'node:fs';
 import { initializeTestEnvironment, assertSucceeds, assertFails } from '@firebase/rules-unit-testing';
-import { doc, getDoc, setDoc, updateDoc, deleteDoc, writeBatch, collection, getDocs, serverTimestamp } from 'firebase/firestore';
+import { doc, getDoc, setDoc, updateDoc, deleteDoc, writeBatch, collection, getDocs, query, where, serverTimestamp } from 'firebase/firestore';
 
 let env;
 before(async () => {
@@ -79,4 +79,58 @@ test('adding a friend leaves a note only the added person can list, only as your
   // There is no unfriending, so nobody deletes these notes.
   await assertFails(deleteDoc(doc(bob, 'papadog_players/bob/followers/alice')));
   await assertFails(deleteDoc(doc(alice, 'papadog_players/bob/followers/alice')));
+});
+
+// ---------- 오이 다섯 개 ----------
+const sig = (from, to, n, extra = {}) => ({ from, to, n, offer: 'v=0 offer', answer: null, an: null, ...extra });
+
+test('oi: the one table document has a fixed shape', async () => {
+  const db = env.authenticatedContext('alice').firestore();
+  const ref = doc(db, 'papadog_oi', 'current');
+  const lobby = { gameId: 'g1', status: 'lobby', at: serverTimestamp(), seed: 0, order: [], aliveAt: serverTimestamp() };
+  await assertSucceeds(setDoc(ref, lobby));
+  await assertSucceeds(updateDoc(ref, { status: 'playing', seed: 123, order: [{ uid: 'alice', name: 'a' }, { uid: 'bob', name: 'b' }] }));
+  await assertFails(updateDoc(ref, { status: 'done' }));
+  await assertFails(updateDoc(ref, { order: Array.from({ length: 7 }, (_, i) => ({ uid: `u${i}`, name: 'x' })) }));
+  await assertFails(updateDoc(ref, { extra: 1 }));
+  await assertFails(getDoc(doc(env.unauthenticatedContext().firestore(), 'papadog_oi', 'current')));
+});
+
+test('oi: a peer writes only their own entry in a room, and anyone signed in can list the room', async () => {
+  const alice = env.authenticatedContext('alice').firestore();
+  await assertSucceeds(setDoc(doc(alice, 'papadog_oi_rooms', 'g1', 'peers', 'alice'), { name: '앨리스', ver: 1, at: serverTimestamp() }));
+  await assertFails(setDoc(doc(alice, 'papadog_oi_rooms', 'g1', 'peers', 'bob'), { name: '밥', ver: 1, at: serverTimestamp() }));
+  await assertFails(setDoc(doc(alice, 'papadog_oi_rooms', 'g1', 'peers', 'alice'), { name: '', ver: 1, at: serverTimestamp() }));
+  await assertFails(setDoc(doc(alice, 'papadog_oi_rooms', 'g1', 'peers', 'alice'), { name: 'a', ver: '1', at: serverTimestamp() }));
+  const bob = env.authenticatedContext('bob').firestore();
+  await assertSucceeds(getDocs(collection(bob, 'papadog_oi_rooms', 'g1', 'peers')));
+});
+
+test('oi: signals — the sender offers, the receiver answers that offer, nobody else reads or writes', async () => {
+  const bob = env.authenticatedContext('bob').firestore();
+  const alice = env.authenticatedContext('alice').firestore();
+  const carol = env.authenticatedContext('carol').firestore();
+  const ref = (db) => doc(db, 'papadog_oi_rooms', 'g1', 'signals', 'bob_alice');
+  await assertFails(setDoc(doc(bob, 'papadog_oi_rooms', 'g1', 'signals', 'bob_carol'), sig('bob', 'alice', 1))); // id mismatch
+  await assertFails(setDoc(ref(alice), sig('bob', 'alice', 1))); // not the sender
+  await assertFails(setDoc(ref(bob), sig('bob', 'alice', 2))); // must start at 1
+  await assertSucceeds(getDoc(ref(bob))); // reading a missing one is fine (for the next n)
+  await assertSucceeds(setDoc(ref(bob), sig('bob', 'alice', 1)));
+  await assertFails(getDoc(ref(carol)));
+  await assertSucceeds(getDoc(ref(alice)));
+  await assertSucceeds(getDocs(query(collection(alice, 'papadog_oi_rooms', 'g1', 'signals'), where('to', '==', 'alice'))));
+  await assertSucceeds(getDocs(query(collection(bob, 'papadog_oi_rooms', 'g1', 'signals'), where('from', '==', 'bob'))));
+  await assertFails(getDocs(collection(carol, 'papadog_oi_rooms', 'g1', 'signals')));
+
+  await assertFails(updateDoc(ref(alice), { answer: 'v=0 answer', an: 2 })); // wrong attempt number
+  await assertFails(updateDoc(ref(alice), { offer: 'x', answer: 'v=0 answer', an: 1 })); // only answer and an
+  await assertFails(updateDoc(ref(carol), { answer: 'v=0 answer', an: 1 }));
+  await assertSucceeds(updateDoc(ref(alice), { answer: 'v=0 answer', an: 1 }));
+
+  // Offering again: n goes up by one and the old answer is cleared; an answer to the old n is refused.
+  await assertFails(setDoc(ref(bob), sig('bob', 'alice', 3)));
+  await assertFails(setDoc(ref(bob), sig('bob', 'alice', 2, { answer: 'old' })));
+  await assertSucceeds(setDoc(ref(bob), sig('bob', 'alice', 2, { an: 1 })));
+  await assertFails(updateDoc(ref(alice), { answer: 'late', an: 1 }));
+  await assertSucceeds(updateDoc(ref(alice), { answer: 'v=0 answer 2', an: 2 }));
 });
