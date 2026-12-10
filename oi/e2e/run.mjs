@@ -88,6 +88,17 @@ try {
   await A.click('[data-act=start]');
   await until('tables', async () => (await Promise.all([A, B, C].map((p) => p.locator('.seats').count()))).every(Boolean), 20000);
   log('started');
+  // My turn: "My Turn !" over the seats and a warm page. Then a face-down hand: a double tap plays.
+  let P = null;
+  await until('a turn', async () => { for (const p of [A, B, C]) if (await p.locator('.hand.active').count()) P = p; return P; });
+  await until('My Turn !', () => P.locator('.myturn').count(), 3000);
+  assert.ok(await P.evaluate(() => document.body.classList.contains('my-turn')));
+  await P.click('[data-act=cover]');
+  assert.equal(await P.locator('.hand.covered .h .card:first-child:visible').count(), 0);
+  const cards = await P.locator('.hand .h').count();
+  await P.locator('.hand.covered .h.can').first().dblclick();
+  await until('played face down', async () => (await P.locator('.hand .h').count()) === cards - 1, 5000);
+  await P.click('[data-act=cover]');
   await round([A, B, C], 12);
   await shot(B, 'galaxy-table');
 

@@ -250,5 +250,30 @@ button:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
 .play.auto::before { content: '자동'; position: absolute; top: -20px; left: 50%; transform: translateX(-50%); padding: 0 6px; border-radius: 99px; background: var(--pill); color: var(--ink); font-size: 10px; font-weight: 800; line-height: 16px; white-space: nowrap; }
 .stale .presence { display: none; }
 
+/* My turn: the page turns warm, and "My Turn !" sits over the seats for a few seconds. */
+body { transition: background-color 0.3s; }
+body.my-turn { background: #fff5d6; }
+.seats { position: relative; }
+.myturn { position: absolute; inset: 0; display: grid; place-items: center; pointer-events: none; z-index: 2; }
+.myturn span { padding: 10px 24px; border-radius: 999px; background: var(--ink); color: #fff; font-size: 26px; font-weight: 800;
+  letter-spacing: -0.02em; box-shadow: 0 8px 24px rgba(17, 20, 24, 0.25); animation: pop-in 0.35s cubic-bezier(0.3, 1.5, 0.5, 1); }
+@keyframes pop-in { from { transform: scale(0.6); opacity: 0; } }
+
+/* Who takes the trick, over the cards for a moment once everyone has played. */
+.zone { position: relative; }
+.taken { position: absolute; left: 50%; bottom: -4px; transform: translateX(-50%); z-index: 2; padding: 9px 16px; border-radius: 999px;
+  background: rgba(20, 24, 32, 0.9); color: #fff; font-size: 15px; white-space: nowrap; animation: pop-in 0.3s ease-out; }
+
+/* A hand turned face down: hold a card to see it, two taps to play it. */
+.turn-right { display: inline-flex; align-items: center; gap: 10px; }
+.cover { min-height: 40px; padding: 0 12px; font-size: 13px; }
+.cover[aria-pressed="true"] { background: var(--ink); color: #fff; }
+.hand.covered .h { -webkit-touch-callout: none; touch-action: manipulation; }
+.hand.covered .h.cannot .card { opacity: 0.5; }
+.hand.covered .h .card:first-child, .hand.covered .h.peek .card:nth-child(2) { display: none; }
+.hand.covered .h.peek .card:first-child { display: block; transform: translateY(-16px); }
+
+@media (prefers-reduced-motion: reduce) { .myturn span, .taken { animation: none; } }
+
 /* iOS: no zoom on a quick double tap (pinch zoom still works) */
 html { touch-action: manipulation; }

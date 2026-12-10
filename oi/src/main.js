@@ -23,6 +23,9 @@ const PROBE = 8000; // inside an unmarked room with no link for this long: every
 const HEARD = 12000; // a device not heard from for this long is shown as gone
 const LOST = 20000; // no link at all for this long: "reconnecting"
 const LOCK = 5000; // a new lobby cannot start for this long, so people can come in
+const MY_TURN = 3000; // "My Turn !" stays up this long
+const TAKEN = 2000; // a finished trick stays on the table this long, with who takes it
+const DOUBLE_TAP = 400; // two taps on a face-down card within this long play it
 
 const $app = document.getElementById('app');
 const $sheet = document.getElementById('sheet');
@@ -54,6 +57,11 @@ let hellos = 0;
 let helloAt = 0;
 let picked = null;
 let note = null;
+let myTurnAt = 0; // when my turn last began
+let shown = null; // a finished trick still on show: { plays, taker, until }
+let covered = (() => { try { return localStorage.getItem('oi-covered') === '1'; } catch { return false; } })();
+let peek = null; // the face-down card being held
+let lastTap = null; // { i, at } for the double tap
 let rulesOpen = false;
 let endShown = 0; // round whose result was shown
 let endUntil = 0;
@@ -155,11 +163,19 @@ function send(kind, uid, card) {
 function recompute() {
   if (!playing()) return;
   const before = game?.tip;
+  const wasTurn = game?.state.turn;
   game = resolve(cur.seed, order(), [...moves.values()]);
   if (game.tip === before) return;
   tipAt = now();
   picked = note = null;
+  lastTap = null;
   const s = game.state;
+  if (s.turn === me && wasTurn !== me) myTurnAt = now();
+  // The move that just came in finished a trick: keep its cards up for a moment with who takes it.
+  if (before !== undefined && s.moves && !s.trick.length) {
+    const done = s.trickNo === 1 || s.winner !== null ? s.last : s.prev;
+    shown = { plays: done.plays, taker: done.taker, until: now() + TAKEN };
+  }
   // The move that just came in finished a round: show its result before the next round's clock.
   if (s.last && s.last.round > endShown && (s.winner || (s.trickNo === 1 && !s.trick.length))) {
     endShown = s.last.round;
@@ -168,8 +184,10 @@ function recompute() {
 }
 
 const roundStart = (s) => s.round > 1 && s.trickNo === 1 && !s.trick.length;
+// A pause before the clock runs: the round result, or the finished trick on show.
+const pause = (s) => (roundStart(s) ? BREAK : s.moves && !s.trick.length ? TAKEN : 0);
 // When the player whose turn it is runs out of time (their own device's clock).
-const deadline = (s) => tipAt + (roundStart(s) ? BREAK : 0) + (s.away[s.turn] ? AWAY : TURN);
+const deadline = (s) => tipAt + pause(s) + (s.away[s.turn] ? AWAY : TURN);
 
 // When this device plays the lowest card for the player whose turn it is, or Infinity.
 function myDeadline(s) {
@@ -177,7 +195,7 @@ function myDeadline(s) {
   if (!synced || s.winner !== null || !alive(s).includes(me) || !mesh?.linked().length) return Infinity;
   if (s.turn === me) return deadline(s);
   const others = alive(s).filter((u) => u !== me);
-  if (others.every((u) => s.away[u])) return tipAt + (roundStart(s) ? BREAK : 0) + 800;
+  if (others.every((u) => s.away[u])) return tipAt + pause(s) + 800;
   let k = 0;
   for (let u = after(s, s.turn); u !== s.turn; u = after(s, u)) {
     k++;
@@ -292,12 +310,13 @@ function tableScreen() {
     name: n[u], cukes: s.cukes[u], cards: s.hands[u]?.length ?? 0, me: u === me, turn: u === s.turn,
     t: pct, out: u in s.outAt, away: !!s.away[u], online: heardOf(u),
   });
-  const plays = s.trick.map((p) => ({ name: n[p.uid], card: p.card, auto: p.auto }));
+  const showing = shown && t < shown.until && !s.trick.length && !connecting;
+  const plays = (showing ? shown.plays : s.trick).map((p) => ({ name: n[p.uid], card: p.card, auto: p.auto }));
   const waiting = [];
-  if (s.turn && !connecting) for (let u = s.turn, i = alive(s).length - s.trick.length; i > 0; i--, u = after(s, u)) waiting.push(n[u]);
+  if (s.turn && !connecting && !showing) for (let u = s.turn, i = alive(s).length - s.trick.length; i > 0; i--, u = after(s, u)) waiting.push(n[u]);
   const awayTurn = s.turn && s.away[s.turn] && s.turn !== me;
   const prev = s.prev ? { cards: s.prev.plays.map((p) => p.card), won: s.prev.plays.findIndex((p) => p.uid === s.prev.taker), taker: n[s.prev.taker] } : null;
-  const secs = secsLeft(until);
+  const secs = Math.min(total / 1000, secsLeft(until)); // the pause before the clock is not shown
   const top = topCard(s);
   let mine;
   let cls = '';
@@ -318,17 +337,20 @@ function tableScreen() {
     const hurry = secs <= 10;
     cls = hurry ? 'hurry' : '';
     const howto = s.away[me] ? '자리를 비운 동안 카드가 자동으로 나갔어요. 지금 직접 내면 자리 비움이 풀려요.'
-      : hurry ? `곧 가장 낮은 카드(<b>${s.hands[me][0]}</b>)가 자동으로 나가요.` : view.howtoTurn(top);
-    mine = view.mine({ title: '내 차례', secs, t: pct, note: note ?? howto, handHtml: view.hand(s.hands[me], { top, active: true, picked }) });
+      : hurry ? `곧 가장 낮은 카드${covered ? '' : `(<b>${s.hands[me][0]}</b>)`}가 자동으로 나가요.` : covered ? view.coveredNote : view.howtoTurn(top);
+    mine = view.mine({ title: '내 차례', secs, t: pct, note: note ?? howto, covered,
+      handHtml: view.hand(s.hands[me], { top, active: true, picked, covered, peek }) });
   } else {
     const mineAuto = s.trick.find((p) => p.uid === me)?.auto;
     const title = s.turn ? (awayTurn ? `${view.esc(n[s.turn])} 자리 비움` : `${view.esc(n[s.turn])}의 차례`) : '';
     const text = awayTurn ? `응답이 없어 다른 기기가 대신 냈어요. 이번 차례도 ${secs}초 뒤 가장 낮은 카드가 자동으로 나가요. 직접 내면 풀려요.`
       : mineAuto ? '30초가 지나 가장 낮은 카드가 자동으로 나갔어요.'
         : top ? `지금 최고는 <b>${top}</b>${view.예요(top)}.` : '';
-    mine = view.mine({ title, secs: s.turn ? secs : null, note: text, muted: true, handHtml: view.hand(s.hands[me] ?? []) });
+    mine = view.mine({ title, secs: s.turn ? secs : null, note: text, muted: true, covered, handHtml: view.hand(s.hands[me] ?? [], { covered, peek }) });
   }
-  return view.table({ round: s.round, trickNo: s.trickNo, seats, plays, waiting, top: s.top, prev,
+  const myTurn = !connecting && !watcher && s.turn === me && t - myTurnAt < MY_TURN;
+  return view.table({ round: s.round, trickNo: s.trickNo, seats, plays, waiting, prev, myTurn,
+    top: showing ? shown.plays.findIndex((p) => p.uid === shown.taker) : s.top, taken: showing ? n[shown.taker] : null,
     now: awayTurn ? '10초 뒤<br>자동' : '차례', right, cls, mine });
 }
 
@@ -393,6 +415,8 @@ function render() {
   else if (choice === 'wait') main = view.waiting(cur.order.map((o) => o.name));
   else main = view.busy(cur.order.map((o) => o.name));
   const top = gid === cur?.gameId || rulesOpen ? sheet() : '';
+  const s = game?.state;
+  document.body.classList.toggle('my-turn', !!(room && s && synced && gid === cur?.gameId && s.turn === me && !s.outAt[me]));
   if (main !== drawn[0]) { $app.innerHTML = main; drawn[0] = main; }
   if (top !== drawn[1]) { $sheet.innerHTML = top; drawn[1] = top; }
 }
@@ -410,6 +434,11 @@ document.addEventListener('click', (e) => {
   else if (act === 'rules') rulesOpen = true;
   else if (act === 'close' && (e.target.dataset.act === 'close')) rulesOpen = false;
   else if (act === 'reload') location.reload();
+  else if (act === 'cover') {
+    covered = !covered;
+    picked = note = null;
+    try { localStorage.setItem('oi-covered', covered ? '1' : '0'); } catch {}
+  }
   else if (act === 'watch') { choice = 'watch'; onTable(cur); }
   else if (act === 'wait') { choice = 'wait'; onTable(cur); }
   else if (act === 'start') {
@@ -421,13 +450,36 @@ document.addEventListener('click', (e) => {
     if (b && s?.turn === me) {
       const i = Number(b.dataset.i);
       const c = s.hands[me][i];
-      if (!canPlay(s, me, c)) note = view.cannot(c, topCard(s));
+      if (covered) {
+        // Face down: a double tap plays the card (a single tap does nothing, holding shows it).
+        const again = lastTap?.i === i && now() - lastTap.at < DOUBLE_TAP;
+        lastTap = again ? null : { i, at: now() };
+        if (again) {
+          if (canPlay(s, me, c)) send('play', me, c);
+          else note = view.cannot(c, topCard(s));
+        }
+      } else if (!canPlay(s, me, c)) note = view.cannot(c, topCard(s));
       else if (picked === i) send('play', me, c);
       else { picked = i; note = view.picked(c); }
     }
   }
   render();
 });
+
+// Holding a face-down card shows it until it is let go.
+// The card is turned in place (no redraw), so the taps of a double tap stay on the same button.
+document.addEventListener('pointerdown', (e) => {
+  const b = covered && e.target.closest('.hand.covered .h');
+  if (!b) return;
+  peek = Number(b.dataset.i);
+  b.classList.add('peek');
+});
+const letGo = () => {
+  peek = null;
+  document.querySelectorAll('.hand .h.peek').forEach((b) => b.classList.remove('peek'));
+};
+for (const type of ['pointerup', 'pointercancel', 'blur']) addEventListener(type, letGo);
+document.addEventListener('contextmenu', (e) => { if (e.target.closest('.hand.covered')) e.preventDefault(); });
 
 // ---------- start ----------
 async function main() {
