@@ -46,9 +46,12 @@ export const bar = (title = roomTitle) => `<header class="bar"><button class="ba
 
 // ---------- rooms ----------
 // rooms: [{ id, name, state }] — state: '빈방' | '대기 중 3명' | '게임 중 4명'
-export const roomList = (rooms) => `<div class="screen">${bar('')}
+// rooms: null while they load or when offline (then `note` says so). 혼자 연습하기 works either way.
+export const roomList = (rooms, note = '') => `<div class="screen">${bar('')}
   <section class="intro"><h2>오이 다섯 개</h2><p>방을 골라 들어가요. 같은 방에 있는 사람끼리 게임해요.</p></section>
-  <ul class="rooms">${rooms.map((r) => `<li><button class="room ${r.empty ? 'empty' : ''}" data-room="${r.id}"><span class="rname">${esc(r.name)}</span><span class="rstate">${r.state}</span></button></li>`).join('')}</ul></div>`;
+  <div class="practice"><button class="secondary" data-act="practice">혼자 연습하기</button><p class="caption">컴퓨터 5명과 해요. 인터넷이 없어도 돼요.</p></div>
+  ${rooms ? `<ul class="rooms">${rooms.map((r) => `<li><button class="room ${r.empty ? 'empty' : ''}" data-room="${r.id}"><span class="rname">${esc(r.name)}</span><span class="rstate">${r.state}</span></button></li>`).join('')}</ul>`
+    : `<p class="caption rooms-note">${note}</p>`}</div>`;
 
 // ---------- lobby, notices ----------
 // members: [{ name, me, pending }] in arrival order.
@@ -130,10 +133,10 @@ export function hand(cards, { top = 0, active = false, picked = null, covered = 
 
 const LEAVE = '<p class="leave">앱을 벗어나면 자리 비움이 되고 카드가 자동으로 나가요</p>';
 const coverButton = (covered) => `<button class="pill cover" data-act="cover" aria-pressed="${covered}">${covered ? '카드 펴기' : '카드 덮기'}</button>`;
-export const mine = ({ title, secs, t, note, handHtml, muted, covered }) => `<section class="mine">
+export const mine = ({ title, secs, t, note, handHtml, muted, covered, leave = true }) => `<section class="mine">
   <div class="turn-line"><h2 ${muted ? 'style="font-size:16px"' : ''}>${title}</h2><span class="turn-right">${coverButton(covered)}${secs == null ? '' : `<span class="secs num" ${muted ? 'style="color:var(--ink-soft)"' : ''}>${secs}<small>초</small></span>`}</span></div>
   ${t == null ? '' : `<div class="timebar" style="--t:${t}%"></div>`}
-  <p class="howto" aria-live="polite">${note}</p>${handHtml}${LEAVE}</section>`;
+  <p class="howto" aria-live="polite">${note}</p>${handHtml}${leave ? LEAVE : ''}</section>`;
 
 export const lostLine = (handHtml) => `<section class="mine"><div class="turn-line"><h2 class="lost-h" role="status">다시 연결하는 중이에요</h2></div>
   <p class="howto">그동안 내 차례는 자동으로 나가요.</p>${handHtml}</section>`;
@@ -184,10 +187,13 @@ export function roundEnd(last, names, nextRound) {
 }
 
 // standing: [{ name, me, note }] best first
-export const gameOver = (winner, rounds, standing, secs) => `<div class="shade"><article class="sheet result" role="dialog" aria-label="게임 끝">
+// foot: what comes next (the countdown to the new lobby, or buttons after a practice game)
+export const gameOver = (winner, rounds, standing, foot) => `<div class="shade"><article class="sheet result" role="dialog" aria-label="게임 끝">
   <span class="win-pill">승리</span><h2>${esc(winner)}</h2><p class="sub">${rounds}라운드 끝에 혼자 남았어요</p>
   <ol class="standing">${standing.map((p, i) => `<li class="${i ? '' : 'first'}"><span class="ord num">${i + 1}</span><span class="who">${esc(p.name)}${p.me ? meTag : ''}</span><span class="r">${p.note}</span></li>`).join('')}</ol>
-  <p class="next"><span class="num">${secs}</span>초 뒤 새 대기실에 자동으로 들어가요</p></article></div>`;
+  ${foot}</article></div>`;
+export const nextLobby = (secs) => `<p class="next"><span class="num">${secs}</span>초 뒤 새 대기실에 자동으로 들어가요</p>`;
+export const practiceAgain = '<div class="choices"><button class="primary" data-act="again">다시 하기</button><button class="secondary" data-act="back">방 목록</button></div>';
 
 // ---------- drawing ----------
 // Puts html into el by changing only what differs (text, attributes, nodes that come or go), so a

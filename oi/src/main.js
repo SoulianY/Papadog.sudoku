@@ -9,6 +9,7 @@ import { VER, resolve, alive, after, canPlay, topCard } from './engine.js';
 import * as lobby from './lobby.js';
 import { Mesh } from './mesh.js';
 import * as view from './view.js';
+import { choose } from './bot.js';
 import { configured } from '../../friends/src/cloud.js';
 import { load as loadFriend } from '../../friends/src/store.js';
 
@@ -26,13 +27,18 @@ const LOCK = 5000; // a new lobby cannot start for this long, so people can come
 const MY_TURN = 1500; // "My Turn !" stays up this long
 const TAKEN = 2000; // a finished trick stays on the table this long, with who takes it
 const DOUBLE_TAP = 400; // two taps on a face-down card within this long play it
+const THINK = [700, 1400]; // a computer takes this long (min, max) to play in 혼자 연습하기
+
+// 혼자 연습하기: me and five computers, all on this device (no Firestore, no links).
+const PRACTICE = 'practice';
+const COMPUTERS = ['하나', '둘', '셋', '넷', '다섯'].map((a, i) => ({ uid: `bot${i + 1}`, name: `컴퓨터 ${a}` }));
 
 const $app = document.getElementById('app');
 const $sheet = document.getElementById('sheet');
 const name = loadFriend().name.slice(0, 12);
 
 let me = null;
-let room = null; // the room I am in (null: the room list)
+let room = null; // a room id, PRACTICE, or null for the room list // the room I am in (null: the room list)
 let rooms; // the room list: { id → document }
 let roomsUnsub = null;
 let tableUnsub = null;
@@ -62,6 +68,7 @@ let shown = null; // a finished trick still on show: { plays, taker, until }
 let covered = (() => { try { return localStorage.getItem('oi-covered') === '1'; } catch { return false; } })();
 let peek = null; // the face-down card being held
 let lastTap = null; // { i, at } for the double tap
+let think = 0; // how long the computer whose turn it is waits
 let rulesOpen = false;
 let endShown = 0; // round whose result was shown
 let endUntil = 0;
@@ -152,8 +159,8 @@ function addMove(m, pass) {
   recompute();
 }
 
-function send(kind, uid, card) {
-  const m = { id: crypto.randomUUID(), parent: game.tip, kind, uid, by: me, ...(kind === 'play' ? { card } : {}) };
+function send(kind, uid, card, by = me) {
+  const m = { id: crypto.randomUUID(), parent: game.tip, kind, uid, by, ...(kind === 'play' ? { card } : {}) };
   moves.set(m.id, m);
   mesh?.broadcast({ id: `m:${m.id}`, t: 'm', m });
   recompute();
@@ -167,6 +174,7 @@ function recompute() {
   game = resolve(cur.seed, order(), [...moves.values()]);
   if (game.tip === before) return;
   tipAt = now();
+  think = THINK[0] + Math.random() * (THINK[1] - THINK[0]);
   picked = note = null;
   lastTap = null;
   const s = game.state;
@@ -192,7 +200,7 @@ const deadline = (s) => tipAt + pause(s) + (s.away[s.turn] ? AWAY : TURN);
 // When this device plays the lowest card for the player whose turn it is, or Infinity.
 function myDeadline(s) {
   // Not while cut off (or still catching up after opening the page): the others carry on.
-  if (!synced || s.winner !== null || !alive(s).includes(me) || !mesh?.linked().length) return Infinity;
+  if (!synced || s.winner !== null || !alive(s).includes(me) || (room !== PRACTICE && !mesh?.linked().length)) return Infinity;
   if (s.turn === me) return deadline(s);
   const others = alive(s).filter((u) => u !== me);
   if (others.every((u) => s.away[u])) return tipAt + pause(s) + 800;
@@ -208,7 +216,7 @@ function tick() {
   const t = now();
   if (mesh && t - helloAt > 5000) hello();
   if (mesh?.linked().length) linkedAt = t;
-  if (room && cur) {
+  if (room && room !== PRACTICE && cur) {
     const g = cur.gameId;
     const since = t - ms(cur.aliveAt);
     if (mesh && gid === g) {
@@ -228,11 +236,14 @@ function tick() {
   if (cur?.status === 'playing') {
     const g = cur.gameId;
     const s = game?.state;
-    if (s && s.winner === null && s.turn && sentFor !== game.tip && t >= myDeadline(s)) {
+    if (room === PRACTICE && s?.winner === null && s.turn !== me && sentFor !== game.tip && t >= tipAt + pause(s) + think) {
+      sentFor = game.tip;
+      send('play', s.turn, choose(s, s.turn), s.turn); // a computer's card
+    } else if (s && s.winner === null && s.turn && sentFor !== game.tip && t >= myDeadline(s)) {
       sentFor = game.tip;
       send('auto', s.turn);
     }
-    if (s?.winner != null) {
+    if (s?.winner != null && room !== PRACTICE) {
       overAt ||= t;
       if (t - overAt > OVER) tryOnce(`over:${g}`, () => lobby.openLobby(room, g));
     }
@@ -308,7 +319,7 @@ function tableScreen() {
   const connecting = !synced;
   const seats = order().map((u) => connecting ? { name: n[u], pending: true } : {
     name: n[u], cukes: s.cukes[u], cards: s.hands[u]?.length ?? 0, me: u === me, turn: u === s.turn,
-    t: pct, out: u in s.outAt, away: !!s.away[u], online: heardOf(u),
+    t: pct, out: u in s.outAt, away: !!s.away[u], online: room === PRACTICE || heardOf(u),
   });
   const showing = shown && t < shown.until && !s.trick.length && !connecting;
   const plays = (showing ? shown.plays : s.trick).map((p) => ({ name: n[p.uid], card: p.card, auto: p.auto }));
@@ -325,11 +336,12 @@ function tableScreen() {
     mine = '<section class="mine"><div class="turn-line"><h2>연결하는 중이에요</h2></div><p class="howto">다른 기기에서 판을 받아 오면 이어서 해요.</p></section>';
   } else if (watcher || s.outAt[me]) {
     right = view.turnNote(s.turn && !connecting ? n[s.turn] : '', secs);
-    mine = s.outAt[me] ? view.spectate('<b>탈락했어요.</b> 지금부터 관전 중이에요.')
+    mine = s.outAt[me] && room === PRACTICE ? view.spectate('<b>탈락했어요.</b> 컴퓨터끼리 마저 해요.', '새로 하려면 ‹ 로 나가서 혼자 연습하기를 다시 눌러요.')
+      : s.outAt[me] ? view.spectate('<b>탈락했어요.</b> 지금부터 관전 중이에요.')
       : connecting ? view.spectate('참가자에게 연결하는 중이에요.', '이 게임이 끝나면 다음 대기실에 자동으로 들어가요.')
         : satIn === cur.gameId ? view.spectate('<b>연결이 안 돼 이번 판은 관전해요.</b>')
           : view.spectate('관전 중이라 손패는 보이지 않아요.');
-  } else if (!linked && t - linkedAt > LOST && alive(s).length > 1) {
+  } else if (room !== PRACTICE && !linked && t - linkedAt > LOST && alive(s).length > 1) {
     cls = 'stale';
     right = '<span class="st-right"><span class="st-turn lost">연결 끊김</span></span>';
     mine = view.lostLine(view.hand(s.hands[me] ?? []));
@@ -338,7 +350,7 @@ function tableScreen() {
     cls = hurry ? 'hurry' : '';
     const howto = s.away[me] ? '자리를 비운 동안 카드가 자동으로 나갔어요. 지금 직접 내면 자리 비움이 풀려요.'
       : hurry ? `곧 가장 낮은 카드${covered ? '' : `(<b>${s.hands[me][0]}</b>)`}가 자동으로 나가요.` : covered ? view.coveredNote : view.howtoTurn(top);
-    mine = view.mine({ title: '내 차례', secs, t: pct, note: note ?? howto, covered,
+    mine = view.mine({ title: '내 차례', secs, t: pct, note: note ?? howto, covered, leave: room !== PRACTICE,
       handHtml: view.hand(s.hands[me], { top, active: true, picked, covered, peek }) });
   } else {
     const mineAuto = s.trick.find((p) => p.uid === me)?.auto;
@@ -346,7 +358,7 @@ function tableScreen() {
     const text = awayTurn ? `응답이 없어 다른 기기가 대신 냈어요. 이번 차례도 ${secs}초 뒤 가장 낮은 카드가 자동으로 나가요. 직접 내면 풀려요.`
       : mineAuto ? '30초가 지나 가장 낮은 카드가 자동으로 나갔어요.'
         : top ? `지금 최고는 <b>${top}</b>${view.예요(top)}.` : '';
-    mine = view.mine({ title, secs: s.turn ? secs : null, note: text, muted: true, covered, handHtml: view.hand(s.hands[me] ?? [], { covered, peek }) });
+    mine = view.mine({ title, secs: s.turn ? secs : null, note: text, muted: true, covered, leave: room !== PRACTICE, handHtml: view.hand(s.hands[me] ?? [], { covered, peek }) });
   }
   const myTurn = !connecting && !watcher && s.turn === me && t - myTurnAt < MY_TURN;
   return view.table({ round: s.round, trickNo: s.trickNo, seats, plays, waiting, prev, myTurn,
@@ -363,14 +375,16 @@ function sheet() {
     const rest = order().filter((u) => u !== s.winner).sort((a, b) => s.outAt[b] - s.outAt[a]);
     const standing = [{ name: n[s.winner], me: s.winner === me, note: `오이 ${s.cukes[s.winner]}개` },
       ...rest.map((u) => ({ name: n[u], me: u === me, note: `${s.outAt[u]}라운드 탈락` }))];
-    return view.gameOver(n[s.winner], s.round, standing, secsLeft((overAt || now()) + OVER));
+    return view.gameOver(n[s.winner], s.round, standing,
+      room === PRACTICE ? view.practiceAgain : view.nextLobby(secsLeft((overAt || now()) + OVER)));
   }
   if (now() < endUntil && s.last) return view.roundEnd(s.last, n, s.round);
   return '';
 }
 
 function roomsScreen() {
-  if (!rooms) return view.message('', '확인하는 중…');
+  if (offline) return view.roomList(null, '인터넷에 연결되지 않아 방에는 들어갈 수 없어요. 연결되면 자동으로 이어져요.');
+  if (!rooms) return view.roomList(null, '방 목록을 불러오는 중…');
   return view.roomList(lobby.ROOMS.map(({ id, name: rn }) => {
     const d = rooms[id];
     const empty = !d || now() - ms(d.aliveAt) > EMPTY || !d.count;
@@ -378,9 +392,21 @@ function roomsScreen() {
   }));
 }
 
-// Into the room in the address (#sprout), or the room list.
+function startPractice() {
+  leaveRoom();
+  me ||= 'me'; // works without signing in
+  cur = { gameId: `practice-${now()}`, status: 'playing', seed: crypto.getRandomValues(new Uint32Array(1))[0] | 0,
+    order: [{ uid: me, name }, ...COMPUTERS] };
+  synced = true;
+  endShown = 0;
+  shown = null;
+  recompute();
+}
+
+// Into the room in the address (#sprout, #practice), or the room list.
 function route() {
-  const r = lobby.ROOMS.find((x) => x.id === location.hash.slice(1));
+  const id = location.hash.slice(1);
+  const r = id === PRACTICE ? { id, name: '혼자 연습하기' } : lobby.ROOMS.find((x) => x.id === id);
   if ((r?.id ?? null) === room && (room || roomsUnsub)) return;
   tableUnsub?.();
   roomsUnsub?.();
@@ -391,7 +417,9 @@ function route() {
   rulesOpen = false;
   room = r?.id ?? null;
   view.setTitle(r?.name ?? '오이 다섯 개');
-  if (room) tableUnsub = lobby.watchTable(room, onTable);
+  if (room === PRACTICE) startPractice();
+  else if (offline) { /* the screen says so */ }
+  else if (room) tableUnsub = lobby.watchTable(room, onTable);
   else {
     roomsUnsub = lobby.watchRooms((d) => {
       offline = d === undefined;
@@ -405,18 +433,20 @@ function route() {
 let drawn = ['', ''];
 function render() {
   let main;
-  if (offline) main = view.message('온라인에서만 할 수 있어요', '인터넷에 연결되지 않았어요. 인터넷이 연결되면 자동으로 이어져요.');
+  if (!room) main = roomsScreen();
+  else if (room === PRACTICE) main = tableScreen();
+  else if (offline) main = view.message('온라인에서만 할 수 있어요', '인터넷에 연결되지 않았어요. 인터넷이 연결되면 자동으로 이어져요.');
   else if (newer) main = view.message('새로고침해 주세요', '다른 사람의 게임이 더 새 버전이라 연결할 수 없어요.', '<button class="primary" data-act="reload">새로고침</button>');
   else if (!me) main = view.message('', '확인하는 중…');
-  else if (!room) main = roomsScreen();
   else if (!cur) main = view.message('', '확인하는 중…');
   else if (cur.status === 'lobby') main = lobbyScreen();
   else if (gid === cur.gameId && game) main = tableScreen();
   else if (choice === 'wait') main = view.waiting(cur.order.map((o) => o.name));
   else main = view.busy(cur.order.map((o) => o.name));
-  const top = gid === cur?.gameId || rulesOpen ? sheet() : '';
+  const atTable = room === PRACTICE || (room && gid === cur?.gameId);
+  const top = atTable || rulesOpen ? sheet() : '';
   const s = game?.state;
-  document.body.classList.toggle('my-turn', !!(room && s && synced && gid === cur?.gameId && s.turn === me && !s.outAt[me]));
+  document.body.classList.toggle('my-turn', !!(atTable && s && synced && s.turn === me && !s.outAt[me]));
   if (main !== drawn[0]) { view.draw($app, main); drawn[0] = main; }
   if (top !== drawn[1]) { view.draw($sheet, top); drawn[1] = top; }
 }
@@ -434,6 +464,8 @@ document.addEventListener('click', (e) => {
   else if (act === 'rules') rulesOpen = true;
   else if (act === 'close' && (e.target.dataset.act === 'close')) rulesOpen = false;
   else if (act === 'reload') location.reload();
+  else if (act === 'practice') { navigated = true; location.hash = PRACTICE; }
+  else if (act === 'again') startPractice();
   else if (act === 'cover') {
     covered = !covered;
     picked = note = null;
@@ -484,14 +516,14 @@ document.addEventListener('contextmenu', (e) => { if (e.target.closest('.hand.co
 // ---------- start ----------
 async function main() {
   render();
-  if (!configured()) { offline = true; render(); return; }
-  try {
-    me = await lobby.open();
-  } catch {
-    offline = true;
-    render();
-    addEventListener('online', () => location.reload(), { once: true });
-    return;
+  if (!configured()) offline = true;
+  else {
+    try {
+      me = await lobby.open();
+    } catch {
+      offline = true;
+      addEventListener('online', () => location.reload(), { once: true });
+    }
   }
   addEventListener('hashchange', route);
   route();

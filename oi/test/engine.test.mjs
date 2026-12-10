@@ -154,3 +154,14 @@ test('a device cut off with only auto moves loses to the players who kept playin
   const r = resolve(21, ORDER, [...lone, ...real]);
   assert.deepEqual(r.chain.map((m) => m.id), real.map((m) => m.id));
 });
+
+test('the cards played this round are remembered, and forgotten when a new round is dealt', () => {
+  const s = start(1, ORDER);
+  s.trickNo = 7;
+  s.hands = { a: [9], b: [1], c: [5] };
+  let t = s;
+  t = apply(t, { id: 'a', parent: '', kind: 'play', uid: 'a', by: 'a', card: 9 });
+  assert.deepEqual(t.played, [9]);
+  for (const [uid, card] of [['b', 1], ['c', 5]]) t = apply(t, { id: uid, parent: '', kind: 'play', uid, by: uid, card });
+  assert.deepEqual(t.played, []);
+});

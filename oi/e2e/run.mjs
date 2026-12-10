@@ -3,7 +3,7 @@
 // the list and joins mid-game, one player's page closes (they go away and the others play for them),
 // they come back in the same browser, the game ends on every screen, and a new lobby opens with
 // everyone. Meanwhile someone sits alone in 피클방 and leaves; 10 s later the list shows it empty and
-// the next person gets a fresh lobby. Screenshots go to oi/e2e/shots/.
+// the next person gets a fresh lobby. Last, 혼자 연습하기 against the computers. Screenshots go to oi/e2e/shots/.
 import { createServer } from 'node:http';
 import { readFile, mkdir } from 'node:fs/promises';
 import { createRequire } from 'node:module';
@@ -154,6 +154,17 @@ try {
   log('winner', winners[0]);
   await until('new lobby with all four', async () => (await A.locator('.roster li:not(.empty):not(.pending)').count()) === 4, 60000);
   log('new lobby');
+
+  // 혼자 연습하기: me and five computers on one device; after my card the computers play theirs.
+  const G = await player('G');
+  await until('practice button', () => G.locator('[data-act=practice]').count());
+  await G.click('[data-act=practice]');
+  await until('six seats', async () => (await G.locator('.seat').count()) === 6, 10000);
+  await until('my turn', () => G.locator('.hand.active .h.can').count(), 10000);
+  await play(G);
+  await until('computers play', async () => (await G.locator('.trick .play .card').count()) >= 3, 15000);
+  await shot(G, 'practice');
+  log('practice: computers played');
 } finally {
   await browser.close();
   server.close();

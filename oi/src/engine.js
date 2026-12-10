@@ -55,6 +55,7 @@ function deal(s, lead) {
   s.hands = {};
   alive(s).forEach((u, i) => { s.hands[u] = d.slice(i * HAND, (i + 1) * HAND).sort((a, b) => a - b); });
   s.trickNo = 1;
+  s.played = []; // every card played so far this round (what anyone at the table has seen)
   s.trick = [];
   s.top = -1;
   s.prev = null;
@@ -83,6 +84,7 @@ export function apply(s0, m) {
   const hand = s.hands[m.uid];
   hand.splice(hand.indexOf(card), 1);
   s.trick.push({ uid: m.uid, card, auto: m.kind === 'auto' });
+  s.played.push(card);
   if (card >= topCard(s)) s.top = s.trick.length - 1;
   s.away[m.uid] = m.kind === 'auto' && m.by !== m.uid;
   s.moves++;

@@ -77,6 +77,10 @@ button:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
 .room .rstate::after { content: '›'; margin-left: 10px; font-size: 20px; color: var(--ink-soft); vertical-align: -1px; }
 .room.empty .rstate { color: var(--ink-soft); font-weight: 500; }
 
+.practice { margin-top: 16px; }
+.practice .caption { margin-top: 6px; }
+.rooms-note { margin-top: 24px; }
+
 /* ---------- 3/4. notice + waiting ---------- */
 .notice { margin: auto 0; text-align: center; }
 .notice h2 { margin: 0 0 8px; font-size: 24px; font-weight: 800; letter-spacing: -0.03em; word-break: keep-all; }
