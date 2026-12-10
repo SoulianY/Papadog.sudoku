@@ -23,7 +23,7 @@ const PROBE = 8000; // inside an unmarked room with no link for this long: every
 const HEARD = 12000; // a device not heard from for this long is shown as gone
 const LOST = 20000; // no link at all for this long: "reconnecting"
 const LOCK = 5000; // a new lobby cannot start for this long, so people can come in
-const MY_TURN = 3000; // "My Turn !" stays up this long
+const MY_TURN = 1500; // "My Turn !" stays up this long
 const TAKEN = 2000; // a finished trick stays on the table this long, with who takes it
 const DOUBLE_TAP = 400; // two taps on a face-down card within this long play it
 
@@ -417,8 +417,8 @@ function render() {
   const top = gid === cur?.gameId || rulesOpen ? sheet() : '';
   const s = game?.state;
   document.body.classList.toggle('my-turn', !!(room && s && synced && gid === cur?.gameId && s.turn === me && !s.outAt[me]));
-  if (main !== drawn[0]) { $app.innerHTML = main; drawn[0] = main; }
-  if (top !== drawn[1]) { $sheet.innerHTML = top; drawn[1] = top; }
+  if (main !== drawn[0]) { view.draw($app, main); drawn[0] = main; }
+  if (top !== drawn[1]) { view.draw($sheet, top); drawn[1] = top; }
 }
 
 // ---------- taps ----------

@@ -188,3 +188,29 @@ export const gameOver = (winner, rounds, standing, secs) => `<div class="shade">
   <span class="win-pill">승리</span><h2>${esc(winner)}</h2><p class="sub">${rounds}라운드 끝에 혼자 남았어요</p>
   <ol class="standing">${standing.map((p, i) => `<li class="${i ? '' : 'first'}"><span class="ord num">${i + 1}</span><span class="who">${esc(p.name)}${p.me ? meTag : ''}</span><span class="r">${p.note}</span></li>`).join('')}</ol>
   <p class="next"><span class="num">${secs}</span>초 뒤 새 대기실에 자동으로 들어가요</p></article></div>`;
+
+// ---------- drawing ----------
+// Puts html into el by changing only what differs (text, attributes, nodes that come or go), so a
+// screen redrawn every second for its clock keeps its elements: "My Turn !", a result sheet or a
+// held card are not rebuilt, and their entrance animations do not replay.
+export function draw(el, html) {
+  const next = document.createElement(el.tagName);
+  next.innerHTML = html;
+  patch(el, next);
+}
+function patch(from, to) {
+  const a = [...from.childNodes];
+  const b = [...to.childNodes];
+  b.forEach((y, i) => {
+    const x = a[i];
+    if (!x) from.appendChild(y);
+    else if (x.nodeType !== y.nodeType || x.nodeName !== y.nodeName) from.replaceChild(y, x);
+    else if (x.nodeType === Node.TEXT_NODE) { if (x.data !== y.data) x.data = y.data; }
+    else if (x.nodeType === Node.ELEMENT_NODE) {
+      for (const { name } of [...x.attributes]) if (!y.hasAttribute(name)) x.removeAttribute(name);
+      for (const { name, value } of [...y.attributes]) if (x.getAttribute(name) !== value) x.setAttribute(name, value);
+      patch(x, y);
+    }
+  });
+  for (let i = b.length; i < a.length; i++) a[i].remove();
+}
