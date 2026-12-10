@@ -67,6 +67,16 @@ button:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
 .roster li.empty .who::before { content: ''; display: inline-block; width: 18px; height: 0; border-top: 1.5px dashed var(--line-strong); vertical-align: middle; margin-right: 8px; }
 .lobby-foot { margin-top: auto; padding-top: 16px; }
 
+/* ---------- rooms ---------- */
+.rooms { list-style: none; margin: 18px 0 0; padding: 0; border-top: 1px solid var(--line); }
+.room { display: flex; align-items: center; justify-content: space-between; gap: 12px; width: 100%; min-height: 60px; padding: 0 4px 0 2px;
+  border: 0; border-bottom: 1px solid var(--line); background: none; text-align: left; }
+.room:active { background: #f4f5f7; }
+.room .rname { font-size: 17px; font-weight: 700; }
+.room .rstate { font-size: 14px; font-weight: 600; white-space: nowrap; }
+.room .rstate::after { content: '›'; margin-left: 10px; font-size: 20px; color: var(--ink-soft); vertical-align: -1px; }
+.room.empty .rstate { color: var(--ink-soft); font-weight: 500; }
+
 /* ---------- 3/4. notice + waiting ---------- */
 .notice { margin: auto 0; text-align: center; }
 .notice h2 { margin: 0 0 8px; font-size: 24px; font-weight: 800; letter-spacing: -0.03em; word-break: keep-all; }

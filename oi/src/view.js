@@ -30,7 +30,16 @@ const chip = (n, won) => `<span class="chip ${won ? 'won' : ''}" style="backgrou
 const slots = (k) => `<span class="slots" aria-label="오이 ${k}개, 5개면 탈락">${[0, 1, 2, 3, 4].map((i) => `<i class="${i < k ? 'on' : i === 4 && k === 4 ? 'edge' : ''}"></i>`).join('')}</span>`;
 const meTag = '<span class="me-tag">나</span>';
 
-export const bar = (title = '오이 다섯 개') => `<header class="bar"><button class="back" data-act="back" aria-label="게임 목록">‹</button><h1>${title}</h1><button class="pill" data-act="rules">규칙</button></header>`;
+// The title on every screen inside a room is the room's name.
+let roomTitle = '오이 다섯 개';
+export const setTitle = (t) => { roomTitle = t; };
+export const bar = (title = roomTitle) => `<header class="bar"><button class="back" data-act="back" aria-label="게임 목록">‹</button><h1>${title}</h1><button class="pill" data-act="rules">규칙</button></header>`;
+
+// ---------- rooms ----------
+// rooms: [{ id, name, state }] — state: '빈방' | '대기 중 3명' | '게임 중 4명'
+export const roomList = (rooms) => `<div class="screen">${bar('')}
+  <section class="intro"><h2>오이 다섯 개</h2><p>방을 골라 들어가요. 같은 방에 있는 사람끼리 게임해요.</p></section>
+  <ul class="rooms">${rooms.map((r) => `<li><button class="room ${r.empty ? 'empty' : ''}" data-room="${r.id}"><span class="rname">${esc(r.name)}</span><span class="rstate">${r.state}</span></button></li>`).join('')}</ul></div>`;
 
 // ---------- lobby, notices ----------
 // members: [{ name, me, pending }] in arrival order.
@@ -43,7 +52,7 @@ export function lobby({ members, canStart, caption }) {
       : `<li class="empty"><span class="ord num">${i + 1}</span><span class="who">빈자리</span><span></span></li>`);
   }
   return `<div class="screen">${bar('')}
-    <section class="intro"><h2>오이 다섯 개</h2><p>마지막 트릭을 가져가면 오이를 받아요. 오이 5개면 탈락, 끝까지 남은 한 명이 이겨요.</p></section>
+    <section class="intro"><h2>${esc(roomTitle)}</h2><p>마지막 트릭을 가져가면 오이를 받아요. 오이 5개면 탈락, 끝까지 남은 한 명이 이겨요.</p></section>
     <div class="roster-head"><b>대기실</b><span class="num">${Math.min(members.length, 6)}/6</span></div>
     <ul class="roster">${rows.join('')}</ul>
     <div class="lobby-foot"><button class="primary" data-act="start" ${canStart ? '' : 'disabled'}>시작</button><p class="caption">${caption}</p></div></div>`;

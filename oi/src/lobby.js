@@ -1,5 +1,6 @@
-// The little that goes through Firestore: the one table (papadog_oi/current), who is in a room
-// (rooms/{gameId}/peers), and the WebRTC offers and answers (rooms/{gameId}/signals/{from}_{to}).
+// The little that goes through Firestore: one document per room (papadog_oi/{room}: its game, and
+// a heartbeat with how many people are in it), who came into a game's lobby
+// (papadog_oi_rooms/{gameId}/peers), and the WebRTC offers and answers (…/signals/{from}_{to}).
 // The game itself travels between devices (mesh.js), never through here.
 import { connect } from '../../friends/src/cloud.js';
 import { VER } from './engine.js';
@@ -10,38 +11,48 @@ export async function open() {
   return s.uid;
 }
 
-const table = () => s.fs.doc(s.db, 'papadog_oi', 'current');
+export const ROOMS = [
+  { id: 'sprout', name: '새싹방' }, { id: 'pickle', name: '피클방' }, { id: 'acorn', name: '도토리방' },
+  { id: 'jelly', name: '젤리방' }, { id: 'cloud', name: '구름방' }, { id: 'mochi', name: '찹쌀떡방' },
+];
+
+const table = (room) => s.fs.doc(s.db, 'papadog_oi', room);
 const room = (gid, ...path) => s.fs.doc(s.db, 'papadog_oi_rooms', gid, ...path);
 const roomList = (gid, name) => s.fs.collection(s.db, 'papadog_oi_rooms', gid, name);
 const newId = () => `${Date.now().toString(36)}${Math.random().toString(36).slice(2, 8)}`;
 const data = (snap) => (snap.exists() ? snap.data({ serverTimestamps: 'estimate' }) : null);
 
-export const watchTable = (cb) => s.fs.onSnapshot(table(), (snap) => cb(data(snap)), () => cb(undefined));
+export const watchTable = (room, cb) => s.fs.onSnapshot(table(room), (snap) => cb(data(snap)), () => cb(undefined));
+// All rooms: { id → document }.
+export const watchRooms = (cb) => s.fs.onSnapshot(s.fs.collection(s.db, 'papadog_oi'),
+  (snap) => cb(Object.fromEntries(snap.docs.map((d) => [d.id, d.data({ serverTimestamps: 'estimate' })]))), () => cb(undefined));
 
-// A fresh lobby, unless someone already replaced the game `was` (null: there is no table yet).
-export function openLobby(was) {
+// An empty room with a fresh lobby, unless someone already replaced the game `was` (null: the room
+// has no document yet).
+export function openLobby(room, was) {
   return s.fs.runTransaction(s.db, async (tx) => {
-    const cur = data(await tx.get(table()));
+    const cur = data(await tx.get(table(room)));
     if ((cur?.gameId ?? null) !== was) return;
     const now = s.fs.serverTimestamp();
-    tx.set(table(), { gameId: newId(), status: 'lobby', at: now, seed: 0, order: [], aliveAt: now });
+    tx.set(table(room), { gameId: newId(), status: 'lobby', at: now, seed: 0, order: [], aliveAt: now, count: 0 });
   });
 }
 
 // Start with these players ([{ uid, name }], in seat order) if the lobby is still open.
-export function startGame(gid, order) {
+export function startGame(room, gid, order) {
   return s.fs.runTransaction(s.db, async (tx) => {
-    const cur = data(await tx.get(table()));
+    const cur = data(await tx.get(table(room)));
     if (cur?.gameId !== gid || cur.status !== 'lobby') return;
     const seed = crypto.getRandomValues(new Uint32Array(1))[0] | 0;
-    tx.update(table(), { status: 'playing', seed, order, aliveAt: s.fs.serverTimestamp() });
+    tx.update(table(room), { status: 'playing', seed, order, aliveAt: s.fs.serverTimestamp() });
   });
 }
 
-export function touchAlive(gid) {
+// "People are here": the heartbeat that keeps a room from counting as empty, with how many.
+export function beat(room, gid, count) {
   return s.fs.runTransaction(s.db, async (tx) => {
-    const cur = data(await tx.get(table()));
-    if (cur?.gameId === gid) tx.update(table(), { aliveAt: s.fs.serverTimestamp() });
+    const cur = data(await tx.get(table(room)));
+    if (cur?.gameId === gid) tx.update(table(room), { aliveAt: s.fs.serverTimestamp(), count });
   });
 }
 

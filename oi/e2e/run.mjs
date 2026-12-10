@@ -1,7 +1,9 @@
 // 오이 다섯 개 end to end, several browsers talking over WebRTC: `npm run test:oi` (Firestore and Auth
-// emulators). Three players and a watcher: start, play, the watcher joins mid-game, one player's
-// page closes (they go away and the others play for them), they come back in the same browser, the
-// game ends on every screen, and a new lobby opens with everyone. Screenshots go to oi/e2e/shots/.
+// emulators). Three players and a watcher in 새싹방: start, play, the watcher finds the room busy in
+// the list and joins mid-game, one player's page closes (they go away and the others play for them),
+// they come back in the same browser, the game ends on every screen, and a new lobby opens with
+// everyone. Meanwhile someone sits alone in 피클방 and leaves; 10 s later the list shows it empty and
+// the next person gets a fresh lobby. Screenshots go to oi/e2e/shots/.
 import { createServer } from 'node:http';
 import { readFile, mkdir } from 'node:fs/promises';
 import { createRequire } from 'node:module';
@@ -43,10 +45,10 @@ async function until(what, fn, ms = 30000) {
   }
 }
 
-async function open(ctx, label) {
+async function open(ctx, label, hash = '') {
   const page = await ctx.newPage();
   page.on('pageerror', (e) => { console.log(`[${label}]`, e.message); process.exitCode = 1; });
-  await page.goto(URL_);
+  await page.goto(URL_ + hash);
   return page;
 }
 async function player(label, device = 'iPhone 13') {
@@ -66,12 +68,20 @@ async function play(page) {
   await cards.last().click({ timeout: 1500, force: true }).catch(() => {});
   await page.locator('.hand.active .h.picked').click({ timeout: 1500, force: true }).catch(() => {});
 }
+async function enter(page, id) {
+  await page.locator(`[data-room=${id}]`).click();
+  await page.waitForFunction(() => !document.querySelector('.rooms'));
+}
+const roomState = (page, id) => page.locator(`[data-room=${id}] .rstate`).textContent();
 const round = async (pages, n = 1) => { for (let i = 0; i < n; i++) { for (const p of pages) await play(p); await sleep(200); } };
 const status = (p) => p.locator('.status > span').first().textContent();
 const shot = (p, name) => p.screenshot({ path: `${SHOTS}${name}.png` });
 
 try {
   const A = await player('A'), B = await player('B', 'Galaxy S9+'), C = await player('C');
+  await until('room list', () => A.locator('[data-room=sprout]').count());
+  await shot(A, 'rooms');
+  for (const p of [A, B, C]) await enter(p, 'sprout');
   await until('three in the lobby', async () => (await A.locator('.roster li:not(.empty):not(.pending)').count()) === 3, 40000);
   await shot(A, 'lobby');
   await until('start allowed', () => A.locator('[data-act=start]:not([disabled])').count(), 15000);
@@ -81,7 +91,29 @@ try {
   await round([A, B, C], 12);
   await shot(B, 'galaxy-table');
 
+  // Someone sits alone in 피클방, then leaves.
+  const E = await player('E');
+  await until('E room list', () => E.locator('[data-room=pickle]').count());
+  await enter(E, 'pickle');
+  await until('E in the lobby', () => E.locator('.roster').count(), 20000);
+
   const D = await player('D');
+  await until('sprout busy in the list', async () => (await roomState(D, 'sprout'))?.includes('게임 중 3명'), 20000);
+  await until('pickle has one', async () => (await roomState(D, 'pickle'))?.includes('대기 중 1명'), 20000);
+  await shot(D, 'rooms-busy');
+  await E.context().close();
+  const left = Date.now();
+  await until('pickle empty in the list', async () => (await roomState(D, 'pickle')) === '빈방', 30000);
+  const emptyAfter = (Date.now() - left) / 1000;
+  assert.ok(emptyAfter >= 5 && emptyAfter <= 20, `pickle empty after ${emptyAfter}s`);
+  log('pickle empty after', emptyAfter.toFixed(0), 's');
+  const F = await player('F');
+  await until('F room list', () => F.locator('[data-room=pickle]').count());
+  await enter(F, 'pickle');
+  await until('F alone in a fresh lobby', async () => (await F.locator('.roster li:not(.empty)').count()) === 1, 20000);
+  await F.context().close();
+
+  await enter(D, 'sprout');
   await until('busy notice', () => D.locator('[data-act=watch]').count(), 20000);
   await shot(D, 'busy');
   await D.click('[data-act=watch]');
@@ -98,7 +130,7 @@ try {
   log('C away');
   await round([A, B], 6);
 
-  const C2 = await open(ctxC, 'C2');
+  const C2 = await open(ctxC, 'C2', '#sprout'); // reopened on the room's address
   await until('C back at the table', async () => (await C2.locator('.hand').count()) && !(await C2.locator('.seat.pending').count()), 40000);
   assert.equal(await status(C2), await status(A));
   await until('C plays again', async () => { await round([A, B, C2]); return !(await A.locator('.seat.away').count()); }, 120000);

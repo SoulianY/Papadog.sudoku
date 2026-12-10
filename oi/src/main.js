@@ -1,5 +1,7 @@
-// 오이 다섯 개: who sees what, and the clocks. Everyone opening the page lands on the one table:
-// the lobby if it is open, otherwise a choice to watch the game in progress or wait for the next.
+// 오이 다섯 개: who sees what, and the clocks. The page opens on six rooms; in a room, everyone lands
+// on its one table: the lobby if it is open, otherwise a choice to watch the game in progress or wait
+// for the next. A room nobody has marked "people are here" for 10 s is empty, and the next person to
+// come in starts it afresh.
 // Players and watchers link up directly (mesh.js); every device works the table out from the same
 // moves (engine.js). Time running out plays the lowest card: the player's own device after 30 s, or,
 // if that device is gone, the next players' devices in turn (the player is then "away").
@@ -15,8 +17,9 @@ const AWAY = 10000; // an away player's turn
 const STEP = 5000; // each further device waits this much longer before playing for someone
 const BREAK = 4000; // the round result stays up this long before the next round's clock runs
 const OVER = 10000; // the winner stays up this long, then a new lobby opens
-const ALIVE = 60000; // players mark the game alive this often
-const GONE = 120000; // a game nobody marked alive for this long is over
+const BEAT = 5000; // someone in a room marks "people are here" this often
+const EMPTY = 10000; // a room nobody marked for this long is empty
+const PROBE = 8000; // inside an unmarked room with no link for this long: everyone else is gone
 const HEARD = 12000; // a device not heard from for this long is shown as gone
 const LOST = 20000; // no link at all for this long: "reconnecting"
 const LOCK = 5000; // a new lobby cannot start for this long, so people can come in
@@ -26,7 +29,13 @@ const $sheet = document.getElementById('sheet');
 const name = loadFriend().name.slice(0, 12);
 
 let me = null;
-let cur; // the table document (undefined until the first answer, null if there is none)
+let room = null; // the room I am in (null: the room list)
+let rooms; // the room list: { id → document }
+let roomsUnsub = null;
+let tableUnsub = null;
+let navigated = false; // this visit went into a room (so ‹ can go back in history)
+let enteredAt = 0;
+let cur; // the room's document (undefined until the first answer, null if there is none)
 let offline = false;
 let gid = null; // the room I am linked into
 let mesh = null;
@@ -74,6 +83,7 @@ function callOnce(u) {
 function enterRoom(g) {
   leaveRoom();
   gid = g;
+  enteredAt = now();
   mesh = new Mesh({
     signal: { offer: (to, sdp) => lobby.offer(g, to, sdp), answer: (from, sdp, n) => lobby.answer(g, from, sdp, n) },
     onMessage,
@@ -180,20 +190,33 @@ function tick() {
   const t = now();
   if (mesh && t - helloAt > 5000) hello();
   if (mesh?.linked().length) linkedAt = t;
+  if (room && cur) {
+    const g = cur.gameId;
+    const since = t - ms(cur.aliveAt);
+    if (mesh && gid === g) {
+      // "People are here", with how many: the device with the smallest uid among those present, or
+      // the next ones a little later if it has gone quiet.
+      const present = [me, ...[...heard.keys()].filter((u) => u !== me && heardOf(u))].sort();
+      const rank = present.indexOf(me);
+      if (since > BEAT + rank * 1500 || (rank === 0 && present.length !== cur.count && since > 1500)) {
+        tryOnce(`beat:${g}:${ms(cur.aliveAt)}:${present.length}`, () => lobby.beat(room, g, present.length));
+      }
+    }
+    // Nobody marked the room for 10 s and nobody answers: start it afresh.
+    if (since > EMPTY && !mesh?.linked().length && (gid !== g || t - enteredAt > PROBE)) {
+      tryOnce(`empty:${g}`, () => lobby.openLobby(room, g));
+    }
+  }
   if (cur?.status === 'playing') {
     const g = cur.gameId;
-    if (t - ms(cur.aliveAt) > GONE) tryOnce(`gone:${g}`, () => lobby.openLobby(g));
     const s = game?.state;
-    if (s && isPlayer(me) && s.winner === null && t - ms(cur.aliveAt) > ALIVE + STEP * order().indexOf(me)) {
-      tryOnce(`alive:${g}:${ms(cur.aliveAt)}`, () => lobby.touchAlive(g));
-    }
     if (s && s.winner === null && s.turn && sentFor !== game.tip && t >= myDeadline(s)) {
       sentFor = game.tip;
       send('auto', s.turn);
     }
     if (s?.winner != null) {
       overAt ||= t;
-      if (t - overAt > OVER) tryOnce(`over:${g}`, () => lobby.openLobby(g));
+      if (t - overAt > OVER) tryOnce(`over:${g}`, () => lobby.openLobby(room, g));
     }
   }
   render();
@@ -205,7 +228,7 @@ function onTable(doc) {
   offline = false;
   const was = cur;
   cur = doc;
-  if (!doc) { tryOnce('first', () => lobby.openLobby(null)); render(); return; }
+  if (!doc) { tryOnce(`first:${room}`, () => lobby.openLobby(room, null)); render(); return; }
   if (was?.gameId !== doc.gameId) {
     leaveRoom();
     choice = null;
@@ -238,7 +261,7 @@ function onTable(doc) {
 // ---------- drawing ----------
 function lobbyScreen() {
   const t = now();
-  const list = peers.filter((p) => p.ver === VER && (p.uid === me || t - ms(p.at) < GONE))
+  const list = peers.filter((p) => p.ver === VER && (p.uid === me || heardOf(p.uid) || t - ms(p.at) < EMPTY))
     .sort((a, b) => ms(a.at) - ms(b.at) || (a.uid < b.uid ? -1 : 1));
   if (!list.some((p) => p.uid === me)) list.push({ uid: me, name });
   const members = list.map((p) => ({ uid: p.uid, name: p.name, me: p.uid === me, pending: !heardOf(p.uid) }));
@@ -324,12 +347,47 @@ function sheet() {
   return '';
 }
 
+function roomsScreen() {
+  if (!rooms) return view.message('', '확인하는 중…');
+  return view.roomList(lobby.ROOMS.map(({ id, name: rn }) => {
+    const d = rooms[id];
+    const empty = !d || now() - ms(d.aliveAt) > EMPTY || !d.count;
+    return { id, name: rn, empty, state: empty ? '빈방' : `${d.status === 'lobby' ? '대기 중' : '게임 중'} <span class="num">${d.count}</span>명` };
+  }));
+}
+
+// Into the room in the address (#sprout), or the room list.
+function route() {
+  const r = lobby.ROOMS.find((x) => x.id === location.hash.slice(1));
+  if ((r?.id ?? null) === room && (room || roomsUnsub)) return;
+  tableUnsub?.();
+  roomsUnsub?.();
+  tableUnsub = roomsUnsub = null;
+  leaveRoom();
+  cur = undefined;
+  choice = satIn = null;
+  rulesOpen = false;
+  room = r?.id ?? null;
+  view.setTitle(r?.name ?? '오이 다섯 개');
+  if (room) tableUnsub = lobby.watchTable(room, onTable);
+  else {
+    roomsUnsub = lobby.watchRooms((d) => {
+      offline = d === undefined;
+      if (d) rooms = d;
+      render();
+    });
+  }
+  render();
+}
+
 let drawn = ['', ''];
 function render() {
   let main;
   if (offline) main = view.message('온라인에서만 할 수 있어요', '인터넷에 연결되지 않았어요. 인터넷이 연결되면 자동으로 이어져요.');
   else if (newer) main = view.message('새로고침해 주세요', '다른 사람의 게임이 더 새 버전이라 연결할 수 없어요.', '<button class="primary" data-act="reload">새로고침</button>');
-  else if (!cur || !me) main = view.message('', '확인하는 중…');
+  else if (!me) main = view.message('', '확인하는 중…');
+  else if (!room) main = roomsScreen();
+  else if (!cur) main = view.message('', '확인하는 중…');
   else if (cur.status === 'lobby') main = lobbyScreen();
   else if (gid === cur.gameId && game) main = tableScreen();
   else if (choice === 'wait') main = view.waiting(cur.order.map((o) => o.name));
@@ -342,7 +400,13 @@ function render() {
 // ---------- taps ----------
 document.addEventListener('click', (e) => {
   const act = e.target.closest('[data-act]')?.dataset.act;
-  if (act === 'back') location.href = '../';
+  const pick = e.target.closest('[data-room]')?.dataset.room;
+  if (pick) { navigated = true; location.hash = pick; }
+  else if (act === 'back') {
+    if (!room) location.href = '../';
+    else if (navigated) history.back();
+    else location.replace('#');
+  }
   else if (act === 'rules') rulesOpen = true;
   else if (act === 'close' && (e.target.dataset.act === 'close')) rulesOpen = false;
   else if (act === 'reload') location.reload();
@@ -350,7 +414,7 @@ document.addEventListener('click', (e) => {
   else if (act === 'wait') { choice = 'wait'; onTable(cur); }
   else if (act === 'start') {
     const players = (lobbyScreen.ready ?? []).slice(0, 6).map(({ uid, name: nm }) => ({ uid, name: nm }));
-    lobby.startGame(cur.gameId, players).catch(() => {});
+    lobby.startGame(room, cur.gameId, players).catch(() => {});
   } else {
     const b = e.target.closest('.hand.active .h');
     const s = game?.state;
@@ -377,7 +441,8 @@ async function main() {
     addEventListener('online', () => location.reload(), { once: true });
     return;
   }
-  lobby.watchTable(onTable);
+  addEventListener('hashchange', route);
+  route();
   setInterval(tick, 250);
 }
 main();

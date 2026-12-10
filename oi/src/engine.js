@@ -13,7 +13,7 @@
 // player's own card (by == uid). kind 'auto' is the lowest card, sent when time ran out — by the
 // player's own device, or by another device for a player who is gone (that player is then "away").
 
-export const VER = 1;
+export const VER = 2;
 export const HAND = 7;
 
 export const cukesOf = (n) => (n === 1 ? 0 : n <= 5 ? 1 : n <= 9 ? 2 : n <= 11 ? 3 : n <= 14 ? 4 : 5);

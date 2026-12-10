@@ -84,16 +84,20 @@ test('adding a friend leaves a note only the added person can list, only as your
 // ---------- 오이 다섯 개 ----------
 const sig = (from, to, n, extra = {}) => ({ from, to, n, offer: 'v=0 offer', answer: null, an: null, ...extra });
 
-test('oi: the one table document has a fixed shape', async () => {
+test('oi: six rooms, each document has a fixed shape', async () => {
   const db = env.authenticatedContext('alice').firestore();
-  const ref = doc(db, 'papadog_oi', 'current');
-  const lobby = { gameId: 'g1', status: 'lobby', at: serverTimestamp(), seed: 0, order: [], aliveAt: serverTimestamp() };
+  const ref = doc(db, 'papadog_oi', 'sprout');
+  const lobby = { gameId: 'g1', status: 'lobby', at: serverTimestamp(), seed: 0, order: [], aliveAt: serverTimestamp(), count: 0 };
   await assertSucceeds(setDoc(ref, lobby));
   await assertSucceeds(updateDoc(ref, { status: 'playing', seed: 123, order: [{ uid: 'alice', name: 'a' }, { uid: 'bob', name: 'b' }] }));
+  await assertSucceeds(updateDoc(ref, { aliveAt: serverTimestamp(), count: 3 }));
+  await assertFails(updateDoc(ref, { count: -1 }));
   await assertFails(updateDoc(ref, { status: 'done' }));
   await assertFails(updateDoc(ref, { order: Array.from({ length: 7 }, (_, i) => ({ uid: `u${i}`, name: 'x' })) }));
   await assertFails(updateDoc(ref, { extra: 1 }));
-  await assertFails(getDoc(doc(env.unauthenticatedContext().firestore(), 'papadog_oi', 'current')));
+  await assertFails(setDoc(doc(db, 'papadog_oi', 'current'), lobby)); // not one of the rooms
+  await assertSucceeds(getDocs(collection(db, 'papadog_oi')));
+  await assertFails(getDoc(doc(env.unauthenticatedContext().firestore(), 'papadog_oi', 'sprout')));
 });
 
 test('oi: a peer writes only their own entry in a room, and anyone signed in can list the room', async () => {
