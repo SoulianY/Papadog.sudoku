@@ -2,7 +2,7 @@
 // lobby, links and the shared moves are online/room.js. Time running out steps the piece one square
 // along its shortest way: the player's own device after a minute, or, if that device is gone, the
 // other player's device (the player is then "away" and gets 10 s a turn until they play themselves).
-import { VER, resolve, steps, wallFits, other } from './engine.js';
+import { VER, resolve, steps, wallFits, wallTrouble, other } from './engine.js';
 import { createRoom, PRACTICE, ROOMS } from '../../online/room.js';
 import * as screens from '../../online/screens.js';
 import * as view from './view.js';
@@ -41,7 +41,7 @@ let navigated = false;
 const now = () => Date.now();
 const R = createRoom({
   key: 'gm', ver: VER, name, seats: 2,
-  resolve: (cur, ms) => resolve(cur.order.map((o) => o.uid), ms),
+  resolve: (cur, ms) => resolve(cur.seed, cur.order.map((o) => o.uid), ms),
   isOver: (s) => s.winner !== null,
   onTip,
   onChange: render,
@@ -93,12 +93,12 @@ function tick() {
 }
 
 // ---------- the board as I see it ----------
-// I see my own goal row at the top: the second player sees the board turned round. Watchers see it
-// as the first player does.
-const flipped = () => R.order()[1] === R.me;
+// I see my own goal row at the top: the second player (by the draw) sees the board turned round.
+// Watchers see it as the first player does.
+const flipped = () => R.game?.state.order[1] === R.me;
 const sq = ([r, c]) => (flipped() ? [8 - r, 8 - c] : [r, c]);
 const wl = (w) => (flipped() ? { ...w, r: 7 - w.r, c: 7 - w.c } : w);
-const meUid = () => (R.isPlayer(R.me) ? R.me : R.order()[0]);
+const meUid = () => (R.isPlayer(R.me) ? R.me : R.game.state.order[0]);
 
 function gameScreen() {
   const s = R.game.state;
@@ -116,7 +116,8 @@ function gameScreen() {
   const connecting = !R.synced;
   const lost = !practice() && player && !R.linked() && t - R.linkedAt > LOST;
 
-  const bad = preview && !wallFits(s, preview, R.me);
+  const trouble = preview ? wallTrouble(s, preview, R.me) : '';
+  const bad = !!trouble;
   const b = {
     me: sq(s.pos[mine]), opp: sq(s.pos[them]),
     walls: s.walls.map((w) => ({ ...wl(w), who: w.by === mine ? 'me' : 'opp' })),
@@ -124,7 +125,7 @@ function gameScreen() {
     preview: myTurn && mode === 'wall' && preview ? { ...wl(preview), bad } : null,
   };
   // The winner's own moves: the first player made the odd ones.
-  const winnerMoves = s.winner === R.order()[0] ? Math.ceil(s.moves / 2) : Math.floor(s.moves / 2);
+  const winnerMoves = s.winner === s.order[0] ? Math.ceil(s.moves / 2) : Math.floor(s.moves / 2);
   const end = s.winner !== null ? { won: s.winner === mine, label: s.winner === mine ? `${winnerMoves}수` : `${label(s.winner)} 도착` } : null;
   const sc = {
     me: { name: label(mine), walls: s.left[mine], active: s.turn === mine && !end, away: s.away[mine] },
@@ -151,8 +152,9 @@ function gameScreen() {
     dock = view.controls({ mode: 'move', active: false, wallsLeft: s.left[R.me] });
   } else if (myTurn) {
     howto = mode === 'wall'
-      ? (bad ? '길이 막히거나 다른 벽과 겹쳐서 놓을 수 없어요.' : preview ? '화살표로 한 칸씩 옮기고 [여기 놓기]를 눌러요.' : '판을 누르면 그 근처로 벽이 와요.')
-      : low ? '곧 말이 가장 짧은 길로 저절로 한 칸 가요.' : s.away[R.me] ? '자리를 비운 동안 말이 저절로 갔어요. 직접 두면 풀려요.' : '파란 점을 누르면 말이 가요.';
+      ? (trouble === 'overlap' ? '다른 벽과 겹치거나 엇갈려서 놓을 수 없어요.'
+        : trouble ? `${trouble === R.me ? '내' : `${label(trouble)}의`} 길이 완전히 막혀요. 어딘가는 나갈 길을 남겨야 해요.` : preview ? '화살표로 한 칸씩 옮기고 [여기 놓기]를 눌러요.' : '판을 누르면 그 근처로 벽이 와요.')
+      : low ? '곧 말이 가장 짧은 길로 저절로 한 칸 가요.' : s.away[R.me] ? '자리를 비운 동안 말이 저절로 갔어요. 직접 두면 풀려요.' : '보라 점을 누르면 말이 가요.';
     dock = view.controls({ mode, active: true, wallsLeft: s.left[R.me], preview: preview && wl(preview), canPlace: preview && !bad });
   } else {
     const who = label(s.turn);
@@ -181,7 +183,7 @@ function render() {
     const caption = ready.length < 2 ? '두 사람이 모이면 시작할 수 있어요. 이 화면을 연 사람은 자동으로 들어와요.'
       : full ? '자리가 다 찼어요. 시작하면 관전할 수 있어요.'
         : wait > 0 ? `다른 사람이 들어올 수 있게 <span class="num">${wait}</span>초 뒤에 켜져요.`
-          : '누구든 시작을 누르면 시작해요. 먼저 들어온 사람이 먼저 둬요.';
+          : '누구든 시작을 누르면 시작해요. 누가 먼저 둘지는 추첨해요.';
     main = screens.lobby({ members, canStart, caption, seats: 2 });
   } else if (R.gid === cur.gameId && R.game) main = gameScreen();
   else if (R.choice === 'wait') main = screens.waiting(cur.order.map((o) => o.name));

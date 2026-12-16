@@ -1,13 +1,14 @@
-// 길막기 screens (design 3: a score strip on top, the board, the controls below). Everything is drawn
+// 길막기 screens (a score strip on top, the board, the controls below; look: "동글 도트" — round
+// lavender squares on white, a purple round face for me, a pink rounded-square face for the other). Everything is drawn
 // the way the viewer sees it: their own goal row at the top (the second player sees the board turned
 // round). main.js turns engine squares into these view squares.
 import { esc, bar, meTag } from '../../online/screens.js';
 
-export const C = { me: '#2563eb', meSoft: '#dbe6fd', opp: '#d9600b', alarm: '#e0383e', ink: '#141820' };
+export const C = { me: '#6c5ce7', meSoft: '#e3defd', opp: '#ff6b9a', oppSoft: '#ffe0ea', dot: '#f3f1fb', alarm: '#e0383e', ink: '#141820' };
 // Board geometry: cell, groove between cells, wall thickness.
 const CELL = 34;
 const G = 9;
-const T = 8;
+const T = 9;
 export const SIZE = 9 * CELL + 8 * G;
 const P0 = (i) => i * (CELL + G); // left / top of square i
 const MID = (i) => P0(i) + CELL / 2; // centre of square i
@@ -24,24 +25,32 @@ function wallRect({ r, c, o }, t = T) {
 }
 function wall(w, who) {
   const r = wallRect(w);
+  const h = w.o === 'h';
   let s = `<rect x="${r.x}" y="${r.y}" width="${r.w}" height="${r.h}" rx="${Math.min(r.w, r.h) / 2}" fill="${who === 'me' ? C.me : C.opp}"/>`;
-  if (who === 'opp') { // shape cue: a white dashed spine
-    const [x1, y1, x2, y2] = w.o === 'h' ? [r.x + 4, r.y + r.h / 2, r.x + r.w - 4, r.y + r.h / 2] : [r.x + r.w / 2, r.y + 4, r.x + r.w / 2, r.y + r.h - 4];
-    s += `<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="#fff" stroke-width="1.8" stroke-dasharray="4 3" stroke-linecap="round"/>`;
+  if (who === 'opp') { // shape cue as well as colour: three white dots
+    for (const f of [0.25, 0.5, 0.75]) s += `<circle cx="${h ? r.x + r.w * f : r.x + r.w / 2}" cy="${h ? r.y + r.h / 2 : r.y + r.h * f}" r="1.9" fill="#fff"/>`;
+  } else { // a soft shine
+    s += h ? `<rect x="${r.x + 6}" y="${r.y + 2}" width="${r.w * 0.35}" height="2.2" rx="1.1" fill="#fff" opacity=".45"/>`
+      : `<rect x="${r.x + 2}" y="${r.y + 6}" width="2.2" height="${r.h * 0.35}" rx="1.1" fill="#fff" opacity=".45"/>`;
   }
   return s;
 }
-const pawnMe = (x, y, r) => `<circle cx="${x}" cy="${y}" r="${r}" fill="${C.me}" stroke="#fff" stroke-width="2.5"/><circle cx="${x}" cy="${y}" r="${r * 0.32}" fill="#fff"/>`;
-const pawnOpp = (x, y, r) => { const d = r * 1.22; return `<path d="M${x} ${y - d}L${x + d} ${y}L${x} ${y + d}L${x - d} ${y}Z" fill="${C.opp}" stroke="#fff" stroke-width="2.5" stroke-linejoin="round"/>`; };
-export const icon = (who, size = 16) => `<svg class="pico" width="${size}" height="${size}" viewBox="0 0 20 20" aria-hidden="true">${who === 'me' ? pawnMe(10, 10, 8) : pawnOpp(10, 10, 6.8)}</svg>`;
+// A small smiling face (white eyes and mouth, pink cheeks) for a piece of radius r at (x, y).
+const face = (x, y, r) => `<circle cx="${x - r * 0.34}" cy="${y - r * 0.08}" r="${r * 0.13}" fill="#fff"/><circle cx="${x + r * 0.34}" cy="${y - r * 0.08}" r="${r * 0.13}" fill="#fff"/>`
+  + `<path d="M${x - r * 0.22} ${y + r * 0.24}q${r * 0.22} ${r * 0.2} ${r * 0.44} 0" fill="none" stroke="#fff" stroke-width="${r * 0.1}" stroke-linecap="round"/>`
+  + `<circle cx="${x - r * 0.6}" cy="${y + r * 0.22}" r="${r * 0.13}" fill="#ffc2d1"/><circle cx="${x + r * 0.6}" cy="${y + r * 0.22}" r="${r * 0.13}" fill="#ffc2d1"/>`;
+// Me: a round face. The other player: a rounded-square face (shape as well as colour).
+const pawnMe = (x, y, r, ring = 0) => `<circle cx="${x}" cy="${y}" r="${r}" fill="${C.me}" ${ring ? `stroke="#fff" stroke-width="${ring}"` : ''}/>${face(x, y, r)}`;
+const pawnOpp = (x, y, r, ring = 0) => `<rect x="${x - r}" y="${y - r}" width="${2 * r}" height="${2 * r}" rx="${r * 0.62}" fill="${C.opp}" ${ring ? `stroke="#fff" stroke-width="${ring}"` : ''}/>${face(x, y, r)}`;
+export const icon = (who, size = 16) => `<svg class="pico" width="${size}" height="${size}" viewBox="0 0 20 20" aria-hidden="true">${who === 'me' ? pawnMe(10, 10, 9, 1.5) : pawnOpp(10, 10, 8.2, 1.5)}</svg>`;
 
 // b: { me: [r, c], opp: [r, c], walls: [{ r, c, o, who }], targets: [[r, c]], preview: { r, c, o, bad } }
 export function board(b) {
-  let out = `<svg class="board" viewBox="0 0 ${SIZE} ${SIZE}" role="img" aria-label="길막기 판"><rect width="${SIZE}" height="${SIZE}" rx="6" fill="#e3e6ea"/>`;
+  let out = `<svg class="board" viewBox="0 0 ${SIZE} ${SIZE}" role="img" aria-label="길막기 판"><rect width="${SIZE}" height="${SIZE}" fill="#fff"/>`;
   for (let r = 0; r < 9; r++) for (let c = 0; c < 9; c++) {
-    out += `<rect x="${P0(c)}" y="${P0(r)}" width="${CELL}" height="${CELL}" rx="3" fill="${r === 0 ? '#d6e2fd' : r === 8 ? '#fde0c9' : '#fff'}"/>`;
+    out += `<circle cx="${MID(c)}" cy="${MID(r)}" r="${CELL / 2}" fill="${r === 0 ? C.meSoft : r === 8 ? C.oppSoft : C.dot}"/>`;
   }
-  for (const [r, c] of b.targets ?? []) out += `<circle cx="${MID(c)}" cy="${MID(r)}" r="${CELL * 0.36}" fill="${C.meSoft}"/><circle cx="${MID(c)}" cy="${MID(r)}" r="5" fill="${C.me}"/>`;
+  for (const [r, c] of b.targets ?? []) out += `<circle cx="${MID(c)}" cy="${MID(r)}" r="9" fill="${C.me}" fill-opacity="0.18"/><circle cx="${MID(c)}" cy="${MID(r)}" r="5" fill="${C.me}"/>`;
   for (const w of b.walls) out += wall(w, w.who);
   if (b.preview) {
     const r = wallRect(b.preview, T + 4);
@@ -51,8 +60,7 @@ export function board(b) {
     const Y = IX(b.preview.r + 1);
     out += `<path d="M${X - 30} ${Y}H${X - 23}M${X + 23} ${Y}H${X + 30}M${X} ${Y - 30}V${Y - 23}M${X} ${Y + 23}V${Y + 30}" stroke="${C.ink}" stroke-width="2"/>`;
   }
-  const pr = CELL * 0.33;
-  out += pawnOpp(MID(b.opp[1]), MID(b.opp[0]), pr) + pawnMe(MID(b.me[1]), MID(b.me[0]), pr);
+  out += pawnOpp(MID(b.opp[1]), MID(b.opp[0]), CELL * 0.41) + pawnMe(MID(b.me[1]), MID(b.me[0]), CELL * 0.44);
   return `${out}</svg>`;
 }
 
@@ -95,10 +103,10 @@ export const endButtons = (practice, secs) => (practice
 
 export const rules = () => `<div class="shade" data-act="close"><article class="sheet" role="dialog" aria-label="규칙">
   <header><h2>규칙</h2><button class="close" data-act="close">닫기</button></header>
-  <p>내 말을 맞은편 끝줄(위쪽 파란 줄)에 먼저 보내면 이겨요.</p>
+  <p>내 말을 맞은편 끝줄(위쪽 보라 줄)에 먼저 보내면 이겨요. 누가 먼저 둘지는 추첨해요.</p>
   <h3>차례마다 하나</h3>
   <p><b>말 옮기기</b>: 위·아래·옆으로 한 칸. 벽은 못 지나가요. 상대 말이 바로 앞에 있으면 뛰어넘고, 그 뒤가 막혔으면 옆으로 비껴가요.</p>
-  <p style="margin-top:6px"><b>벽 놓기</b>: 칸 두 개 길이의 벽을 칸 사이에 가로나 세로로. 한 사람에 10개. 벽끼리 겹치거나 엇갈릴 수 없고, 누구의 길도 완전히 막을 수 없어요.</p>
+  <p style="margin-top:6px"><b>벽 놓기</b>: 칸 두 개 길이의 벽을 칸 사이에 가로나 세로로. 한 사람에 10개. 벽끼리 겹치거나 엇갈릴 수 없어요. 누구의 길도 완전히 막을 수는 없어서, 어딘가는 끝줄까지 나갈 길을 남겨야 해요.</p>
   <h3>시간</h3>
   <p>한 수에 1분. 지나면 말이 가장 짧은 길로 한 칸 저절로 가요. 앱을 벗어나 응답이 없으면 자리 비움이 되고, 그 사람 차례는 10초 뒤 저절로 가요.</p>
 </article></div>`;

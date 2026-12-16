@@ -1,27 +1,31 @@
-// 길막기 rules, as a pure function of (seating order, set of moves) — the same on every device.
+// 길막기 rules (Quoridor, Gigamic 2016 rulebook), as a pure function of (seed, seats, set of moves) —
+// the same on every device.
 //
-// A 9×9 board. Two players, each with a piece starting in the middle of their own edge: the first
-// player (order[0]) at the bottom row (8, 4) going for the top row 0, the second at (0, 4) going for
+// A 9×9 board. Two players, each with a piece starting in the middle of their own edge. A draw (the
+// game's seed) decides who goes first: the first player (order[0]) starts at the bottom row (8, 4) going for the top row 0, the second at (0, 4) going for
 // row 8. The first to reach the far row wins. On a turn, either move the piece one square up, down,
 // left or right (not through a wall; onto the other piece is not allowed: jump over it instead, or,
 // if a wall or the edge is behind it, step to its left or right), or put down one wall.
 // Each player has 10 walls. A wall is two squares long and lies in the groove between squares,
 // across (h) or along (v), anchored at the groove crossing (r, c), r and c in 0..7: an h wall at (r, c)
 // lies between rows r and r+1 over columns c and c+1; a v wall between columns c and c+1 over rows r
-// and r+1. Walls may not overlap or cross, and may not cut either player off from their goal row.
+// and r+1. Walls may not overlap or cross, and may not cut either player off from their goal row:
+// every player must keep at least one way out to it (other pieces do not count as blocking it).
 //
 // A move is { id, parent, kind, uid, by, to?: [r, c], wall?: { r, c, o: 'h' | 'v' } }: kind 'play' is
 // the player's own move (a step `to` or a `wall`); kind 'auto' (time ran out) steps the piece one
 // square along its shortest way to the goal, the same square on every device.
 import { resolve as settle } from '../../online/chain.js';
 
-export const VER = 1;
+export const VER = 2;
 export const N = 9;
 export const WALLS = 10;
 
 const DIRS = [[-1, 0], [1, 0], [0, -1], [0, 1]]; // up, down, left, right
 
-export function start(order) {
+// seats: the players in the room's order; the seed's low bit draws who goes first.
+export function start(seed, seats) {
+  const order = seed & 1 ? [seats[1], seats[0]] : [seats[0], seats[1]];
   return {
     order,
     pos: { [order[0]]: [8, 4], [order[1]]: [0, 4] },
@@ -92,18 +96,21 @@ export const distance = (s, uid, walls = s.walls) => {
   return distances(walls, s.goal[uid])[r][c];
 };
 
-// May uid put down this wall now? (not counting whose turn it is)
-export function wallFits(s, w, uid = s.turn) {
-  if (!(s.left[uid] > 0) || !(w.o === 'h' || w.o === 'v') || !Number.isInteger(w.r) || !Number.isInteger(w.c)) return false;
-  if (w.r < 0 || w.r > N - 2 || w.c < 0 || w.c > N - 2) return false;
+// Why uid may not put down this wall now (not counting whose turn it is): 'none' (no walls left),
+// 'overlap' (off the board, on or across another wall), or the uid it would shut in; '' if it fits.
+export function wallTrouble(s, w, uid = s.turn) {
+  if (!(s.left[uid] > 0)) return 'none';
+  if (!(w.o === 'h' || w.o === 'v') || !Number.isInteger(w.r) || !Number.isInteger(w.c)) return 'overlap';
+  if (w.r < 0 || w.r > N - 2 || w.c < 0 || w.c > N - 2) return 'overlap';
   for (const x of s.walls) {
-    if (x.r === w.r && x.c === w.c) return false; // same place, or crossing
-    if (x.o === w.o && w.o === 'h' && x.r === w.r && Math.abs(x.c - w.c) === 1) return false; // overlapping
-    if (x.o === w.o && w.o === 'v' && x.c === w.c && Math.abs(x.r - w.r) === 1) return false;
+    if (x.r === w.r && x.c === w.c) return 'overlap'; // same place, or crossing
+    if (x.o === w.o && w.o === 'h' && x.r === w.r && Math.abs(x.c - w.c) === 1) return 'overlap';
+    if (x.o === w.o && w.o === 'v' && x.c === w.c && Math.abs(x.r - w.r) === 1) return 'overlap';
   }
   const walls = [...s.walls, w];
-  return s.order.every((u) => distance(s, u, walls) < Infinity);
+  return s.order.find((u) => distance(s, u, walls) === Infinity) ?? '';
 }
+export const wallFits = (s, w, uid = s.turn) => wallTrouble(s, w, uid) === '';
 
 // The square an auto move steps to: one nearer the goal along the shortest way (the first such in
 // up, down, left, right order, then jumps).
@@ -145,4 +152,4 @@ export function apply(s0, m) {
 }
 
 // The game from all moves received so far, in any order (online/chain.js). Returns { state, chain, tip }.
-export const resolve = (order, moves) => settle(start(order), moves, { legal, apply });
+export const resolve = (seed, seats, moves) => settle(start(seed, seats), moves, { legal, apply });
