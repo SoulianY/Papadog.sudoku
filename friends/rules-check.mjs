@@ -96,6 +96,9 @@ test('oi: six rooms, each document has a fixed shape', async () => {
   await assertFails(updateDoc(ref, { order: Array.from({ length: 7 }, (_, i) => ({ uid: `u${i}`, name: 'x' })) }));
   await assertFails(updateDoc(ref, { extra: 1 }));
   await assertFails(setDoc(doc(db, 'papadog_oi', 'current'), lobby)); // not one of the rooms
+  await assertSucceeds(setDoc(doc(db, 'papadog_gm', 'sprout'), lobby)); // 길막기 has the same rooms
+  await assertFails(setDoc(doc(db, 'someone_else', 'sprout'), lobby)); // and nothing outside the games
+  await assertFails(getDoc(doc(db, 'someone_else', 'sprout')));
   await assertSucceeds(getDocs(collection(db, 'papadog_oi')));
   await assertFails(getDoc(doc(env.unauthenticatedContext().firestore(), 'papadog_oi', 'sprout')));
 });
@@ -108,6 +111,8 @@ test('oi: a peer writes only their own entry in a room, and anyone signed in can
   await assertFails(setDoc(doc(alice, 'papadog_oi_rooms', 'g1', 'peers', 'alice'), { name: 'a', ver: '1', at: serverTimestamp() }));
   const bob = env.authenticatedContext('bob').firestore();
   await assertSucceeds(getDocs(collection(bob, 'papadog_oi_rooms', 'g1', 'peers')));
+  await assertSucceeds(setDoc(doc(alice, 'papadog_gm_rooms', 'g2', 'peers', 'alice'), { name: '앨리스', ver: 1, at: serverTimestamp() }));
+  await assertFails(setDoc(doc(alice, 'other_rooms', 'g2', 'peers', 'alice'), { name: '앨리스', ver: 1, at: serverTimestamp() }));
 });
 
 test('oi: signals — the sender offers, the receiver answers that offer, nobody else reads or writes', async () => {

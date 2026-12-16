@@ -22,6 +22,7 @@
 | 조각보 | https://souliany.github.io/Papadog.sudoku/jogakbo/ | `jogakbo/` |
 | 별 놓기 | https://souliany.github.io/Papadog.sudoku/stars/ | `stars/` |
 | 오이 다섯 개 (온라인) | https://souliany.github.io/Papadog.sudoku/oi/ | `oi/` |
+| 길막기 (온라인) | https://souliany.github.io/Papadog.sudoku/gilmak/ | `gilmak/` |
 
 루트에는 게임 선택 화면(`index.html`, `hub.css`), 공용 PWA 파일(`manifest.webmanifest`, `sw.js`, `icons/`), 공용 스크립트 `ios-tap.js`만 있습니다.
 
@@ -335,16 +336,15 @@ node stars/tools/generate-levels.mjs   # stars/levels.json 재생성 (고정 시
 
 | Firestore | 필드 | 규칙 |
 |---|---|---|
-| `papadog_oi/{방}` (sprout·pickle·acorn·jelly·cloud·mochi) | gameId, status(lobby·playing), at, seed, order([{uid, name}] 6명 이하), aliveAt, count(있는 사람) | 로그인하면 목록·읽기·쓰기(형식만, 방 6개만). 앱은 트랜잭션으로 gameId를 비교해 씀 |
-| `papadog_oi_rooms/{gameId}/peers/{uid}` | name, ver, at | 목록 읽기 가능, 본인만 씀 |
+| `papadog_oi/{방}`, `papadog_gm/{방}` (sprout·pickle·acorn·jelly·cloud·mochi) | gameId, status(lobby·playing), at, seed, order([{uid, name}] 6명 이하), aliveAt, count(있는 사람) | 로그인하면 목록·읽기·쓰기(형식만, 방 6개만). 앱은 트랜잭션으로 gameId를 비교해 씀 |
+| `papadog_oi_rooms/…`, `papadog_gm_rooms/{gameId}/peers/{uid}` | name, ver, at | 목록 읽기 가능, 본인만 씀 |
 | `papadog_oi_rooms/{gameId}/signals/{from}_{to}` | from, to, n, offer, answer, an | 둘만 읽음. 보내는 쪽은 offer(다시 보낼 때 n+1, answer 비움), 받는 쪽은 그 n의 answer만 |
 
 ```
-oi/src/engine.js   규칙, 시드로 나누기, 수 집합 → 판(순서와 무관한 순수 함수)
-oi/src/mesh.js     WebRTC 직접 구현(라이브러리 없음): offer/answer 한 번에(non-trickle), 플러딩
-oi/src/lobby.js    Firestore: 방 6개(판 문서·사람 있음 표시), 대기실, 시그널
+oi/src/engine.js   규칙, 시드로 나누기, 수 집합 → 판(online/chain.js로)
 oi/src/view.js     화면 그리기
-oi/src/main.js     흐름, 시계(자동 내기·대신 내기), 연결 관리, 혼자 연습하기
+oi/src/main.js     화면 고르기, 시계(자동 내기·대신 내기), 카드 덮기, 혼자 연습하기
+online/            같이 하는 게임이 함께 쓰는 온라인 부분(아래 "온라인 공용")
 oi/src/bot.js      연습용 컴퓨터(몬테카를로로 카드 고르기)
 oi/test/engine.test.mjs   규칙·나누기·수렴(같은 수를 어떤 순서로 받아도 같은 판, 끊겼던 기기의 자동 수는 짐)
 oi/test/bot.test.mjs      컴퓨터는 낼 수 있는 카드만 내고, 단순하게 내는 상대보다 오이를 적게 받음
@@ -353,6 +353,45 @@ oi/e2e/run.mjs            브라우저 여럿으로: 새싹방에서 한 판(시
 
 ```sh
 npm run test:oi   # Firestore·Auth 에뮬레이터 + Playwright, 약 2분. 캡처는 oi/e2e/shots/
+```
+
+## 길막기 (`gilmak/`, 온라인)
+
+두 사람이 각자 말 하나를 맞은편 끝줄에 먼저 보내는 게임(쿼리도와 같은 규칙, 이름과 모양은 새로). 허브 카드에 "온라인" 표시.
+
+- 9×9 판. 첫 번째 사람은 아래 가운데(8, 4)에서 위 끝줄로, 두 번째 사람은 위 가운데(0, 4)에서 아래 끝줄로
+- 차례마다 하나: 말을 위·아래·옆으로 한 칸(벽은 못 지나감, 상대 말이 바로 앞이면 뛰어넘고, 그 뒤가 막혔으면 옆으로 비껴감) 또는 벽 하나. 벽은 한 사람에 10개, 칸 두 개 길이로 칸 사이 홈에 가로·세로. 겹치거나 엇갈릴 수 없고, 누구의 길도 완전히 막을 수 없음
+- 한 수에 1분. 지나면 말이 가장 짧은 길로 한 칸 저절로(내 기기가, 내 기기가 없으면 1분 5초에 상대 기기가 → 자리 비움, 그 뒤 내 차례는 10초). 10초 남으면 짧은 진동
+- 내 차례가 되면 진동(아이폰 사파리는 진동을 지원하지 않음)과 "My Turn !" 1.5초, 바탕이 옅은 노랑
+- 방 목록 맨 위 [혼자하기]: 나와 컴퓨터(이 기기 안에서만, 인터넷 없어도 됨, 주소 `#practice`). 내가 먼저 둠
+  - 컴퓨터(`gilmak/src/bot.js`): 두 수 앞까지(내 수, 상대의 가장 좋은 응수) 보고, "상대가 끝줄까지 남은 거리 − 내 남은 거리 + 남은 벽 조금"이 가장 큰 수를 둠. 벽은 막을 사람의 가장 짧은 길 옆에만 놓아 봄(한 수에 수십 ms). 끝줄로 달리기만 하는 상대는 늘 이김
+- 온라인 2인: 방 6개(오이 다섯 개와 같은 방 이름, 따로 있음), 대기실에 두 사람이 모이면 누구나 [시작], 먼저 들어온 사람이 먼저 둠. 진행 중이면 관전하기/그냥 기다리기, 끝나면 10초 뒤 새 대기실, 모두 나가고 10초면 빈방. 구조는 아래 "온라인 공용"
+- 화면(디자인 에이전트 시안 3개 중 사용자가 고른 3번): 위 점수판(나 · 큰 1분 시계 · 상대, 남은 벽 수), 각자 자기 도착줄이 위로 보이게(두 번째 사람은 판을 돌려서 봄), 나는 파란 동그라미와 파란 벽, 상대는 주황 마름모와 흰 점선이 든 주황 벽(색과 모양 둘 다로 구분). 말 옮기기는 파란 점을 누름(빗나가도 가장 가까운 칸). 벽 놓기는 판을 대강 누르면 그 근처 교차점에 미리보기 → ◀▲▼▶로 한 칸씩, [세로/가로]로 방향 → [여기 놓기](나타난 지 0.4초 안의 탭은 무시, 길을 막거나 겹치면 빨간 미리보기와 버튼 꺼짐)
+
+```
+gilmak/src/engine.js   규칙(말 이동·뛰어넘기, 벽 검사, 길 찾기), 수 집합 → 판
+gilmak/src/bot.js      혼자하기 컴퓨터
+gilmak/src/view.js     판과 화면 그리기
+gilmak/src/main.js     화면 고르기, 1분 시계, 진동, 말·벽 조작, 혼자하기
+gilmak/test/engine.test.mjs   규칙, 길 막는 벽 거절, 1분 자동 이동, 순서와 무관한 판, 컴퓨터가 달리기만 하는 상대를 이김
+gilmak/e2e/run.mjs     브라우저 여럿: 두 사람 대결(이동·벽·My Turn·관전·1분 자동 이동·승부·새 대기실), 혼자하기
+```
+
+```sh
+npm run test:gm   # Firestore·Auth 에뮬레이터 + Playwright, 약 1분 30초
+```
+
+## 온라인 공용 (`online/`)
+
+같이 하는 게임(오이 다섯 개, 길막기)이 함께 쓰는 부분. 게임마다 Firestore 이름(`papadog_oi`, `papadog_gm`)과 사람 수만 다름.
+
+```
+online/room.js     방 목록 → 방 → 대기실/관전/기다리기, 빈방(5초마다 사람 있음, 10초면 빈방), 수 주고받기, 혼자 하기(로컬 게임)
+online/chain.js    여러 기기의 수를 모아 같은 판으로(같은 차례에 수가 여럿이면 직접 둔 수가 많은 쪽 → play → auto → id)
+online/lobby.js    Firestore: 방 문서, 대기실 peers, WebRTC 시그널
+online/mesh.js     WebRTC 직접 구현(라이브러리 없음): offer/answer 한 번에(non-trickle), 플러딩
+online/screens.js  방 목록·대기실·진행 중 안내·기다리기·메시지 화면, 바뀐 부분만 고치는 그리기(screens.css)
+online/e2e/kit.mjs 브라우저 시험 공용: 사이트 서빙, Firebase SDK·에뮬레이터 연결
 ```
 
 ## 친구 전적 (`friends/`)

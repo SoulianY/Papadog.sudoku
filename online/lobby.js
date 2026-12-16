@@ -1,12 +1,16 @@
-// The little that goes through Firestore: one document per room (papadog_oi/{room}: its game, and
-// a heartbeat with how many people are in it), who came into a game's lobby
-// (papadog_oi_rooms/{gameId}/peers), and the WebRTC offers and answers (…/signals/{from}_{to}).
-// The game itself travels between devices (mesh.js), never through here.
-import { connect } from '../../friends/src/cloud.js';
-import { VER } from './engine.js';
+// The little that goes through Firestore, for one online game (`key`, e.g. 'oi'): one document per
+// room (papadog_{key}/{room}: its game, and a heartbeat with how many people are in it), who came
+// into a game's lobby (papadog_{key}_rooms/{gameId}/peers), and the WebRTC offers and answers
+// (…/signals/{from}_{to}). The game itself travels between devices (mesh.js), never through here.
+import { connect } from '../friends/src/cloud.js';
 
 let s = null; // { fs, db, uid }
-export async function open() {
+let KEY = '';
+let VER = 0;
+// Signs in for the game `key` whose devices speak version `ver`.
+export async function open(key, ver) {
+  KEY = key;
+  VER = ver;
   s = await connect();
   return s.uid;
 }
@@ -16,15 +20,15 @@ export const ROOMS = [
   { id: 'jelly', name: '젤리방' }, { id: 'cloud', name: '구름방' }, { id: 'mochi', name: '찹쌀떡방' },
 ];
 
-const table = (room) => s.fs.doc(s.db, 'papadog_oi', room);
-const room = (gid, ...path) => s.fs.doc(s.db, 'papadog_oi_rooms', gid, ...path);
-const roomList = (gid, name) => s.fs.collection(s.db, 'papadog_oi_rooms', gid, name);
+const table = (room) => s.fs.doc(s.db, `papadog_${KEY}`, room);
+const room = (gid, ...path) => s.fs.doc(s.db, `papadog_${KEY}_rooms`, gid, ...path);
+const roomList = (gid, name) => s.fs.collection(s.db, `papadog_${KEY}_rooms`, gid, name);
 const newId = () => `${Date.now().toString(36)}${Math.random().toString(36).slice(2, 8)}`;
 const data = (snap) => (snap.exists() ? snap.data({ serverTimestamps: 'estimate' }) : null);
 
 export const watchTable = (room, cb) => s.fs.onSnapshot(table(room), (snap) => cb(data(snap)), () => cb(undefined));
 // All rooms: { id → document }.
-export const watchRooms = (cb) => s.fs.onSnapshot(s.fs.collection(s.db, 'papadog_oi'),
+export const watchRooms = (cb) => s.fs.onSnapshot(s.fs.collection(s.db, `papadog_${KEY}`),
   (snap) => cb(Object.fromEntries(snap.docs.map((d) => [d.id, d.data({ serverTimestamps: 'estimate' })]))), () => cb(undefined));
 
 // An empty room with a fresh lobby, unless someone already replaced the game `was` (null: the room

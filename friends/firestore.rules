@@ -39,12 +39,12 @@ service cloud.firestore {
         && d.stats is map && d.stats.size() <= 40
         && d.updatedAt == request.time;
     }
-    // 오이 다섯 개(온라인): 방 6개(방마다 문서 하나: 게임, 사람이 있다는 표시와 인원), 게임마다 들어온
-    // 사람(peers)과 WebRTC 연결 맺기(signals). 게임 진행은 기기끼리 직접 주고받고 여기에는 쓰지 않는다.
-    // 친목용이라 형식만 검사한다.
-    match /papadog_oi/{room} {
-      allow get, list: if request.auth != null;
-      allow create, update: if request.auth != null
+    // 같이 하는 게임(온라인: 오이 다섯 개 papadog_oi, 길막기 papadog_gm): 게임마다 방 6개(방마다 문서
+    // 하나: 게임, 사람이 있다는 표시와 인원), 게임 판마다 들어온 사람(peers)과 WebRTC 연결 맺기(signals).
+    // 게임 진행은 기기끼리 직접 주고받고 여기에는 쓰지 않는다. 친목용이라 형식만 검사한다.
+    match /{game}/{room} {
+      allow get, list: if request.auth != null && game in ['papadog_oi', 'papadog_gm'];
+      allow create, update: if request.auth != null && game in ['papadog_oi', 'papadog_gm']
         && room in ['sprout', 'pickle', 'acorn', 'jelly', 'cloud', 'mochi']
         && request.resource.data.keys().hasOnly(['gameId', 'status', 'at', 'seed', 'order', 'aliveAt', 'count'])
         && request.resource.data.gameId is string && request.resource.data.gameId.size() <= 40
@@ -52,22 +52,23 @@ service cloud.firestore {
         && request.resource.data.order is list && request.resource.data.order.size() <= 6
         && request.resource.data.count is int && request.resource.data.count >= 0 && request.resource.data.count <= 50;
     }
-    match /papadog_oi_rooms/{gid}/peers/{uid} {
-      allow get, list: if request.auth != null;
-      allow create, update: if request.auth != null && request.auth.uid == uid
+    match /{rooms}/{gid}/peers/{uid} {
+      allow get, list: if request.auth != null && rooms in ['papadog_oi_rooms', 'papadog_gm_rooms'];
+      allow create, update: if request.auth != null && rooms in ['papadog_oi_rooms', 'papadog_gm_rooms'] && request.auth.uid == uid
         && request.resource.data.keys().hasOnly(['name', 'ver', 'at'])
         && request.resource.data.name is string && request.resource.data.name.size() >= 1
         && request.resource.data.name.size() <= 12 && request.resource.data.ver is int;
     }
     // 문서 id = 보내는 uid_받는 uid. 보내는 쪽은 offer를(다시 보낼 때는 n을 올리고 answer를 비움),
     // 받는 쪽은 그 n에 맞는 answer만 쓴다. 둘 말고는 못 읽는다.
-    match /papadog_oi_rooms/{gid}/signals/{id} {
-      allow get: if request.auth != null
+    match /{rooms}/{gid}/signals/{id} {
+      allow get: if request.auth != null && rooms in ['papadog_oi_rooms', 'papadog_gm_rooms']
         && (resource == null || request.auth.uid in [resource.data.from, resource.data.to]);
-      allow list: if request.auth != null
+      allow list: if request.auth != null && rooms in ['papadog_oi_rooms', 'papadog_gm_rooms']
         && (resource.data.to == request.auth.uid || resource.data.from == request.auth.uid);
-      allow create: if request.auth != null && oiOffer() && request.resource.data.n == 1;
-      allow update: if request.auth != null && (
+      allow create: if request.auth != null && rooms in ['papadog_oi_rooms', 'papadog_gm_rooms']
+        && oiOffer() && request.resource.data.n == 1;
+      allow update: if request.auth != null && rooms in ['papadog_oi_rooms', 'papadog_gm_rooms'] && (
         (oiOffer() && request.resource.data.n == resource.data.n + 1)
         || (request.auth.uid == resource.data.to
           && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['answer', 'an'])

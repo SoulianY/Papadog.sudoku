@@ -13,6 +13,8 @@
 // player's own card (by == uid). kind 'auto' is the lowest card, sent when time ran out — by the
 // player's own device, or by another device for a player who is gone (that player is then "away").
 
+import { resolve as settle } from '../../online/chain.js';
+
 export const VER = 2;
 export const HAND = 7;
 
@@ -121,37 +123,6 @@ export function apply(s0, m) {
   return s;
 }
 
-// The game from all moves received so far, in any order. Moves whose parent has not arrived yet wait.
-// Where moves compete for the same turn, only legal ones count, and the winner is the one with more
-// played cards (kind 'play') among its descendants, then a played card over an auto one, then the
-// smaller id. So a device that was cut off and filled the game with auto moves cannot undo what the
-// players who were still together actually played. Returns { state, chain } (chain = moves used).
-export function resolve(seed, order, moves) {
-  const kids = new Map();
-  for (const m of moves) {
-    if (!kids.has(m.parent)) kids.set(m.parent, []);
-    kids.get(m.parent).push(m);
-  }
-  const plays = new Map();
-  const playsBelow = (id) => {
-    if (plays.has(id)) return plays.get(id);
-    let n = 0;
-    for (const k of kids.get(id) ?? []) n += (k.kind === 'play') + playsBelow(k.id);
-    plays.set(id, n);
-    return n;
-  };
-  let state = start(seed, order);
-  const chain = [];
-  let tip = '';
-  for (;;) {
-    const options = (kids.get(tip) ?? []).filter((m) => legal(state, m));
-    if (!options.length) break;
-    options.sort((a, b) => playsBelow(b.id) - playsBelow(a.id)
-      || (b.kind === 'play') - (a.kind === 'play') || (a.id < b.id ? -1 : 1));
-    const m = options[0];
-    state = apply(state, m);
-    chain.push(m);
-    tip = m.id;
-  }
-  return { state, chain, tip };
-}
+// The game from all moves received so far, in any order (see online/chain.js for how competing moves
+// are settled). Returns { state, chain, tip }.
+export const resolve = (seed, order, moves) => settle(start(seed, order), moves, { legal, apply });

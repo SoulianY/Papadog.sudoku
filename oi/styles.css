@@ -1,48 +1,14 @@
-/* 오이 다섯 개. White ground, one typeface, thin grey lines; the cards are the only loud thing.
+/* 오이 다섯 개 (on top of ../online/screens.css). White ground, one typeface, thin grey lines; the cards are the only loud thing.
    Card colour = how many cucumbers the card is worth (cool to hot), so danger reads before the number. */
 :root {
-  --bg: #ffffff;
-  --ink: #141820;
-  --ink-soft: #6b7280;
-  --line: #e5e7eb;
-  --line-strong: #d1d5db;
-  --pill: #eceef1;
-  --pill-down: #dfe2e6;
-  --off: #a3a8b0;
   --cuke: #2fa24e;      /* cucumber tokens only */
-  --alarm: #e0383e;     /* out, forfeit */
   --b1: #141820;        /* 1: worth 0, doubles */
   --b2: #3a8fd9;        /* 2-5: 1 cucumber */
   --b3: #f2c12e;        /* 6-9: 2 */
   --b4: #f28a1f;        /* 10-11: 3 */
   --b5: #e2483f;        /* 12-14: 4 */
   --b6: #8b4fd8;        /* 15: 5 */
-  --font: "Pretendard Variable", Pretendard, system-ui, -apple-system, "Apple SD Gothic Neo", "Noto Sans KR", sans-serif;
-  color-scheme: light;
 }
-* { box-sizing: border-box; }
-html, body { margin: 0; }
-body { min-height: 100dvh; background: var(--bg); color: var(--ink); font-family: var(--font); letter-spacing: -0.01em;
-  -webkit-tap-highlight-color: transparent; user-select: none; }
-button { font: inherit; color: inherit; cursor: pointer; }
-button:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
-[hidden] { display: none !important; }
-.num { font-variant-numeric: tabular-nums; }
-
-/* ---------- shared bits ---------- */
-.screen { max-width: 520px; margin: 0 auto; min-height: 100dvh; display: flex; flex-direction: column; padding: 0 10px 14px; }
-.bar { display: grid; grid-template-columns: 44px 1fr auto; align-items: center; height: 52px; flex: none; }
-.bar .back { min-height: 44px; min-width: 44px; font-size: 32px; line-height: 1; padding: 0 8px 6px 0; border: 0; background: none; text-align: left; }
-.bar h1 { margin: 0; text-align: center; font-size: 17px; font-weight: 700; }
-.pill { min-height: 44px; border: 0; border-radius: 999px; background: var(--pill); font-weight: 600; padding: 0 16px; font-size: 14px; }
-.pill:active { background: var(--pill-down); }
-.primary { width: 100%; padding: 16px; border: 0; border-radius: 14px; background: var(--ink); color: #fff; font-weight: 700; font-size: 17px; }
-.primary:disabled { background: var(--pill); color: var(--off); cursor: default; }
-.secondary { width: 100%; padding: 15px; border: 0; border-radius: 14px; background: var(--pill); font-weight: 700; font-size: 16px; }
-.caption { margin: 8px 0 0; font-size: 13px; line-height: 1.5; color: var(--ink-soft); text-align: center; word-break: keep-all; }
-.me-tag { display: inline-block; margin-left: 4px; padding: 0 5px; border-radius: 99px; background: var(--ink); color: #fff;
-  font-size: 10px; font-weight: 800; line-height: 16px; vertical-align: 1px; }
-
 /* cards are SVG; width comes from the slot they sit in */
 .card { display: block; width: 100%; height: auto; overflow: visible; }
 
@@ -51,51 +17,6 @@ button:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
 .slots i { width: 5px; height: 12px; border-radius: 3px; background: var(--line); }
 .slots i.edge { background: #fde4e5; box-shadow: inset 0 0 0 1px var(--alarm); }
 .slots i.on { background: var(--cuke); box-shadow: inset 0 0 0 1px rgba(20, 24, 32, 0.35); }
-
-/* ---------- 2. lobby ---------- */
-.intro h2 { margin: 4px 0 6px; font-size: 32px; font-weight: 800; letter-spacing: -0.04em; }
-.intro p { margin: 0; font-size: 15px; line-height: 1.5; color: var(--ink-soft); word-break: keep-all; }
-.roster-head { display: flex; justify-content: space-between; align-items: baseline; margin: 22px 0 6px; }
-.roster-head b { font-size: 16px; }
-.roster-head span { font-size: 14px; color: var(--ink-soft); }
-.roster { list-style: none; margin: 0; padding: 0; border-top: 1px solid var(--line); }
-.roster li { display: grid; grid-template-columns: 26px 1fr auto; align-items: center; height: 48px; border-bottom: 1px solid var(--line); font-size: 16px; font-weight: 600; }
-.roster li .ord { font-size: 13px; color: var(--ink-soft); font-weight: 600; }
-.roster li .who { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.roster li .state { font-size: 12px; color: var(--ink-soft); font-weight: 500; }
-.roster li.empty { color: var(--ink-soft); font-weight: 500; }
-.roster li.empty .who::before { content: ''; display: inline-block; width: 18px; height: 0; border-top: 1.5px dashed var(--line-strong); vertical-align: middle; margin-right: 8px; }
-.lobby-foot { margin-top: auto; padding-top: 16px; }
-
-/* ---------- rooms ---------- */
-.rooms { list-style: none; margin: 18px 0 0; padding: 0; border-top: 1px solid var(--line); }
-.room { display: flex; align-items: center; justify-content: space-between; gap: 12px; width: 100%; min-height: 60px; padding: 0 4px 0 2px;
-  border: 0; border-bottom: 1px solid var(--line); background: none; text-align: left; }
-.room:active { background: #f4f5f7; }
-.room .rname { font-size: 17px; font-weight: 700; }
-.room .rstate { font-size: 14px; font-weight: 600; white-space: nowrap; }
-.room .rstate::after { content: '›'; margin-left: 10px; font-size: 20px; color: var(--ink-soft); vertical-align: -1px; }
-.room.empty .rstate { color: var(--ink-soft); font-weight: 500; }
-
-.practice { margin-top: 16px; }
-.practice .caption { margin-top: 6px; }
-.rooms-note { margin-top: 24px; }
-
-/* ---------- 3/4. notice + waiting ---------- */
-.notice { margin: auto 0; text-align: center; }
-.notice h2 { margin: 0 0 8px; font-size: 24px; font-weight: 800; letter-spacing: -0.03em; word-break: keep-all; }
-.notice > p { margin: 0 auto; max-width: 300px; font-size: 15px; line-height: 1.55; color: var(--ink-soft); word-break: keep-all; }
-.peek { margin: 22px 0 0; padding: 12px 0 4px; border-top: 1px solid var(--line); border-bottom: 1px solid var(--line); text-align: left; }
-.peek-head { display: flex; justify-content: space-between; font-size: 13px; color: var(--ink-soft); margin-bottom: 6px; }
-.peek-head b { color: var(--ink); font-size: 14px; }
-.peek ul { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: 1fr 1fr; column-gap: 14px; }
-.peek li { display: flex; align-items: center; justify-content: space-between; gap: 6px; height: 30px; font-size: 13px; font-weight: 600; min-width: 0; }
-.peek li span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.peek li.out span { color: var(--ink-soft); text-decoration: line-through; }
-.peek li.out em { font-style: normal; font-size: 11px; color: var(--alarm); font-weight: 700; }
-.choices { display: grid; gap: 8px; padding-top: 18px; }
-.wait-dot { width: 10px; height: 10px; margin: 0 auto 18px; border-radius: 50%; background: var(--cuke); animation: breathe 1.6s ease-in-out infinite; }
-@keyframes breathe { 50% { transform: scale(1.6); opacity: 0.45; } }
 
 /* ---------- 5-7. table ---------- */
 .table { gap: 0; }
@@ -195,15 +116,6 @@ button:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
 .spectate .pill { margin-top: 10px; background: #fff; border: 1px solid var(--line-strong); }
 
 /* ---------- sheets (rules, results) ---------- */
-.shade { position: fixed; inset: 0; background: rgba(17, 20, 24, 0.38); display: flex; align-items: flex-end; justify-content: center; padding: 10px; z-index: 5; }
-.sheet { width: min(100%, 500px); max-height: calc(100dvh - 20px); overflow: auto; background: #fff; border-radius: 20px; padding: 0 18px 18px;
-  box-shadow: 0 10px 40px rgba(17, 20, 24, 0.2); animation: rise 0.25s ease-out; }
-@keyframes rise { from { transform: translateY(24px); opacity: 0; } }
-.sheet header { position: sticky; top: 0; display: flex; justify-content: space-between; align-items: center; padding: 16px 0 6px; background: #fff; }
-.sheet h2 { margin: 0; font-size: 20px; font-weight: 800; }
-.close { min-height: 44px; padding: 0 16px; border: 1px solid var(--line-strong); border-radius: 999px; background: none; font-size: 14px; }
-.sheet h3 { margin: 14px 0 6px; font-size: 15px; font-weight: 800; }
-.sheet p { margin: 0; font-size: 14px; line-height: 1.5; word-break: keep-all; }
 .demo { display: grid; grid-template-columns: 38px 14px repeat(4, 46px); align-items: end; gap: 6px; margin-top: 8px; font-size: 11px; color: var(--ink-soft); text-align: center; }
 .demo > div { min-width: 0; }
 .demo .card { max-width: 36px; margin: 0 auto; }
@@ -247,7 +159,6 @@ button:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
 .standing li .r { font-size: 12px; color: var(--ink-soft); font-weight: 500; }
 .standing li.first .r { color: var(--ink); font-weight: 800; }
 
-@media (prefers-reduced-motion: reduce) { .sheet, .wait-dot { animation: none; } }
 @media (max-height: 640px) { .hand { padding-top: 12px; } }
 
 @media (max-width: 360px) { .seat .who { font-size: 12px; } }
@@ -255,13 +166,7 @@ button:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
 .stale .presence { display: none; }
 
 /* My turn: the page turns warm, and "My Turn !" sits over the seats for a few seconds. */
-body { transition: background-color 0.3s; }
-body.my-turn { background: #fff5d6; }
 .seats { position: relative; }
-.myturn { position: absolute; inset: 0; display: grid; place-items: center; pointer-events: none; z-index: 2; }
-.myturn span { padding: 10px 24px; border-radius: 999px; background: var(--ink); color: #fff; font-size: 26px; font-weight: 800;
-  letter-spacing: -0.02em; box-shadow: 0 8px 24px rgba(17, 20, 24, 0.25); animation: pop-in 0.35s cubic-bezier(0.3, 1.5, 0.5, 1); }
-@keyframes pop-in { from { transform: scale(0.6); opacity: 0; } }
 
 /* Who takes the trick, over the cards for a moment once everyone has played. */
 .zone { position: relative; }
@@ -277,7 +182,7 @@ body.my-turn { background: #fff5d6; }
 .hand.covered .h .card:first-child, .hand.covered .h.peek .card:nth-child(2) { display: none; }
 .hand.covered .h.peek .card:first-child { display: block; transform: translateY(-16px); }
 
-@media (prefers-reduced-motion: reduce) { .myturn span, .taken { animation: none; } }
+@media (prefers-reduced-motion: reduce) { .taken { animation: none; } }
 
 /* iOS: no zoom on a quick double tap (pinch zoom still works) */
 html { touch-action: manipulation; }

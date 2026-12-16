@@ -6,7 +6,8 @@
     "start": "npx --yes serve .",
     "test": "node --test",
     "test:rules": "cd friends && firebase emulators:exec --project demo-papadog --only firestore \"node --test rules-check.mjs\"",
-    "test:oi": "cd friends && firebase emulators:exec --project demo-papadog --only firestore,auth \"node ../oi/e2e/run.mjs\""
+    "test:oi": "cd friends && firebase emulators:exec --project demo-papadog --only firestore,auth \"node ../oi/e2e/run.mjs\"",
+    "test:gm": "cd friends && firebase emulators:exec --project demo-papadog --only firestore,auth \"node ../gilmak/e2e/run.mjs\""
   },
   "devDependencies": {
     "@firebase/rules-unit-testing": "^5.0.2",
