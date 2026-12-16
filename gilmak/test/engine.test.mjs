@@ -88,18 +88,31 @@ test('moves in any order settle into the same game', () => {
   assert.equal(a.chain.length, 3);
 });
 
-test('the computer makes legal moves and beats a player who only runs', () => {
-  let wins = 0;
-  for (let g = 0; g < 4; g++) {
-    let s = start(0, ['runner', 'cpu']);
-    if (g % 2) s.turn = 'cpu';
-    for (let i = 0; i < 200 && s.winner === null; i++) {
-      const uid = s.turn;
-      const m = uid === 'cpu' ? { kind: 'play', uid, by: uid, ...choose(s, uid) } : { kind: 'play', uid, by: uid, to: autoStep(s, uid) };
-      assert.ok(legal(s, m), JSON.stringify(m));
-      s = apply(s, m);
-    }
-    if (s.winner === 'cpu') wins++;
+// Plays a game between two players ((s, uid) → { to } | { wall }), checking every move is legal.
+function play(a, b, first) {
+  let s = start(0, ['a', 'b']);
+  s.turn = first;
+  for (let i = 0; i < 300 && s.winner === null; i++) {
+    const uid = s.turn;
+    const m = { kind: 'play', uid, by: uid, ...(uid === 'a' ? a : b)(s, uid) };
+    assert.ok(legal(s, m), JSON.stringify(m));
+    s = apply(s, m);
   }
-  assert.equal(wins, 4);
+  return s.winner;
+}
+const runner = (s, uid) => ({ to: autoStep(s, uid) });
+const level = (l) => (s, uid) => choose(s, uid, l);
+
+test('the computer makes legal moves at every level; normal and hard beat a player who only runs', () => {
+  for (const first of ['a', 'b']) {
+    play(level('easy'), runner, first);
+    assert.equal(play(level('normal'), runner, first), 'a');
+    assert.equal(play(level('hard'), runner, first), 'a');
+  }
+});
+
+test('hard beats normal', () => {
+  for (const first of ['a', 'b']) {
+    assert.equal(play(level('hard'), level('normal'), first), 'a');
+  }
 });

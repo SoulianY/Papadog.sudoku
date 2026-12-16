@@ -6,7 +6,7 @@ import { VER, resolve, steps, wallFits, wallTrouble, other } from './engine.js';
 import { createRoom, PRACTICE, ROOMS } from '../../online/room.js';
 import * as screens from '../../online/screens.js';
 import * as view from './view.js';
-import { choose } from './bot.js';
+import { choose, LEVELS } from './bot.js';
 import { load as loadFriend } from '../../friends/src/store.js';
 
 const TURN = 60000; // a move's clock
@@ -37,6 +37,7 @@ let lowBuzz = null; // the move at which I was buzzed for the last 10 s
 let think = 0;
 let rulesOpen = false;
 let navigated = false;
+let level = null; // 혼자하기: the computer's level, chosen each time 혼자하기 is opened
 
 const now = () => Date.now();
 const R = createRoom({
@@ -77,7 +78,7 @@ function tick() {
     if (practice() && s.turn === CPU.uid) {
       if (t >= R.tipAt + think) {
         sentFor = R.game.tip;
-        R.send({ kind: 'play', uid: CPU.uid, by: CPU.uid, ...choose(s, CPU.uid) });
+        R.send({ kind: 'play', uid: CPU.uid, by: CPU.uid, ...choose(s, CPU.uid, level) });
       }
     } else if (t >= myDeadline(s)) {
       sentFor = R.game.tip;
@@ -168,13 +169,13 @@ function gameScreen() {
 
 const drawn = ['', ''];
 function render() {
-  screens.setTitle(practice() ? '혼자하기' : ROOMS.find((x) => x.id === R.room)?.name ?? '길막기');
+  screens.setTitle(practice() ? `혼자하기${level ? ` · ${LEVELS.find((x) => x.id === level).name}` : ''}` : ROOMS.find((x) => x.id === R.room)?.name ?? '길막기');
   const cur = R.cur;
   let main;
   if (!R.room) {
     main = R.offline ? screens.roomList(null, '인터넷에 연결되지 않아 방에는 들어갈 수 없어요. 연결되면 자동으로 이어져요.')
       : !R.rooms ? screens.roomList(null, '방 목록을 불러오는 중…') : screens.roomList(R.roomList());
-  } else if (practice()) main = R.game ? gameScreen() : '';
+  } else if (practice()) main = R.game ? gameScreen() : view.levels(LEVELS);
   else if (R.offline) main = screens.message('온라인에서만 할 수 있어요', '인터넷에 연결되지 않았어요. 인터넷이 연결되면 자동으로 이어져요.');
   else if (R.newer) main = screens.message('새로고침해 주세요', '다른 사람의 게임이 더 새 버전이라 연결할 수 없어요.', '<button class="primary" data-act="reload">새로고침</button>');
   else if (!R.me || !cur) main = screens.message('', '확인하는 중…');
@@ -236,6 +237,7 @@ document.addEventListener('click', (e) => {
   else if (act === 'close' && e.target.dataset.act === 'close') rulesOpen = false;
   else if (act === 'reload') location.reload();
   else if (act === 'practice') { navigated = true; location.hash = PRACTICE; }
+  else if (act === 'level') { level = e.target.closest('[data-level]').dataset.level; startPractice(); }
   else if (act === 'again') startPractice();
   else if (act === 'watch') R.watch();
   else if (act === 'wait') R.wait();
@@ -256,13 +258,13 @@ document.addEventListener('click', (e) => {
 });
 
 function startPractice() {
-  R.practice([{ uid: R.me || 'me', name }, CPU]);
+  if (level) R.practice([{ uid: R.me || 'me', name }, CPU]);
 }
 
 async function main() {
   render();
   await R.open();
-  addEventListener('hashchange', () => { rulesOpen = false; R.route(startPractice); });
+  addEventListener('hashchange', () => { rulesOpen = false; level = null; R.route(startPractice); });
   R.route(startPractice);
   setInterval(tick, 250);
 }

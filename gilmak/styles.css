@@ -66,5 +66,8 @@
 
 .sheet .rule-board { display: block; width: 120px; margin: 8px auto 0; }
 
+/* 혼자하기: choosing the level */
+.levels .rstate { color: var(--ink-soft); font-weight: 500; }
+
 /* iOS: no zoom on a quick double tap (pinch zoom still works) */
 html { touch-action: manipulation; }

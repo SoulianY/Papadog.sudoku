@@ -89,6 +89,9 @@ try {
   const G = await player('G');
   await until('practice button', () => G.locator('[data-act=practice]').count());
   await G.click('[data-act=practice]');
+  await until('levels', () => G.locator('[data-level=hard]').count());
+  await shot(G, 'levels');
+  await G.click('[data-level=hard]');
   await until('my turn', () => myTurn(G), 10000);
   await stepUp(G);
   await until('computer moved', () => myTurn(G), 10000);

@@ -96,6 +96,12 @@ export const game = (g) => `<div class="screen game">${bar()}${score(g.score)}
   <div class="boardwrap"><div class="bframe"><span class="goal top">${icon('me', 11)}${esc(g.goalTop)}</span>${board(g.board)}<span class="goal bot">${icon('opp', 11)}${esc(g.goalBottom)}</span></div></div>
   <p class="howto ${g.bad ? 'bad' : ''}" aria-live="polite">${g.howto}</p>${g.dock}</div>`;
 
+// 혼자하기: choosing the computer's level (levels: [{ id, name }]), in the look of the room list.
+const LEVEL_NOTE = { easy: '이제 막 배우는 중이라면', normal: '내 수에 맞받아쳐요', hard: '여러 수 앞을 내다봐요' };
+export const levels = (list) => `<div class="screen">${bar()}
+  <section class="intro"><h2>난이도</h2><p>컴퓨터가 얼마나 잘 둘지 골라요.</p></section>
+  <ul class="rooms levels">${list.map((l) => `<li><button class="room" data-act="level" data-level="${l.id}"><span class="rname">${l.name}</span><span class="rstate">${LEVEL_NOTE[l.id]}</span></button></li>`).join('')}</ul></div>`;
+
 export const watchBox = (text) => `<div class="watchbox">${text}</div>`;
 export const endButtons = (practice, secs) => (practice
   ? '<div class="confirm"><button class="secondary" data-act="back">방 목록</button><button class="primary" data-act="again">한 판 더</button></div>'
