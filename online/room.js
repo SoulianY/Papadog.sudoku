@@ -15,6 +15,7 @@ const EMPTY = 10000; // a room nobody marked for this long is empty
 const PROBE = 8000; // inside an unmarked room with no link for this long: everyone else is gone
 const HEARD = 12000; // a device not heard from for this long is shown as gone
 const LOCK = 5000; // a new lobby cannot start for this long, so people can come in
+const RETRY = 15000; // an offer that has not opened a link in this long is made again
 export const PRACTICE = 'practice';
 export const ROOMS = lobby.ROOMS;
 
@@ -35,7 +36,7 @@ export function createRoom({ key, ver, name, seats, resolve, isOver, onTip, onCh
   let enteredAt = 0;
   let mesh = null;
   let unsubs = [];
-  let called = new Set();
+  let called = new Map(); // uid → when I last offered a link
   const moves = new Map();
   const heard = new Map(); // uid → last message time
   let hellos = 0;
@@ -55,11 +56,16 @@ export function createRoom({ key, ver, name, seats, resolve, isOver, onTip, onCh
   // ---------- links ----------
   // Who offers: a watcher to a player; between two players (or in the lobby) the larger uid.
   const shouldCall = (u) => (r.playing() ? (r.isPlayer(r.me) ? r.isPlayer(u) && r.me > u : r.isPlayer(u)) : r.me > u);
-  function callOnce(u) {
-    if (u === r.me || called.has(u) || mesh.linked().includes(u) || !shouldCall(u)) return;
-    called.add(u);
+  function call(u) {
+    called.set(u, now());
     mesh.call(u).catch(() => {});
   }
+  function callOnce(u) {
+    if (u === r.me || called.has(u) || mesh.linked().includes(u) || !shouldCall(u)) return;
+    call(u);
+  }
+  // Still someone to link with: a player of the game, or someone who came into this lobby.
+  const wanted = (u) => (r.playing() ? r.order().includes(u) : r.peers.some((p) => p.uid === u));
 
   function enterRoom(g) {
     leaveRoom();
@@ -76,7 +82,7 @@ export function createRoom({ key, ver, name, seats, resolve, isOver, onTip, onCh
         onChange();
       },
       onDrop(u) {
-        if (shouldCall(u)) mesh.call(u).catch(() => {}); // once per loss; the link waits for an answer
+        if (shouldCall(u)) call(u); // at once; tick() tries again if it does not open
         onChange();
       },
     });
@@ -89,7 +95,7 @@ export function createRoom({ key, ver, name, seats, resolve, isOver, onTip, onCh
     mesh?.close();
     mesh = null;
     r.gid = null;
-    called = new Set();
+    called = new Map();
     r.peers = [];
     moves.clear();
     heard.clear();
@@ -252,6 +258,11 @@ export function createRoom({ key, ver, name, seats, resolve, isOver, onTip, onCh
     const t = now();
     if (mesh && t - helloAt > 5000) hello();
     if (mesh?.linked().length) r.linkedAt = t;
+    // A link that never opened (or was lost and did not come back): offer it again.
+    if (mesh) {
+      const linked = mesh.linked();
+      for (const [u, at] of called) if (t - at > RETRY && !linked.includes(u) && shouldCall(u) && wanted(u)) call(u);
+    }
     const cur = r.cur;
     if (r.room && r.room !== PRACTICE && cur) {
       const g = cur.gameId;

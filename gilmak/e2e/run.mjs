@@ -1,5 +1,6 @@
 // 길막기 end to end over WebRTC: `npm run test:gm` (Firestore and Auth emulators). Two players in
-// 새싹방: start, step, a wall, "My Turn !" on the other phone, a watcher joining from the list, a
+// 새싹방, where the first answer each phone gets is lost so the link opens only when the offer is
+// made again: start, step, a wall, "My Turn !" on the other phone, a watcher joining from the list, a
 // minute with no move (the piece steps by itself), then racing to the far row until one wins on
 // every screen and a new lobby opens. Last, 혼자하기 against the computer. Screenshots: gilmak/e2e/shots/.
 import assert from 'node:assert/strict';
@@ -22,12 +23,22 @@ async function stepUp(p) {
   await targets.nth(best).click({ force: true, timeout: 1500 }).catch(() => {});
   return true;
 }
+// The first answer to my offer never arrives: like a link that does not come up on mobile data.
+const loseFirstAnswer = () => {
+  let lost = false;
+  const set = RTCPeerConnection.prototype.setRemoteDescription;
+  RTCPeerConnection.prototype.setRemoteDescription = function (d) {
+    if (d?.type === 'answer' && !lost) { lost = true; return Promise.resolve(); }
+    return set.call(this, d);
+  };
+};
 const walls = (p, side) => p.locator(`.side.${side} .wcount b`).textContent();
 
 try {
-  const A = await player('A'), B = await player('B', 'Galaxy S9+');
+  const A = await player('A', 'iPhone 13', loseFirstAnswer), B = await player('B', 'Galaxy S9+', loseFirstAnswer);
   for (const p of [A, B]) { await until('room list', () => p.locator('[data-room=sprout]').count()); await enter(p, 'sprout'); }
-  await until('two in the lobby', async () => (await A.locator('.roster li:not(.empty):not(.pending)').count()) === 2, 40000);
+  await until('two in the lobby', async () => (await A.locator('.roster li:not(.empty):not(.pending)').count()) === 2, 60000);
+  log('linked after the lost answer');
   await shot(A, 'lobby');
   await until('start allowed', () => A.locator('[data-act=start]:not([disabled])').count(), 15000);
   await A.click('[data-act=start]');

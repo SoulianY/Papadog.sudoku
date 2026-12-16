@@ -46,8 +46,10 @@ export async function start(game, shots) {
     await page.goto(url + hash);
     return page;
   }
-  async function player(label, device = 'iPhone 13') {
+  // init: a script run in the page before the game (to break something on purpose).
+  async function player(label, device = 'iPhone 13', init = null) {
     const ctx = await browser.newContext({ ...devices[device], deviceScaleFactor: 1 });
+    if (init) await ctx.addInitScript(init);
     await ctx.route('https://www.gstatic.com/firebasejs/**', async (r) => r.fulfill({
       contentType: 'text/javascript', body: await readFile(join(ROOT, 'node_modules/firebase', new URL(r.request().url()).pathname.split('/').pop())),
     }));
