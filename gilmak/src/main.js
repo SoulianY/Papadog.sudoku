@@ -175,7 +175,7 @@ function render() {
   if (!R.room) {
     main = R.offline ? screens.roomList(null, '인터넷에 연결되지 않아 방에는 들어갈 수 없어요. 연결되면 자동으로 이어져요.')
       : !R.rooms ? screens.roomList(null, '방 목록을 불러오는 중…') : screens.roomList(R.roomList());
-  } else if (practice()) main = R.game ? gameScreen() : view.levels(LEVELS);
+  } else if (practice()) main = R.game ? gameScreen() : screens.levels(LEVELS);
   else if (R.offline) main = screens.message('온라인에서만 할 수 있어요', '인터넷에 연결되지 않았어요. 인터넷이 연결되면 자동으로 이어져요.');
   else if (R.newer) main = screens.message('새로고침해 주세요', '다른 사람의 게임이 더 새 버전이라 연결할 수 없어요.', '<button class="primary" data-act="reload">새로고침</button>');
   else if (!R.me || !cur) main = screens.message('', '확인하는 중…');

@@ -102,6 +102,9 @@ try {
   const G = await player('G');
   await until('practice button', () => G.locator('[data-act=practice]').count());
   await G.click('[data-act=practice]');
+  await until('levels', () => G.locator('[data-level=hard]').count());
+  await shot(G, 'levels');
+  await G.click('[data-level=hard]');
   await until('six seats', async () => (await G.locator('.seat').count()) === 6, 10000);
   await until('my turn', () => G.locator('.hand.active .h.can').count(), 10000);
   await play(G);

@@ -29,6 +29,11 @@ export const roomList = (rooms, note = '') => `<div class="screen">${bar('')}
   ${rooms ? `<ul class="rooms">${rooms.map((r) => `<li><button class="room ${r.empty ? 'empty' : ''}" data-room="${r.id}"><span class="rname">${esc(r.name)}</span><span class="rstate">${roomState(r)}</span></button></li>`).join('')}</ul>`
     : `<p class="caption rooms-note">${note}</p>`}</div>`;
 
+// Practice: choosing the computers' level (levels: [{ id, name, note }]), in the look of the room list.
+export const levels = (list) => `<div class="screen">${bar()}
+  <section class="intro"><h2>난이도</h2><p>컴퓨터가 얼마나 잘할지 골라요.</p></section>
+  <ul class="rooms levels">${list.map((l) => `<li><button class="room" data-act="level" data-level="${l.id}"><span class="rname">${l.name}</span><span class="rstate">${l.note}</span></button></li>`).join('')}</ul></div>`;
+
 // ---------- lobby, notices ----------
 // members: [{ name, me, pending }] in arrival order; seats: most players in a game.
 export function lobby({ members, canStart, caption, seats }) {

@@ -60,7 +60,7 @@ button:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
 .room .rname { font-size: 17px; font-weight: 700; }
 .room .rstate { font-size: 14px; font-weight: 600; white-space: nowrap; }
 .room .rstate::after { content: '›'; margin-left: 10px; font-size: 20px; color: var(--ink-soft); vertical-align: -1px; }
-.room.empty .rstate { color: var(--ink-soft); font-weight: 500; }
+.room.empty .rstate, .levels .rstate { color: var(--ink-soft); font-weight: 500; }
 
 .practice { margin-top: 16px; }
 .practice .caption { margin-top: 6px; }

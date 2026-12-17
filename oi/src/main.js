@@ -5,7 +5,7 @@ import { VER, resolve, alive, after, canPlay, topCard } from './engine.js';
 import { createRoom, PRACTICE, ROOMS } from '../../online/room.js';
 import * as view from './view.js';
 import * as screens from '../../online/screens.js';
-import { choose } from './bot.js';
+import { choose, LEVELS } from './bot.js';
 import { load as loadFriend } from '../../friends/src/store.js';
 
 const TURN = 30000; // a player's own clock
@@ -37,6 +37,7 @@ let rulesOpen = false;
 let endShown = 0; // round whose result was shown
 let endUntil = 0;
 let navigated = false; // this visit went into a room (so ‹ can go back in history)
+let level = null; // 혼자 연습하기: the computers' level, chosen each time it is opened
 
 const now = () => Date.now();
 const secsLeft = (until) => Math.max(0, Math.ceil((until - now()) / 1000));
@@ -106,7 +107,7 @@ function tick() {
     if (practice() && s.turn !== R.me) {
       if (t >= R.tipAt + pause(s) + think) {
         sentFor = R.game.tip;
-        R.send({ kind: 'play', uid: s.turn, by: s.turn, card: choose(s, s.turn) }); // a computer's card
+        R.send({ kind: 'play', uid: s.turn, by: s.turn, card: choose(s, s.turn, level) }); // a computer's card
       }
     } else if (t >= myDeadline(s)) {
       sentFor = R.game.tip;
@@ -209,10 +210,10 @@ function sheet() {
 const drawn = ['', ''];
 function render() {
   const cur = R.cur;
-  screens.setTitle(practice() ? '혼자 연습하기' : ROOMS.find((x) => x.id === R.room)?.name ?? '오이 다섯 개');
+  screens.setTitle(practice() ? `혼자 연습하기${level ? ` · ${LEVELS.find((x) => x.id === level).name}` : ''}` : ROOMS.find((x) => x.id === R.room)?.name ?? '오이 다섯 개');
   let main;
   if (!R.room) main = roomsScreen();
-  else if (practice()) main = R.game ? tableScreen() : '';
+  else if (practice()) main = R.game ? tableScreen() : screens.levels(LEVELS);
   else if (R.offline) main = screens.message('온라인에서만 할 수 있어요', '인터넷에 연결되지 않았어요. 인터넷이 연결되면 자동으로 이어져요.');
   else if (R.newer) main = screens.message('새로고침해 주세요', '다른 사람의 게임이 더 새 버전이라 연결할 수 없어요.', '<button class="primary" data-act="reload">새로고침</button>');
   else if (!R.me || !cur) main = screens.message('', '확인하는 중…');
@@ -228,7 +229,7 @@ function render() {
   if (top !== drawn[1]) { screens.draw($sheet, top); drawn[1] = top; }
 }
 function startPractice() {
-  R.practice([{ uid: R.me || 'me', name }, ...COMPUTERS]);
+  if (level) R.practice([{ uid: R.me || 'me', name }, ...COMPUTERS]);
 }
 
 // ---------- taps ----------
@@ -245,6 +246,7 @@ document.addEventListener('click', (e) => {
   else if (act === 'close' && (e.target.dataset.act === 'close')) rulesOpen = false;
   else if (act === 'reload') location.reload();
   else if (act === 'practice') { navigated = true; location.hash = PRACTICE; }
+  else if (act === 'level') { level = e.target.closest('[data-level]').dataset.level; startPractice(); }
   else if (act === 'again') startPractice();
   else if (act === 'cover') {
     covered = !covered;
@@ -297,7 +299,7 @@ document.addEventListener('contextmenu', (e) => { if (e.target.closest('.hand.co
 async function main() {
   render();
   await R.open();
-  addEventListener('hashchange', () => { rulesOpen = false; R.route(startPractice); });
+  addEventListener('hashchange', () => { rulesOpen = false; level = null; R.route(startPractice); });
   R.route(startPractice);
   setInterval(tick, 250);
 }

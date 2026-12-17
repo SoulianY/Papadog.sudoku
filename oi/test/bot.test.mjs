@@ -17,25 +17,35 @@ function seeded(a) {
 const plain = (s, u) => { const ok = s.hands[u].filter((c) => c >= topCard(s)); return ok.length ? ok.at(-1) : s.hands[u][0]; };
 const play = (s, u, card) => apply(s, { id: 'x', parent: '', kind: 'play', uid: u, by: u, card });
 
-test('the computer always plays a card it may play, using only what it can see', () => {
-  const rand = seeded(1);
-  let s = start(3, ORDER);
-  for (let i = 0; i < 200 && s.winner === null; i++) {
-    const u = s.turn;
-    const c = choose(s, u, rand);
-    assert.ok(canPlay(s, u, c), `${u} played ${c}`);
-    s = play(s, u, c);
+test('the computer always plays a card it may play, at every level', () => {
+  for (const level of ['easy', 'normal', 'hard']) {
+    const rand = seeded(1);
+    let s = start(3, ORDER);
+    for (let i = 0; i < 60 && s.winner === null; i++) {
+      const u = s.turn;
+      const c = choose(s, u, level, rand);
+      assert.ok(canPlay(s, u, c), `${level}: ${u} played ${c}`);
+      s = play(s, u, c);
+    }
   }
 });
 
-test('the computer takes fewer cucumbers than players who play the plain way', () => {
+test('easy plays the plain way', () => {
+  let s = start(4, ORDER);
+  for (let i = 0; i < 42; i++) {
+    assert.equal(choose(s, s.turn, 'easy'), plain(s, s.turn));
+    s = play(s, s.turn, plain(s, s.turn));
+  }
+});
+
+test('normal takes fewer cucumbers than players who play the plain way', () => {
   let mine = 0;
   let theirs = 0;
   const rounds = 60;
   for (let g = 0; g < rounds; g++) {
     const rand = seeded(g + 1);
     let s = start(500 + g, ORDER);
-    while (s.round === 1) s = play(s, s.turn, s.turn === 'c' ? choose(s, 'c', rand) : plain(s, s.turn));
+    while (s.round === 1) s = play(s, s.turn, s.turn === 'c' ? choose(s, 'c', 'normal', rand) : plain(s, s.turn));
     if (s.last.taker === 'c') mine += s.last.gain;
     else theirs += s.last.gain / 5;
   }

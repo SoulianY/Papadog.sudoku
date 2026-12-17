@@ -5,9 +5,15 @@
 // In those play-outs everyone follows a simple sound policy: in tricks 1–5 play your highest card
 // that may be played (getting rid of high cards, and when leading, making the others throw away
 // their low ones), in trick 6 play the higher card you may and keep the lower for the last trick.
-import { cukesOf, HAND, alive, after, canPlay } from './engine.js';
+// Levels: 쉬움 plays that simple policy itself; 보통 plays each card out 160 times, 어려움 800 times.
+import { cukesOf, HAND, alive, after, canPlay, topCard } from './engine.js';
 
-const RUNS = 160;
+export const LEVELS = [
+  { id: 'easy', name: '쉬움', note: '늘 가장 높은 카드를 내요' },
+  { id: 'normal', name: '보통', note: '남은 판을 따져 보고 내요' },
+  { id: 'hard', name: '어려움', note: '훨씬 더 많이 따져 봐요' },
+];
+const RUNS = { normal: 160, hard: 800 }; // play-outs per card it may play
 
 function policy(hand, top, trickNo) {
   const ok = hand.filter((c) => c >= top);
@@ -56,15 +62,16 @@ function playOut(s, uid, card, rand) {
   }
 }
 
-// The card the computer `uid` plays now.
-export function choose(s, uid, rand = Math.random) {
+// The card the computer `uid` plays now at `level`.
+export function choose(s, uid, level = 'normal', rand = Math.random) {
+  if (level === 'easy') return policy(s.hands[uid], topCard(s));
   const options = [...new Set(s.hands[uid].filter((c) => canPlay(s, uid, c)))];
   if (options.length === 1) return options[0];
   let best = options[0];
   let bestCost = Infinity;
   for (const c of options) {
     let cost = 0;
-    for (let i = 0; i < RUNS; i++) cost += playOut(s, uid, c, rand);
+    for (let i = 0; i < RUNS[level]; i++) cost += playOut(s, uid, c, rand);
     // A small nudge to keep low cards when it makes no difference.
     cost += c / 1000;
     if (cost < bestCost) { best = c; bestCost = cost; }

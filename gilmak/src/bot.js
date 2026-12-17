@@ -9,9 +9,9 @@
 import { other } from './engine.js';
 
 export const LEVELS = [
-  { id: 'easy', name: '쉬움' },
-  { id: 'normal', name: '보통' },
-  { id: 'hard', name: '어려움' },
+  { id: 'easy', name: '쉬움', note: '이제 막 배우는 중이라면' },
+  { id: 'normal', name: '보통', note: '내 수에 맞받아쳐요' },
+  { id: 'hard', name: '어려움', note: '여러 수 앞을 내다봐요' },
 ];
 
 const N = 9;
