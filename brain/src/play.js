@@ -1,0 +1,112 @@
+// Runs one minigame for DURATION seconds in the play screen. A minigame is { round(r) }: it builds
+// one question (or one wave) in r.stage / r.pad and reports back through r:
+//   r.right() / r.wrong()  answer a question: score (or not), level up (or down), next round
+//   r.hit(w) / r.miss()    single taps inside a longer round (w scales the points)
+//   r.next()               end the round: level up if nothing was missed in it, else down
+//   r.after(ms, fn), r.frame(fn(dt, t))  timers and animation that stop with the round
+//   r.live                 false once the round has ended (late taps are ignored)
+// Points for a right answer are 10 × level; the level runs 1–10.
+import { h } from './ui.js';
+
+export const DURATION = 36;
+const MARK = {
+  ok: '<svg viewBox="0 0 10 10" shape-rendering="crispEdges"><path d="M3 0h4v1h2v2h1v4h-1v2h-2v1h-4v-1h-2v-2h-1v-4h1v-2h2zM3 2v1h-1v4h1v1h4v-1h1v-4h-1v-1z" fill="#46e08a" stroke="#0b4a25" stroke-width=".3"/></svg>',
+  no: '<svg viewBox="0 0 10 10" shape-rendering="crispEdges"><path d="M0 1h1v-1h1v1h1v1h1v1h2v-1h1v-1h1v-1h1v1h1v1h-1v1h-1v1h-1v2h1v1h1v1h1v1h-1v1h-1v-1h-1v-1h-1v-1h-2v1h-1v1h-1v1h-1v-1h-1v-1h1v-1h1v-1h1v-2h-1v-1h-1v-1h-1z" fill="#ff5b4d" stroke="#7a1a12" stroke-width=".3"/></svg>',
+};
+
+export function run(game, v, onEnd) {
+  let score = 0, combo = 0, level = 1, left = DURATION, running = true;
+  let round = null, cleanup = null, gap = null;
+
+  const show = () => {
+    v.score.textContent = score.toLocaleString();
+    v.combo.textContent = combo > 1 ? `콤보 ×${combo}` : '';
+    v.lv.replaceChildren(...Array.from({ length: 10 }, (_, i) => h(`i${i < level ? '' : '.off'}`)));
+    const on = Math.ceil((20 * left) / DURATION);
+    v.bar.replaceChildren(...Array.from({ length: 20 }, (_, i) => h(`i${i < on ? '' : '.off'}`)));
+    v.bar.classList.toggle('low', left <= 8);
+    v.time.textContent = `0:${String(Math.ceil(left)).padStart(2, '0')}`;
+  };
+  const flash = (kind) => { v.flash.innerHTML = MARK[kind]; };
+  const pop = (n) => { v.pop.textContent = `+${n}`; v.pop.classList.remove('on'); void v.pop.offsetWidth; v.pop.classList.add('on'); };
+
+  function stopRound() {
+    if (!round) return;
+    round.done = true;
+    round.timers.forEach(clearTimeout);
+    round.loops.forEach(cancelAnimationFrame);
+    cleanup?.();
+    cleanup = null;
+  }
+
+  function start() {
+    v.stage.replaceChildren();
+    v.pad.replaceChildren();
+    v.pad.className = 'pad';
+    v.flash.replaceChildren();
+    const R = { done: false, timers: new Set(), loops: new Set(), missed: false };
+    round = R;
+    const end = (ok) => {
+      stopRound();
+      level = Math.min(10, Math.max(1, level + (ok ? 1 : -1)));
+      show();
+      gap = setTimeout(() => running && start(), ok ? 420 : 700);
+    };
+    const r = {
+      stage: v.stage, pad: v.pad, level, rng: Math.random,
+      get live() { return running && !R.done; },
+      hit(w = 1) {
+        if (!r.live) return;
+        const n = Math.max(1, Math.round(10 * level * w));
+        score += n; combo++; pop(n); show();
+      },
+      miss() {
+        if (!r.live) return;
+        R.missed = true; combo = 0; navigator.vibrate?.(30); show();
+      },
+      right() { if (!r.live) return; r.hit(); flash('ok'); end(true); },
+      wrong() { if (!r.live) return; r.miss(); flash('no'); end(false); },
+      next() { if (!r.live) return; end(!R.missed); },
+      after(ms, fn) {
+        const id = setTimeout(() => { R.timers.delete(id); if (r.live) fn(); }, ms);
+        R.timers.add(id);
+      },
+      frame(fn) {
+        let last = performance.now();
+        const step = (t) => {
+          if (!r.live) return;
+          const dt = Math.min(0.05, (t - last) / 1000);
+          last = t;
+          if (fn(dt, t) === false) return;
+          const id = requestAnimationFrame(step);
+          R.loops.add(id);
+        };
+        R.loops.add(requestAnimationFrame(step));
+      },
+    };
+    cleanup = game.round(r) ?? null;
+  }
+
+  // The clock runs on animation frames, so it stops while the app is in the background.
+  let last = performance.now();
+  const tick = (t) => {
+    if (!running) return;
+    left = Math.max(0, left - Math.min(0.1, (t - last) / 1000));
+    last = t;
+    show();
+    if (left <= 0) return finish();
+    requestAnimationFrame(tick);
+  };
+  function finish() {
+    running = false;
+    clearTimeout(gap);
+    stopRound();
+    onEnd(score);
+  }
+
+  show();
+  start();
+  requestAnimationFrame(tick);
+  // Stop early (leaving the screen): no result.
+  return () => { running = false; clearTimeout(gap); stopRound(); };
+}

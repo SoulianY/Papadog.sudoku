@@ -19,6 +19,7 @@ export const GAMES = [
   { id: 'jogakbo', name: '조각보', unit: '단계' },
   { id: 'stars', name: '별 놓기', unit: '단계' },
   { id: 'jump', name: '우주 점프', unit: '층' },
+  { id: 'brain', name: '두뇌 스트레칭', unit: '°C' },
 ];
 
 const count = (o) => (o && typeof o === 'object' ? Object.keys(o).length : 0);
@@ -48,6 +49,7 @@ export function myStats(read, classic) {
     jogakbo: count(read('jogakbo-best')),
     stars: count(read('stars-best')),
     jump: Number(read('jump-best')) || 0,
+    brain: Number(read('brain-best')?.temp) || 0,
   };
 }
 

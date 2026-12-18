@@ -1,0 +1,61 @@
+// 기억 · 창밖 얼굴: faces pass by a window; then pick the one that went by (or count who wore something).
+import { h, btn } from '../ui.js';
+import { face, FACE, FACE_KEYS, sameFace } from '../art.js';
+import { int, pick, shuffle } from '../rand.js';
+
+const randomFace = (rng) => Object.fromEntries(FACE_KEYS.map((k) => [k, int(rng, 0, FACE[k].length - 1)]));
+// Stored as indexes; face() reads hat/glasses/beard values by index.
+const look = (f) => ({ ...f, glasses: FACE.glasses[f.glasses], beard: FACE.beard[f.beard], hat: f.hat === 0 ? null : f.hat });
+export const ASK = { glasses: '안경 쓴', hat: '모자 쓴', beard: '수염 난' };
+
+export function make(level, rng) {
+  const n = Math.min(8, 3 + Math.floor(level / 2));
+  const seen = [];
+  while (seen.length < n) { const f = randomFace(rng); if (!seen.some((s) => sameFace(s, f))) seen.push(f); }
+  const pass = Math.max(1.8, 3.6 - 0.18 * level); // seconds for the whole line to pass
+  if (level >= 4 && rng() < 0.5) {
+    const feat = pick(rng, Object.keys(ASK));
+    const count = seen.filter((f) => f[feat] !== 0).length;
+    const choices = shuffle(rng, [...new Set([count, ...[count - 1, count + 1, count + 2, count - 2].filter((c) => c >= 0 && c <= n)])].slice(0, 4));
+    return { seen, pass, kind: 'count', feat, answer: count, choices };
+  }
+  // Two faces that did not pass, each one or two features away from one that did.
+  const fakes = [];
+  while (fakes.length < 2) {
+    const f = { ...pick(rng, seen) };
+    for (let c = level >= 6 ? 1 : 2; c > 0; c--) { const k = pick(rng, FACE_KEYS); f[k] = (f[k] + int(rng, 1, FACE[k].length - 1)) % FACE[k].length; }
+    if (![...seen, ...fakes].some((s) => sameFace(s, f))) fakes.push(f);
+  }
+  const answer = pick(rng, seen);
+  return { seen, pass, kind: 'seen', answer, choices: shuffle(rng, [answer, ...fakes]) };
+}
+
+export default {
+  id: 'faces', cat: 'memory', name: '창밖 얼굴', who: 'cat',
+  thumb: face(look({ skin: 0, hair: 1, glasses: 1, hat: 1, beard: 0 })),
+  desc: '창밖으로 스쳐 간 얼굴을 기억해서 맞히기',
+  line: '창밖을 지나가는 얼굴을<br>잘 기억해 둬!', hint: '안경·모자·수염·머리색을 봐요',
+  round(r) {
+    const m = make(r.level, r.rng);
+    const strip = h('div.strip', {}, m.seen.map((f) => h('div.facebox', { html: face(look(f), 58) })));
+    const win = h('div.window.px', {}, strip);
+    const q = h('div.q', {}, '지나가요!');
+    r.stage.append(q, h('div.train', {}, win));
+    const W = win.clientWidth, L = m.seen.length * 74;
+    let x = W;
+    r.frame((dt) => {
+      x -= ((W + L) / m.pass) * dt;
+      strip.style.transform = `translateX(${Math.round(x)}px)`;
+      if (x > -L) return true;
+      win.classList.add('empty');
+      if (m.kind === 'seen') {
+        q.textContent = '지나간 얼굴은?';
+        for (const f of m.choices) r.pad.append(btn(face(look(f), 64), () => (sameFace(f, m.answer) ? r.right() : r.wrong())));
+      } else {
+        q.innerHTML = `<b>${ASK[m.feat]}</b> 사람은 몇 명?`;
+        for (const c of m.choices) r.pad.append(btn(`${c}명`, () => (c === m.answer ? r.right() : r.wrong())));
+      }
+      return false;
+    });
+  },
+};
