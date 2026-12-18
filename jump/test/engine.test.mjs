@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { W, GAP, BLINK_ON, newGame, jump, update, platformAt, difficulty, visible } from '../src/engine.js';
+import { W, GAP, BLINK_ON, newGame, jump, update, platformAt, difficulty, visible, surface } from '../src/engine.js';
 
 const seeded = (seed = 1) => () => ((seed = (seed * 16807) % 2147483647) / 2147483647);
 const run = (s, seconds) => { for (let i = 0; i < seconds * 120; i++) update(s, 1 / 120); };
@@ -44,14 +44,21 @@ test('missing the platform above means falling and game over', () => {
   assert.equal(s.floor, 0);
 });
 
-test('landing near the edge still counts, and the player ends up on the platform', () => {
+test('you stand on the curved surface: lower near the edge, and past it you fall', () => {
   const s = newGame(seeded());
-  const p = aim(s, 75);
-  p.w = 140;
+  const p = aim(s, 30);
+  p.w = 100;
   jump(s);
   run(s, 1);
   assert.equal(s.floor, 1);
-  assert.ok(Math.abs(s.player.x - p.x) <= p.w / 2);
+  assert.equal(s.player.y, surface(p, s.player.x));
+  assert.ok(s.player.y < GAP && s.player.y > GAP - 20);
+
+  const t = newGame(seeded());
+  Object.assign(aim(t, 45), { w: 100 });
+  jump(t);
+  run(t, 2);
+  assert.equal(t.over, true);
 });
 
 test('a blinking platform cannot be landed on while it is gone', () => {

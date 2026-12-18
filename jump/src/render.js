@@ -1,13 +1,20 @@
 // Canvas drawing. The world is W units wide and scaled to the canvas width; y grows upward.
-// draw() returns whether the sky is dark at the moment. The sky darkens into space as the camera climbs, and stars fade in.
-import { W, GAP, THICK, R, top, visible } from './engine.js';
+// Planets are round with a shaded side and craters; the tricky kinds have their own look
+// (cracks, three dots and a dashed ghost when gone, a ring). The sky changes from low to high as the camera climbs.
+import { W, GAP, R, top, visible } from './engine.js';
 
-const SPACE_AT = 150; // floor where the sky has fully turned into space
-const STAR_TILE = 900;
-const STARS = Array.from({ length: 70 }, (_, i) => {
-  const h = (k) => { const v = Math.sin(i * 127.1 + k * 311.7) * 43758.5453; return v - Math.floor(v); };
-  return { x: h(1) * W, y: h(2) * STAR_TILE, r: 0.6 + h(3) * 1.4 };
-});
+const SPACE_AT = 150; // floor where the sky reaches its high colours
+const STAR_TILE = 1200;
+const hash = (i, k) => { const v = Math.sin(i * 127.1 + k * 311.7) * 43758.5453; return v - Math.floor(v); };
+const STARS = Array.from({ length: 80 }, (_, i) => ({ x: hash(i, 1) * W, y: hash(i, 2) * STAR_TILE, r: 0.5 + hash(i, 3) * 1.4 }));
+
+// 그림책 look: a dusk sky turning into deep space, bold outlines, cheerful planets.
+const SKY = { low: ['#3d2f8f', '#f29bb3'], high: ['#0b0a24', '#2a1f63'] }; // [top, bottom] near the ground and in space
+const STAR = '#fff7d6';
+const OUTLINE = '#1b1540';
+const PLANETS = ['#ffb547', '#4cc3ff', '#7ee081', '#ff7eb6', '#a98bff'];
+const CRUMBLE = '#a3836b', BLINK = '#b9a6ff', RING = '#ffd166';
+const FAR = { color: '#ffd166', ring: '#ff8fab' };
 
 // The 파파독 face from the app icon (512×512), drawn inside a helmet.
 const DOG = [
@@ -20,19 +27,10 @@ const DOG = [
   ['#1d2433', 'M234 280 a22 15 0 1 0 44 0 a22 15 0 1 0 -44 0'],
 ].map(([color, d]) => [color, new Path2D(d)]);
 
-let c = {};
-export function readColors() {
-  const css = getComputedStyle(document.documentElement);
-  const v = (name) => css.getPropertyValue(name).trim();
-  c = {
-    skyLow: v('--sky-low'), skyMid: v('--sky-mid'), skyHigh: v('--sky-high'), star: v('--star'),
-    starLow: Number(v('--star-low')), starHigh: Number(v('--star-high')),
-    move: v('--p-move'), crumble: v('--p-crumble'), blink: v('--p-blink'), shift: v('--p-shift'), edge: v('--p-edge'),
-  };
-}
-
 const rgb = (hex) => [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16));
-const mix = (a, b, t) => `rgb(${rgb(a).map((x, i) => Math.round(x + (rgb(b)[i] - x) * t)).join()})`;
+const mixRgb = (a, b, t) => rgb(a).map((x, i) => Math.round(x + (rgb(b)[i] - x) * t));
+const css = (c) => `rgb(${c.join()})`;
+const shadeOf = (hex, k) => css(rgb(hex).map((x) => Math.round(x * (1 - k))));
 
 let cam = null;
 export const resetCamera = () => { cam = null; };
@@ -46,109 +44,136 @@ export function draw(canvas, s, dt) {
   }
   const k = cssW / W;
   const viewH = cssH / k;
-  const target = s.floor * GAP - viewH * 0.28;
+  const target = s.floor * GAP - viewH * 0.3;
   cam = cam === null ? target : cam + (target - cam) * Math.min(1, dt * 5);
   const sy = (y) => viewH - (y - cam);
 
   const ctx = canvas.getContext('2d');
   ctx.setTransform(dpr * k, 0, 0, dpr * k, 0, 0);
   const alt = Math.min(1, Math.max(0, cam / GAP / SPACE_AT));
-  const sky = alt < 0.5 ? mix(c.skyLow, c.skyMid, alt * 2) : mix(c.skyMid, c.skyHigh, alt * 2 - 1);
+  const skyTop = mixRgb(SKY.low[0], SKY.high[0], alt);
+  const sky = ctx.createLinearGradient(0, 0, 0, viewH);
+  sky.addColorStop(0, css(skyTop));
+  sky.addColorStop(1, css(mixRgb(SKY.low[1], SKY.high[1], alt)));
   ctx.fillStyle = sky;
   ctx.fillRect(0, 0, W, viewH);
 
-  const starAlpha = c.starLow + (c.starHigh - c.starLow) * alt;
-  if (starAlpha > 0) {
-    ctx.fillStyle = c.star;
-    ctx.globalAlpha = starAlpha;
-    for (const st of STARS) {
-      for (let y = (((st.y - cam * 0.35) % STAR_TILE) + STAR_TILE) % STAR_TILE; y < viewH; y += STAR_TILE) {
-        ctx.beginPath(); ctx.arc(st.x, viewH - y, st.r, 0, Math.PI * 2); ctx.fill();
-      }
-    }
-    ctx.globalAlpha = 1;
-  }
+  drawStars(ctx, viewH, 0.5 + 0.5 * alt);
+  drawFar(ctx, viewH);
 
-  const night = luminance(sky) < 0.5; // dark sky: light helmet rim and light text over it
-  for (const p of s.platforms) drawPlatform(ctx, p, s, sy);
-  drawPlayer(ctx, s, sy, night ? '#ffffff' : '#1d2433');
-  return night;
+  for (const p of s.platforms) drawPlanet(ctx, p, s, sy);
+  drawPlayer(ctx, s, sy);
 }
 
-const luminance = (color) => {
-  const [r, g, b] = color.match(/\d+/g).map(Number);
-  return (0.2126 * r + 0.7152 * g + 0.0722 * b) / 255;
-};
-
-function drawPlatform(ctx, p, s, sy) {
-  let y = top(p), x = p.x, alpha = 1;
-  if (p.left !== null) {
-    const t = s.t - p.left;
-    y -= 900 * t * t;
-    alpha = Math.max(0, 1 - t * 2.5);
-  } else if (p.kind === 'crumble' && p.landed && s.player.mode === 'stand') {
-    const q = (s.t - p.landedAt) / p.hold;
-    x += Math.sin(s.t * 70) * 2.5 * q;
-  }
-  if (alpha <= 0) return;
-  const hidden = !visible(p, s.t);
-  const left = x - p.w / 2, ty = sy(y);
+function drawStars(ctx, viewH, alpha) {
+  ctx.fillStyle = STAR;
   ctx.globalAlpha = alpha;
-  ctx.beginPath();
-  ctx.roundRect(left, ty, p.w, THICK, THICK / 2);
-  if (hidden) {
-    ctx.setLineDash([4, 4]);
-    ctx.strokeStyle = c[p.kind];
-    ctx.lineWidth = 1.5;
-    ctx.stroke();
-    ctx.setLineDash([]);
-  } else {
-    ctx.fillStyle = c[p.kind];
-    ctx.fill();
-    ctx.strokeStyle = c.edge;
-    ctx.lineWidth = 1.5;
-    ctx.stroke();
-    marks(ctx, p, left, ty);
+  for (const st of STARS) {
+    for (let y = (((st.y - cam * 0.3) % STAR_TILE) + STAR_TILE) % STAR_TILE; y < viewH; y += STAR_TILE) {
+      ctx.beginPath(); ctx.arc(st.x, viewH - y, st.r, 0, Math.PI * 2); ctx.fill();
+    }
   }
   ctx.globalAlpha = 1;
 }
 
-// Shapes on the tricky platforms so they read without relying on colour.
-function marks(ctx, p, left, ty) {
-  ctx.strokeStyle = 'rgba(255,255,255,0.85)';
-  ctx.lineWidth = 1.6;
-  ctx.lineCap = 'round';
-  ctx.lineJoin = 'round';
-  const mid = ty + THICK / 2;
-  ctx.beginPath();
-  if (p.kind === 'crumble') {
-    for (const f of [0.33, 0.67]) {
-      const cx = left + p.w * f;
-      ctx.moveTo(cx - 1.5, ty); ctx.lineTo(cx + 2, ty + 4.5); ctx.lineTo(cx - 2, ty + 9); ctx.lineTo(cx + 1.5, ty + THICK);
-    }
-  } else if (p.kind === 'shift') {
-    const cx = left + p.w / 2;
-    ctx.moveTo(cx - 6, mid - 3.5); ctx.lineTo(cx - 9.5, mid); ctx.lineTo(cx - 6, mid + 3.5);
-    ctx.moveTo(cx + 6, mid - 3.5); ctx.lineTo(cx + 9.5, mid); ctx.lineTo(cx + 6, mid + 3.5);
-  } else if (p.kind === 'blink') {
-    for (const f of [0.25, 0.5, 0.75]) { ctx.moveTo(left + p.w * f, mid); ctx.arc(left + p.w * f, mid, 1.4, 0, Math.PI * 2); }
-  }
-  ctx.stroke();
+// One large planet far away, drifting by slowly.
+function drawFar(ctx, viewH) {
+  const span = 2600;
+  const y = viewH - ((((900 - cam * 0.12) % span) + span) % span) + 300;
+  const x = W * 0.8, r = 70;
+  ctx.globalAlpha = 0.45;
+  ctx.fillStyle = FAR.color;
+  ctx.beginPath(); ctx.arc(x, y, r, 0, Math.PI * 2); ctx.fill();
+  ctx.strokeStyle = FAR.ring;
+  ctx.lineWidth = 6;
+  ctx.beginPath(); ctx.ellipse(x, y, r * 1.6, r * 0.35, -0.35, 0, Math.PI * 2); ctx.stroke();
+  ctx.globalAlpha = 1;
 }
 
-function drawPlayer(ctx, s, sy, rim) {
-  const me = s.player;
-  const since = s.t - (s.platforms.find((p) => p.n === s.floor)?.landedAt ?? -1);
-  const squash = me.mode === 'stand' && since < 0.14 ? 1 - 0.18 * Math.sin((since / 0.14) * Math.PI) : 1;
-  const cx = me.x, base = sy(me.y);
+function drawPlanet(ctx, p, s, sy) {
+  const r = p.w / 2;
+  let cx = p.x, cy = sy(top(p) - r), alpha = 1;
+  if (p.left !== null) {
+    const t = s.t - p.left;
+    cy += 900 * t * t;
+    alpha = Math.max(0, 1 - t * 2.5);
+  } else if (p.kind === 'crumble' && p.landed && s.player.mode === 'stand') {
+    cx += Math.sin(s.t * 70) * 2.5 * ((s.t - p.landedAt) / p.hold);
+  }
+  if (alpha <= 0) return;
+  const color = p.kind === 'crumble' ? CRUMBLE : p.kind === 'blink' ? BLINK : PLANETS[p.n % PLANETS.length];
+  ctx.globalAlpha = alpha;
+
+  if (!visible(p, s.t)) {
+    ctx.setLineDash([5, 5]);
+    ctx.strokeStyle = color;
+    ctx.lineWidth = 1.8;
+    ctx.beginPath(); ctx.arc(cx, cy, r, 0, Math.PI * 2); ctx.stroke();
+    ctx.setLineDash([]);
+    ctx.globalAlpha = 1;
+    return;
+  }
+  if (p.kind === 'shift') ring(ctx, cx, cy, r, Math.PI, 2 * Math.PI); // back half
+
   ctx.save();
-  ctx.translate(cx, base);
+  ctx.beginPath(); ctx.arc(cx, cy, r, 0, Math.PI * 2); ctx.clip();
+  ctx.fillStyle = shadeOf(color, 0.28); // shadow side, bottom right
+  ctx.fillRect(cx - r, cy - r, 2 * r, 2 * r);
+  ctx.fillStyle = color;
+  ctx.beginPath(); ctx.arc(cx - r * 0.2, cy - r * 0.2, r, 0, Math.PI * 2); ctx.fill();
+  ctx.fillStyle = 'rgba(255,255,255,0.35)';
+  ctx.beginPath(); ctx.ellipse(cx - r * 0.42, cy - r * 0.45, r * 0.22, r * 0.13, -0.6, 0, Math.PI * 2); ctx.fill();
+  ctx.fillStyle = shadeOf(color, 0.14);
+  for (let i = 0; i < 3; i++) {
+    const a = hash(p.n, i + 4) * Math.PI * 2, d = hash(p.n, i + 7) * r * 0.55, cr = r * (0.1 + hash(p.n, i + 9) * 0.1);
+    ctx.beginPath(); ctx.arc(cx + Math.cos(a) * d, cy + Math.sin(a) * d + r * 0.15, cr, 0, Math.PI * 2); ctx.fill();
+  }
+  if (p.kind === 'crumble') {
+    ctx.strokeStyle = 'rgba(40,20,10,0.75)';
+    ctx.lineWidth = 2;
+    ctx.lineJoin = 'round';
+    ctx.beginPath();
+    ctx.moveTo(cx - r * 0.1, cy - r); ctx.lineTo(cx + r * 0.12, cy - r * 0.45); ctx.lineTo(cx - r * 0.15, cy - r * 0.05);
+    ctx.lineTo(cx + r * 0.2, cy + r * 0.4); ctx.lineTo(cx, cy + r);
+    ctx.moveTo(cx + r * 0.12, cy - r * 0.45); ctx.lineTo(cx + r * 0.6, cy - r * 0.6);
+    ctx.moveTo(cx - r * 0.15, cy - r * 0.05); ctx.lineTo(cx - r * 0.65, cy + r * 0.15);
+    ctx.stroke();
+  }
+  ctx.restore();
+
+  ctx.strokeStyle = OUTLINE;
+  ctx.lineWidth = 2.2;
+  ctx.beginPath(); ctx.arc(cx, cy, r, 0, Math.PI * 2); ctx.stroke();
+  if (p.kind === 'blink') {
+    ctx.fillStyle = '#ffffff';
+    for (const f of [-0.4, 0, 0.4]) { ctx.beginPath(); ctx.arc(cx + r * f, cy + r * 0.05, Math.max(1.6, r * 0.07), 0, Math.PI * 2); ctx.fill(); }
+  }
+  if (p.kind === 'shift') ring(ctx, cx, cy, r, 0, Math.PI); // front half
+  ctx.globalAlpha = 1;
+}
+
+function ring(ctx, cx, cy, r, from, to) {
+  ctx.strokeStyle = RING;
+  ctx.lineWidth = 3.5;
+  ctx.lineCap = 'round';
+  ctx.beginPath(); ctx.ellipse(cx, cy + r * 0.1, r * 1.35, r * 0.3, -0.18, from, to); ctx.stroke();
+}
+
+function drawPlayer(ctx, s, sy) {
+  const me = s.player;
+  const here = s.platforms.find((p) => p.n === s.floor);
+  const since = s.t - (here?.landedAt ?? -1);
+  const squash = me.mode === 'stand' && since < 0.14 ? 1 - 0.18 * Math.sin((since / 0.14) * Math.PI) : 1;
+  // Stand upright on the curve: lean out as far as the surface slopes.
+  const lean = me.mode === 'stand' && here ? Math.asin(Math.max(-1, Math.min(1, (me.x - here.x) / (here.w / 2)))) : 0;
+  ctx.save();
+  ctx.translate(me.x, sy(me.y));
+  ctx.rotate(lean);
   ctx.scale(1 / squash ** 0.5, squash);
   ctx.translate(0, -R);
-  // helmet glass
   ctx.beginPath();
   ctx.arc(0, 0, R, 0, Math.PI * 2);
-  ctx.fillStyle = 'rgba(255,255,255,0.35)';
+  ctx.fillStyle = 'rgba(255,255,255,0.4)';
   ctx.fill();
   ctx.save();
   const sc = (R * 0.86) / 178;
@@ -158,13 +183,14 @@ function drawPlayer(ctx, s, sy, rim) {
   ctx.restore();
   ctx.beginPath();
   ctx.arc(0, 0, R, 0, Math.PI * 2);
-  ctx.strokeStyle = rim;
-  ctx.lineWidth = 2;
+  ctx.strokeStyle = OUTLINE;
+  ctx.lineWidth = 2.2;
   ctx.stroke();
   ctx.beginPath();
   ctx.arc(0, 0, R - 4.5, -2.5, -1.7);
   ctx.strokeStyle = 'rgba(255,255,255,0.9)';
   ctx.lineWidth = 2;
+  ctx.lineCap = 'round';
   ctx.stroke();
   ctx.restore();
 }

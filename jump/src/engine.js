@@ -1,9 +1,10 @@
-// Rules of 우주 점프. Platforms are stacked GAP apart. The one you stand on stays still; every one above
-// slides sideways and bounces off the walls. A tap jumps straight up: land on the next platform (it must
-// be under you, and visible if it blinks) or fall and the game ends. One platform climbed is one floor.
+// Rules of 우주 점프. Little round planets are stacked GAP apart (planet n's top is at n·GAP, its width w
+// is its diameter). The one you stand on stays still; every one above slides sideways and bounces off the
+// walls. A tap jumps straight up: land on the next planet (it must be under you, and visible if it blinks)
+// or fall and the game ends. You stand on the curved surface, so near the edge you stand lower.
+// One planet climbed is one floor.
 export const W = 360; // world width in units; the renderer scales it to the screen
-export const GAP = 110; // height between floors
-export const THICK = 14; // platform thickness
+export const GAP = 150; // height between planet tops
 export const R = 20; // player radius
 export const G = 2600; // gravity, units/s²
 export const V0 = Math.sqrt(2 * G * (GAP + 30)); // jump speed: the arc tops out 30 above the next platform
@@ -12,7 +13,7 @@ export const BLINK_OFF = 0.8; // …and gone
 const AHEAD = 8; // platforms kept above the one you stand on
 const FALL_LIMIT = 500; // falling this far below your floor ends the game
 const WALL = 6;
-const FOOT = R * 0.4; // how far past a platform's edge the player may land
+const EDGE = 0.8; // you can stand up to this share of the radius from a planet's centre
 
 const ramp = (n, from, to, max) => Math.min(max, Math.max(0, ((n - from) / (to - from)) * max));
 
@@ -20,7 +21,7 @@ const ramp = (n, from, to, max) => Math.min(max, Math.max(0, ((n - from) / (to -
 export function difficulty(n) {
   return {
     speed: Math.min(300, 70 + 4 * n),
-    width: Math.max(56, 140 - 1.2 * n),
+    width: Math.max(52, 120 - 1.0 * n),
     crumble: ramp(n, 10, 60, 0.25), // breaks soon after you land on it
     blink: ramp(n, 25, 75, 0.2), // comes and goes while you wait
     shift: ramp(n, 40, 90, 0.2), // speeds up and slows down
@@ -29,7 +30,7 @@ export function difficulty(n) {
 }
 
 function makePlatform(n, rng) {
-  if (n === 0) return { n, x: W / 2, w: 160, kind: 'move', v: 0, phase: 0, hold: 0, landed: true, landedAt: 0, left: null };
+  if (n === 0) return { n, x: W / 2, w: 140, kind: 'move', v: 0, phase: 0, hold: 0, landed: true, landedAt: 0, left: null };
   const d = difficulty(n);
   const r = rng();
   const kind = r < d.crumble ? 'crumble' : r < d.crumble + d.blink ? 'blink' : r < d.crumble + d.blink + d.shift ? 'shift' : 'move';
@@ -57,7 +58,12 @@ export function newGame(rng = Math.random) {
 export const platformAt = (s, n) => s.platforms.find((p) => p.n === n);
 export const top = (p) => p.n * GAP;
 export const visible = (p, t) => p.kind !== 'blink' || p.landed || (t + p.phase) % (BLINK_ON + BLINK_OFF) < BLINK_ON;
-export const under = (p, x) => Math.abs(x - p.x) <= p.w / 2 + FOOT;
+export const under = (p, x) => Math.abs(x - p.x) <= (p.w / 2) * EDGE;
+// Height of the planet's surface above x.
+export const surface = (p, x) => {
+  const r = p.w / 2, dx = Math.min(r, Math.abs(x - p.x));
+  return top(p) - r + Math.sqrt(r * r - dx * dx);
+};
 
 export function jump(s) {
   if (s.over || s.player.mode !== 'stand') return false;
@@ -79,8 +85,7 @@ function land(s, p) {
   const me = s.player;
   me.mode = 'stand';
   me.vy = 0;
-  me.y = top(p);
-  me.x = Math.min(p.x + p.w / 2, Math.max(p.x - p.w / 2, me.x)); // feet on the platform
+  me.y = surface(p, me.x);
   p.landed = true;
   p.landedAt = s.t;
   s.floor = p.n;
@@ -107,7 +112,8 @@ export function update(s, dt) {
   me.vy -= G * dt;
   me.y += me.vy * dt;
   const next = platformAt(s, s.floor + 1);
-  if (me.mode === 'jump' && me.vy < 0 && before >= top(next) && me.y <= top(next)) {
+  const ground = surface(next, me.x);
+  if (me.mode === 'jump' && me.vy < 0 && before >= ground && me.y <= ground) {
     if (under(next, me.x) && visible(next, s.t)) land(s, next);
     else me.mode = 'fall';
   }

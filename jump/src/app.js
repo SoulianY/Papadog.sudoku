@@ -1,5 +1,5 @@
 import * as engine from './engine.js';
-import { draw, readColors, resetCamera } from './render.js';
+import { draw, resetCamera } from './render.js';
 
 const $ = (sel) => document.querySelector(sel);
 const field = $('.field');
@@ -26,7 +26,7 @@ let last = 0;
 let best = loadBest();
 
 function render(dt) {
-  field.classList.toggle('night', draw(canvas, s, dt));
+  draw(canvas, s, dt);
   $('.floor').textContent = s.floor;
   $('.zone').textContent = zone(s.floor);
 }
@@ -87,10 +87,8 @@ $('.restart').addEventListener('click', () => { pauseDialog.close(); start(); })
 $('.again').addEventListener('click', () => { overDialog.close(); start(); });
 for (const d of [startDialog, pauseDialog, overDialog]) d.addEventListener('cancel', (e) => e.preventDefault());
 document.addEventListener('visibilitychange', () => { if (document.hidden) pause(); });
-matchMedia('(prefers-color-scheme: dark)').addEventListener('change', () => { readColors(); render(0); });
 addEventListener('resize', () => render(0));
 
-readColors();
 render(0);
 $('.start-best').textContent = best ? `최고 ${best}층` : '';
 startDialog.showModal();

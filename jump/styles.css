@@ -1,35 +1,12 @@
 :root {
-  --bg: #f6f3ec;
-  --surface: #fffdf8;
-  --ink: #1d2433;
-  --muted: #7a7f8c;
-  --accent: #2f5bd3;
-  /* Sky: from the ground (low) through dusk (mid) to space (high), with stars fading in. */
-  --sky-low: #cfe8fb;
-  --sky-mid: #3f5fae;
-  --sky-high: #0f1433;
-  --star: #ffffff;
-  --star-low: 0;
-  --star-high: 1;
-  --p-move: #ffffff;
-  --p-edge: #1d2433;
-  --p-crumble: #e4574f;
-  --p-blink: #8c55d6;
-  --p-shift: #2a9d78;
-  color-scheme: light dark;
-}
-@media (prefers-color-scheme: dark) {
-  :root {
-    --bg: #16181d;
-    --surface: #1f2229;
-    --ink: #e6e8ee;
-    --muted: #8a909d;
-    --accent: #7ea1ff;
-    --sky-low: #24365a;
-    --sky-mid: #18224a;
-    --sky-high: #070914;
-    --star-low: 0.25;
-  }
+  /* The page is the night around the sky; dialogs are light cards on top. */
+  --bg: #1b1540;
+  --ink: #fdf7ff;
+  --card: #fffaf3;
+  --card-ink: #1b1540;
+  --muted: #7a7393;
+  --accent: #6a4fd8;
+  color-scheme: dark;
 }
 
 * { box-sizing: border-box; }
@@ -65,10 +42,9 @@ canvas.sky { display: block; width: 100%; height: 100%; border-radius: 14px; }
   position: absolute; top: 14px; left: 0; right: 0;
   display: flex; flex-direction: column; align-items: center;
   pointer-events: none;
-  color: #1d2433;
-  transition: color 0.6s;
+  color: #fff;
+  text-shadow: 0 1px 6px rgba(27, 21, 64, 0.5);
 }
-.night .hud { color: #fff; }
 .floor { font-size: 44px; font-weight: 800; line-height: 1; font-variant-numeric: tabular-nums; letter-spacing: -0.02em; }
 .floor::after { content: '층'; font-size: 18px; font-weight: 700; margin-left: 2px; }
 .zone { font-size: 13px; font-weight: 600; opacity: 0.75; margin-top: 4px; }
@@ -76,13 +52,13 @@ canvas.sky { display: block; width: 100%; height: 100%; border-radius: 14px; }
 dialog {
   border: 0;
   border-radius: 22px;
-  background: var(--surface);
-  color: var(--ink);
+  background: var(--card);
+  color: var(--card-ink);
   padding: 26px 24px 20px;
   width: min(86vw, 330px);
   text-align: center;
 }
-dialog::backdrop { background: rgba(0, 0, 0, 0.4); }
+dialog::backdrop { background: rgba(11, 10, 36, 0.55); }
 dialog h2 { margin: 0 0 12px; font-size: 26px; }
 dialog button {
   display: block;
@@ -98,10 +74,7 @@ dialog button:focus:not(:focus-visible) { outline: none; }
 dialog button.primary { background: var(--accent); border-color: var(--accent); color: #fff; }
 .howto { list-style: none; padding: 0; margin: 0 0 12px; text-align: left; line-height: 1.5; font-size: 14px; }
 .howto li { padding: 3px 0; }
-.chip { display: inline-block; width: 22px; height: 8px; border-radius: 4px; margin-right: 8px; vertical-align: 2px; }
-.chip.crumble { background: var(--p-crumble); }
-.chip.blink { background: var(--p-blink); }
-.chip.shift { background: var(--p-shift); }
+.howto svg { width: 26px; height: 22px; margin-right: 8px; vertical-align: -6px; }
 .final { font-size: 30px; font-weight: 800; margin: 0; font-variant-numeric: tabular-nums; }
 .final-best, .start-best { color: var(--muted); margin: 6px 0 4px; }
 
