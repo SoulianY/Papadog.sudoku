@@ -192,7 +192,7 @@ function route() {
 }
 
 // Pressed look for everything tappable (works on iOS, where :active needs help).
-addEventListener('pointerdown', (e) => e.target.closest?.('.btn, .back, .tile, .game, .cta')?.classList.add('press'));
+addEventListener('pointerdown', (e) => e.target.closest?.('.btn, .back, .tile, .game, .cta, .bottom button')?.classList.add('press'));
 for (const type of ['pointerup', 'pointercancel']) addEventListener(type, () => document.querySelectorAll('.press').forEach((el) => el.classList.remove('press')));
 
 addEventListener('hashchange', route);
