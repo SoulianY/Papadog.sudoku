@@ -54,7 +54,9 @@ export default {
       return b;
     });
     r.pad.append(...tray);
-    const W = r.stage.clientWidth, H = r.stage.clientHeight;
+    const q = h('div.q', {}, '선로를 골라 빈 칸에 톡!');
+    r.stage.append(q);
+    const W = r.stage.clientWidth, H = r.stage.clientHeight - q.offsetHeight - 12;
     const cs = Math.floor(Math.min(W / m.cols, H / (m.rows + 2), 58));
     const map = h('div.rails', { style: { gridTemplateColumns: `repeat(${m.cols}, ${cs}px)`, gridAutoRows: `${cs}px` } });
     const at = (x, y) => m.path.find((c) => c.x === x && c.y === y);

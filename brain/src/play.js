@@ -28,7 +28,9 @@ export function run(game, v, onEnd) {
     v.time.textContent = `0:${String(Math.ceil(left)).padStart(2, '0')}`;
   };
   const flash = (kind) => { v.flash.innerHTML = MARK[kind]; };
-  const pop = (n) => { v.pop.textContent = `+${n}`; v.pop.classList.remove('on'); void v.pop.offsetWidth; v.pop.classList.add('on'); };
+  // Restart a one-shot CSS animation class.
+  const kick = (el, cls) => { el.classList.remove(cls); void el.offsetWidth; el.classList.add(cls); };
+  const pop = (n) => { v.pop.textContent = `+${n}`; kick(v.pop, 'on'); kick(v.score, 'bump'); if (combo > 1) kick(v.combo, 'bump'); };
 
   function stopRound() {
     if (!round) return;
@@ -48,8 +50,10 @@ export function run(game, v, onEnd) {
     round = R;
     const end = (ok) => {
       stopRound();
+      const was = level;
       level = Math.min(10, Math.max(1, level + (ok ? 1 : -1)));
       show();
+      if (level > was) kick(v.lv, 'up');
       gap = setTimeout(() => running && start(), ok ? 420 : 700);
     };
     const r = {

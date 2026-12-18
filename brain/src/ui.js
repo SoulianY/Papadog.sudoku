@@ -24,7 +24,7 @@ export function frag(html) {
 
 // Game input reacts on touch-down (no click delay); a pixel button.
 export function btn(content, onTap, cls = '') {
-  const b = h(`button.btn.px${cls ? '.' + cls : ''}`, { type: 'button' });
+  const b = h(`button.btn${cls ? '.' + cls : ''}`, { type: 'button' });
   if (typeof content === 'string' && content.trim().startsWith('<')) b.innerHTML = content;
   else b.append(content);
   b.addEventListener('pointerdown', (e) => { e.preventDefault(); if (!b.disabled) onTap(b, e); });

@@ -2,52 +2,54 @@
 <html lang="ko">
 <head>
   <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1, user-scalable=no">
+  <meta name="viewport" content="width=device-width, initial-scale=1, user-scalable=no, viewport-fit=cover">
   <meta name="theme-color" content="#191431">
   <title>두뇌 스트레칭</title>
   <link rel="icon" href="../icons/icon.svg" type="image/svg+xml">
   <link rel="apple-touch-icon" href="../icons/apple-touch-icon.png">
   <link rel="preload" href="fonts/Galmuri11.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="stylesheet" href="styles.css">
+  <link rel="stylesheet" href="drafts.css">
   <script type="module" src="src/main.js"></script>
   <script type="module" src="../friends/src/podium.js"></script>
   <script src="../ios-tap.js"></script>
 </head>
 <body>
   <main class="home" hidden>
-    <div class="top">
-      <a class="back px" href="../" aria-label="게임 목록">‹</a>
-      <div class="temp px">오늘의 두뇌 온도 <b class="today">--.-°C</b></div>
-    </div>
+    <header class="hud">
+      <a class="back" href="../" aria-label="게임 목록">‹</a>
+      <div class="temp px" aria-label="오늘의 두뇌 온도">
+        <svg viewBox="0 0 6 12" width="15" height="30" shape-rendering="crispEdges" aria-hidden="true"><path d="M2 0h2v1h1v6h1v4h-1v1h-4v-1h-1v-4h1v-6h1z" fill="#1a1030"/><path d="M2 1h2v6h1v4h-4v-4h1z" fill="#fdf8ec"/><path d="M2 5h2v2h1v3h-4v-3h1z" fill="#ff5b4d"/></svg>
+        <div><b class="today">--.-°C</b><small class="best"></small></div>
+      </div>
+    </header>
     <img class="hero px" src="img/hero.jpg" alt="두뇌 스트레칭 — 너구리와 고양이가 있는 오락실">
     <nav class="cats px"></nav>
-    <div class="test-glow"><a class="test-btn px" href="#test"><svg viewBox="0 0 11 12" width="30" height="33" shape-rendering="crispEdges" aria-hidden="true"><path d="M4 0h3v1h-1v1h2v1h1v1h1v1h1v4h-1v1h-1v1h-1v1h-5v-1h-1v-1h-1v-1h-1v-4h1v-1h1v-1h1v-1h2v-1h-1z" fill="#1a1030"/><path d="M4 3h3v1h1v1h1v4h-1v1h-1v1h-3v-1h-1v-1h-1v-4h1v-1h1z" fill="#fdf8ec"/><path d="M5 4h1v3h2v1h-3z" fill="#ec4a32"/></svg>매일 3분 테스트</a></div>
-    <p class="best-temp"></p>
     <papadog-podium game="brain" href="../friends/"></papadog-podium>
+    <div class="dock"><a class="cta" href="#test"><svg viewBox="0 0 11 12" width="30" height="33" shape-rendering="crispEdges" aria-hidden="true"><path d="M4 0h3v1h-1v1h2v1h1v1h1v1h1v4h-1v1h-1v1h-1v1h-5v-1h-1v-1h-1v-1h-1v-4h1v-1h1v-1h1v-1h2v-1h-1z" fill="#1a1030"/><path d="M4 3h3v1h1v1h1v4h-1v1h-1v1h-3v-1h-1v-1h-1v-4h1v-1h1z" fill="#fdf8ec"/><path d="M5 4h1v3h2v1h-3z" fill="#ec4a32"/></svg>매일 3분 테스트</a></div>
   </main>
 
   <main class="cat" hidden>
-    <div class="top">
-      <a class="back px" href="#" aria-label="처음으로">‹</a>
+    <header class="hud">
+      <a class="back" href="#" aria-label="처음으로">‹</a>
       <div class="chip px"><img alt=""><span></span></div>
-    </div>
-    <div class="talk cat-talk"><div class="face px"><img src="img/raccoon.png" alt=""></div><div class="bubble px"><span class="line"></span></div></div>
+    </header>
+    <div class="talk"><div class="face px"><img src="img/raccoon.png" alt=""></div><div class="bubble px"><span class="line"></span></div></div>
     <ul class="list"></ul>
   </main>
 
   <main class="play" hidden>
-    <div class="top">
-      <a class="back px quit" href="#" aria-label="그만하기">‹</a>
+    <header class="hud">
+      <a class="back quit" href="#" aria-label="그만하기">‹</a>
       <div class="chip px"><img alt=""><span></span></div>
       <div class="title"></div>
       <div class="score"><small>점수</small><b>0</b></div>
-    </div>
+    </header>
     <div class="timer"><div class="bar px"></div><div class="time">0:36</div></div>
-    <div class="talk"><div class="face px"><img alt=""></div><div class="bubble px"><span class="line"></span><small class="hint"></small></div></div>
-    <div class="panel px"><div class="stage"></div><div class="flash"></div><div class="pop"></div></div>
+    <div class="panel"><div class="stage"></div><div class="flash"></div><div class="pop"></div></div>
     <div class="pad"></div>
     <div class="foot"><div class="lv">레벨 <span class="lv-dots"></span></div><div class="combo"></div></div>
-    <div class="card-layer" hidden><div class="card px"></div></div>
+    <div class="card-layer" hidden><div class="card"></div></div>
   </main>
 </body>
 </html>

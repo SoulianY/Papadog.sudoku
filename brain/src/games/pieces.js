@@ -50,7 +50,7 @@ export default {
   round(r) {
     const m = make(r.level, r.rng);
     const box = h('div.pz');
-    r.stage.append(box);
+    r.stage.append(h('div.q', {}, '끌어서 채우고, 톡 해서 돌려!'), box);
     r.pad.append(btn('넘기기', () => r.wrong(), 'small'));
     const W = box.clientWidth, H = box.clientHeight;
     const cs = Math.floor(Math.min(40, W / 8, H / 10));

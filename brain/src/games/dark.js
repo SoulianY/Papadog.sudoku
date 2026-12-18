@@ -25,7 +25,7 @@ export default {
     const m = make(r.level, r.rng);
     const box = h('div.dark');
     const lamp = h('div.lamp');
-    r.stage.append(box);
+    r.stage.append(h('div.q', { html: '가장 <b>많은</b> 동물은?' }), box);
     for (const k of shuffle(r.rng, m.kinds)) r.pad.append(btn(sprite(k, 36), () => (k === m.answer ? r.right() : r.wrong())));
     const W = box.clientWidth, H = box.clientHeight, S = 34;
     const walkers = shuffle(r.rng, m.kinds.flatMap((k, i) => Array(m.counts[i]).fill(k))).map((k) => {
