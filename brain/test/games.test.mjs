@@ -3,7 +3,8 @@ import assert from 'node:assert/strict';
 import { CATS, GAMES } from '../src/games/index.js';
 import { seeded } from '../src/rand.js';
 import { count, rotate } from '../src/iso.js';
-import { sameFace } from '../src/art.js';
+import { existsSync } from 'node:fs';
+import { sameFace, SPRITES, THINGS, ANIMALS, FACE } from '../src/art.js';
 import * as mole from '../src/games/mole.js';
 import * as dark from '../src/games/dark.js';
 import * as blur from '../src/games/blur.js';
@@ -24,6 +25,12 @@ import * as rail from '../src/games/rail.js';
 import * as patch from '../src/games/patch.js';
 import * as diff from '../src/games/diff.js';
 import * as topview from '../src/games/topview.js';
+
+test('every picture has its cut-out file', () => {
+  const ids = [...THINGS, ...ANIMALS, ...FACE.animal, ...sort.TOPICS.flatMap((t) => t.ids)];
+  for (const id of ids) assert.ok(existsSync(new URL(`../img/s/${id}.png`, import.meta.url)), id);
+  for (const id of [...THINGS, ...ANIMALS]) assert.ok(SPRITES[id], id);
+});
 
 // Every level, many seeds.
 function each(mod, check) {

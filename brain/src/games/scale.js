@@ -33,6 +33,6 @@ export default {
         h('div.beam', {}, h('div.pan.l', { html: sprite(a, sz) }), h('div.pan.r', { html: sprite(b, sz) })), h('div.post'));
     });
     r.stage.append(h('div.q', { html: m.ask === 'heavy' ? '가장 <b>무거운</b> 것은?' : '가장 <b>가벼운</b> 것은?' }), h('div.scales', {}, scales));
-    for (const id of shuffle(r.rng, m.items)) r.pad.append(btn(sprite(id, 42), () => (id === m.answer ? r.right() : r.wrong())));
+    for (const id of shuffle(r.rng, m.items)) r.pad.append(btn(sprite(id, 48), () => (id === m.answer ? r.right() : r.wrong())));
   },
 };

@@ -2,22 +2,21 @@
 // daily test (#test: one random minigame from each category, then the brain temperature).
 import { CATS, GAMES } from './games/index.js';
 import { run, DURATION } from './play.js';
-import { h, btn } from './ui.js';
+import { h, btn, onTap } from './ui.js';
 import { load, saveGame, saveTest, temperature, today, STAR } from './store.js';
 
-// TEMPORARY: design drafts (?draft=b / c), removed once one is chosen.
-document.documentElement.dataset.draft = new URLSearchParams(location.search).get('draft') ?? 'a';
 const $ = (s, root = document) => root.querySelector(s);
 const screens = { home: $('main.home'), cat: $('main.cat'), play: $('main.play') };
 const P = screens.play;
 const view = {
-  score: $('.score b', P), bar: $('.bar', P), time: $('.time', P), lv: $('.lv-dots', P), combo: $('.combo', P),
+  score: $('.score b', P), time: $('.time', P), combo: $('.combo', P),
+  lv: $('.stagebar .lv', P), fill: $('.stagebar .fill', P), stars: [...P.querySelectorAll('.stagebar .stars i')],
   stage: $('.stage', P), pad: $('.pad', P), flash: $('.flash', P), pop: $('.pop', P),
 };
 const catOf = (id) => CATS.find((c) => c.id === id);
 const gameOf = (id) => GAMES.find((g) => g.id === id);
-const WHO = { raccoon: 'img/raccoon.svg', cat: 'img/cat.svg' };
-let stop = null; // stops the minigame on screen
+const WHO = { raccoon: 'img/s/raccoon.png', cat: 'img/s/cat.png' };
+let game = null; // the minigame on screen: { stop, pause, resume }
 
 function showScreen(name) {
   for (const [k, el] of Object.entries(screens)) el.hidden = k !== name;
@@ -66,20 +65,41 @@ function card(...kids) {
 }
 const closeCard = () => { $('.card-layer', P).hidden = true; };
 
+let current = null; // the minigame's definition, for the hint button
 function setup(g) {
+  current = g;
   P.dataset.cat = g.cat;
   P.dataset.game = g.id;
-  const c = catOf(g.cat);
-  $('.chip img', P).src = c.icon;
-  $('.chip span', P).textContent = c.name;
+  $('.area', P).textContent = `${catOf(g.cat).name} 영역`;
   $('.title', P).textContent = g.name;
+  $('.who', P).src = WHO[g.who];
+  const bubble = $('.bubble', P);
+  bubble.innerHTML = g.line;
+  bubble.classList.remove('tip');
+  const t = today();
+  $('.temp-pill b', P).textContent = t ? `${t.toFixed(1)}°C` : '--.-°C';
+  $('.best b', P).textContent = (load().games[g.id] ?? 0).toLocaleString();
   view.stage.replaceChildren();
   view.pad.replaceChildren();
   view.flash.replaceChildren();
-  view.score.textContent = '0';
+  view.score.innerHTML = '<i>00,00</i>0';
   view.combo.textContent = '';
-  view.time.textContent = `0:${DURATION}`;
+  view.time.textContent = `${DURATION.toFixed(1)}s`;
 }
+
+// Bottom bar: pause (the round on screen is dropped; resuming deals a new one) and hint (the bubble says it).
+onTap($('.pause', P), () => {
+  if (!game) return;
+  game.pause();
+  card(h('h2', {}, '일시정지'), btn('계속하기', () => { closeCard(); game?.resume(); }, 'cta'),
+    btn('그만하기', () => { location.hash = $('.quit', P).getAttribute('href'); }, 'ghost'));
+});
+onTap($('.hint', P), () => {
+  const bubble = $('.bubble', P);
+  const tip = !bubble.classList.contains('tip');
+  bubble.innerHTML = tip ? current.hint : current.line;
+  bubble.classList.toggle('tip', tip);
+});
 
 // A number that counts up from 0 (results feel earned).
 function countUp(to, fmt, cls = '') {
@@ -109,8 +129,8 @@ function practice(id) {
   const go = () => {
     setup(g);
     ready(g, `${catOf(g.cat).name} · 36초`, () => {
-      stop = run(g, view, (score) => {
-        stop = null;
+      game = run(g, view, (score) => {
+        game = null;
         const before = load().games[g.id] ?? 0;
         const best = saveGame(g.id, score);
         const record = score > before && before > 0;
@@ -135,8 +155,8 @@ function test() {
     const g = picks[i];
     setup(g);
     ready(g, `매일 3분 테스트 · ${i + 1}/5 · ${catOf(g.cat).name}`, () => {
-      stop = run(g, view, (score) => {
-        stop = null;
+      game = run(g, view, (score) => {
+        game = null;
         scores.push(score);
         saveGame(g.id, score);
         if (i + 1 < picks.length) {
@@ -161,8 +181,8 @@ function test() {
 }
 
 function route() {
-  stop?.();
-  stop = null;
+  game?.stop();
+  game = null;
   closeCard();
   const [kind, id] = location.hash.slice(1).split('/');
   if (kind === 'cat') category(id);

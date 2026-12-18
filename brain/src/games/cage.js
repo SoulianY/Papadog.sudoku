@@ -1,6 +1,5 @@
 // 기억 · 새장 셔플: see which cage has the bird, then follow it while the covered cages swap places.
 import { h, onTap } from '../ui.js';
-import { sprite } from '../art.js';
 import { int } from '../rand.js';
 
 export function make(level, rng) {
@@ -22,13 +21,14 @@ export function follow(m) {
   return slot;
 }
 
-const CAGE = '<svg viewBox="0 0 64 72"><g stroke="#1a1030" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"><circle cx="32" cy="7" r="4" fill="none" stroke="#c99a12" stroke-width="3"/><path d="M8 62V30C8 16 18 10 32 10s24 6 24 20v32z" fill="#2a1d48"/><path d="M17 62V24M26 62V12M38 62V12M47 62V24M8 30h48M8 46h48" fill="none" stroke="#ffd23f" stroke-width="3"/><path d="M8 62V30C8 16 18 10 32 10s24 6 24 20v32" fill="none" stroke="#c99a12" stroke-width="3.5"/><rect x="3" y="61" width="58" height="9" rx="4.5" fill="#c99a12"/></g></svg>';
+// Cut-outs from the mockup: an empty cage, and the same cage with the bluebird inside.
+const CAGE = '<img class="cage-pic" src="img/s/cage-empty.png" alt="" draggable="false"><img class="bird" src="img/s/cage-bird.png" alt="" draggable="false">';
 
 export default {
   id: 'cage', cat: 'memory', name: '새장 셔플', who: 'cat',
-  thumb: CAGE,
+  thumb: '<img src="img/s/cage-bird.png" alt="">',
   desc: '새가 든 새장을 눈으로 끝까지 따라가기',
-  line: '새가 든 새장을 잘 봐!<br>섞여도 끝까지 따라가', hint: '천이 씌워지면 새장이 자리를 바꿔요',
+  line: '새가 든 새장을 잘 봐!<br>섞여도 끝까지 따라가', hint: '새가 숨으면 새장이 자리를 바꿔요',
   round(r) {
     const m = make(r.level, r.rng);
     const box = h('div.cages');
@@ -36,17 +36,18 @@ export default {
     r.stage.append(q, box);
     const W = box.clientWidth, H = box.clientHeight;
     const cols = m.n <= 3 ? m.n : Math.ceil(m.n / 2), rows = m.n <= 3 ? 1 : 2;
-    const size = Math.min(86, W / cols - 14, H / rows - 36);
+    const size = Math.min(92, W / cols - 14, (H / rows - 30) / 1.55), ch = size * 1.55;
     const slots = Array.from({ length: m.n }, (_, i) => {
       const c = i % cols, row = Math.floor(i / cols), inRow = row === rows - 1 ? m.n - cols * (rows - 1) : cols;
       const x0 = (W - inRow * (size + 14)) / 2;
-      return [x0 + c * (size + 14) + 7, (H - rows * (size + 36)) / 2 + row * (size + 36) + 32];
+      return [x0 + c * (size + 14) + 7, (H - rows * (ch + 30)) / 2 + row * (ch + 30) + 26];
     });
     // Each row of cages hangs from a rod.
-    for (let row = 0; row < rows; row++) box.append(h('div.rod', { style: { top: `${slots[row * cols][1] - 30}px` } }));
+    for (let row = 0; row < rows; row++) box.append(h('div.rod', { style: { top: `${slots[row * cols][1] - 14}px` } }));
     const cages = slots.map((_, i) => {
-      const el = h('div.cage', { html: CAGE }, h('div.bird', { html: sprite('chick', size * 0.42) }), h('div.cloth'));
-      el.style.width = el.style.height = `${size}px`;
+      const el = h('div.cage', { html: CAGE });
+      el.style.width = `${size}px`;
+      el.style.height = `${ch}px`;
       if (i === m.bird) el.classList.add('has');
       box.append(el);
       return { el, slot: i };

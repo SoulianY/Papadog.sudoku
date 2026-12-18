@@ -1,10 +1,12 @@
 // 직감 · 손전등 숲: animals wander in the dark; drag the torch to see them, then pick the kind there is most of.
 import { h, btn } from '../ui.js';
-import { sprite, ANIMALS } from '../art.js';
+import { sprite } from '../art.js';
 import { int, sample, shuffle } from '../rand.js';
 
+const WALKERS = ['deer', 'rabbit', 'fox', 'owlet', 'pigeon', 'bee'];
+
 export function make(level, rng) {
-  const kinds = sample(rng, ANIMALS.filter((a) => a !== 'fish'), level >= 6 ? 4 : 3);
+  const kinds = sample(rng, WALKERS, level >= 6 ? 4 : 3);
   const total = Math.min(16, 6 + level);
   for (;;) {
     const counts = kinds.map(() => 1);
@@ -18,7 +20,7 @@ export function make(level, rng) {
 
 export default {
   id: 'dark', cat: 'intuition', name: '손전등 숲', who: 'raccoon',
-  thumb: sprite('owl'),
+  thumb: sprite('owlet'),
   desc: '어둠 속 동물을 비춰 보고 가장 많은 동물 고르기',
   line: '손가락으로 숲을 비춰 봐!<br>가장 많은 동물은?', hint: '동물들이 계속 돌아다녀요',
   round(r) {
@@ -26,7 +28,7 @@ export default {
     const box = h('div.dark');
     const lamp = h('div.lamp');
     r.stage.append(h('div.q', { html: '가장 <b>많은</b> 동물은?' }), box);
-    for (const k of shuffle(r.rng, m.kinds)) r.pad.append(btn(sprite(k, 36), () => (k === m.answer ? r.right() : r.wrong())));
+    for (const k of shuffle(r.rng, m.kinds)) r.pad.append(btn(sprite(k, 46), () => (k === m.answer ? r.right() : r.wrong())));
     const W = box.clientWidth, H = box.clientHeight, S = 34;
     const walkers = shuffle(r.rng, m.kinds.flatMap((k, i) => Array(m.counts[i]).fill(k))).map((k) => {
       const el = h('div.walker', { html: sprite(k, S) });

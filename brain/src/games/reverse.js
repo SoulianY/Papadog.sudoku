@@ -25,11 +25,11 @@ export default {
     const slots = m.seq.map(() => h('div.slotbox'));
     r.stage.append(q, show, h('div.slots', {}, slots));
     const keys = shuffle(r.rng, m.pool).map((id) => {
-      const b = btn(sprite(id, 34), () => {
+      const b = btn(sprite(id, 46), () => {
         if (!r.live || keys[0].disabled) return;
         const at = got.length;
         tone(NOTES[m.pool.indexOf(id)]);
-        slots[at].innerHTML = sprite(id, 28);
+        slots[at].innerHTML = sprite(id, 30);
         got.push(id);
         if (id !== m.answer[at]) return r.wrong();
         if (got.length === m.answer.length) r.right();

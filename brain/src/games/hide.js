@@ -13,14 +13,14 @@ export function make(level, rng) {
 
 export default {
   id: 'hide', cat: 'memory', name: '카드 속 동물', who: 'raccoon',
-  thumb: sprite('frog'),
+  thumb: '<img src="img/s/card-back.png" alt="">',
   desc: '잠깐 본 카드 속 동물의 자리 찾기',
   line: '동물들 자리를 기억해!<br>곧 카드가 뒤집혀', hint: '물어보는 동물은 한 마리뿐이에요',
   round(r) {
     const m = make(r.level, r.rng);
     const q = h('div.q', {}, '잘 봐 둬!');
     const size = m.cols === 3 ? 74 : 62;
-    const cards = m.cards.map((id) => h('div.mcard.open', { style: { width: `${size}px`, height: `${size * 1.15}px` }, html: sprite(id, size * 0.7) }));
+    const cards = m.cards.map((id) => h('div.mcard.open', { style: { width: `${size}px`, height: `${size * 1.42}px` }, html: sprite(id, size * 0.7) }));
     r.stage.append(q, h('div.mcards', { style: { gridTemplateColumns: `repeat(${m.cols}, ${size}px)` } }, cards));
     r.after(m.show, () => {
       cards.forEach((c) => c.classList.remove('open'));

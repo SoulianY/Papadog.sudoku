@@ -1,16 +1,16 @@
 // 분석 · 주제 골라 담기: pictures fall; tap only the ones that fit the topic before they drop away.
 import { h, onTap, josa } from '../ui.js';
-import { sprite, ANIMALS } from '../art.js';
+import { sprite, THINGS, ANIMALS } from '../art.js';
 import { pick, int, shuffle } from '../rand.js';
 
 export const TOPICS = [
-  { name: '과일', ids: ['apple', 'banana', 'cherry', 'grape'] },
+  { name: '과일', ids: ['apple', 'strawberry', 'watermelon', 'banana', 'grape'] },
   { name: '동물', ids: ANIMALS },
-  { name: '빨간 것', ids: ['apple', 'cherry', 'heart'] },
-  { name: '노란 것', ids: ['banana', 'star', 'bell', 'chick'] },
-  { name: '물에 사는 것', ids: ['fish', 'frog'] },
+  { name: '빨간 것', ids: ['apple', 'strawberry', 'car', 'helicopter'] },
+  { name: '노란 것', ids: ['banana', 'star', 'bell', 'key', 'bee'] },
+  { name: '하늘을 나는 것', ids: ['owlet', 'eagle', 'pigeon', 'bee', 'helicopter'] },
 ];
-const ALL = ['apple', 'banana', 'cherry', 'grape', 'star', 'bell', 'heart', ...ANIMALS];
+const ALL = [...THINGS, ...ANIMALS];
 
 export function make(level, rng) {
   const topic = pick(rng, TOPICS);

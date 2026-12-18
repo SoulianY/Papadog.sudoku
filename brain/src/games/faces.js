@@ -4,9 +4,9 @@ import { face, FACE, FACE_KEYS, sameFace } from '../art.js';
 import { int, pick, shuffle } from '../rand.js';
 
 const randomFace = (rng) => Object.fromEntries(FACE_KEYS.map((k) => [k, int(rng, 0, FACE[k].length - 1)]));
-// Stored as indexes; face() reads hat/glasses/beard values by index.
-const look = (f) => ({ ...f, glasses: FACE.glasses[f.glasses], beard: FACE.beard[f.beard], hat: f.hat === 0 ? null : f.hat });
-export const ASK = { glasses: '안경 쓴', hat: '모자 쓴', beard: '수염 난' };
+// Stored as indexes (0 = without); face() takes the values.
+const look = (f) => Object.fromEntries(FACE_KEYS.map((k) => [k, FACE[k][f[k]]]));
+export const ASK = { glasses: '안경 쓴', hat: '모자 쓴', tie: '나비넥타이 맨' };
 
 export function make(level, rng) {
   const n = Math.min(8, 3 + Math.floor(level / 2));
@@ -32,16 +32,16 @@ export function make(level, rng) {
 
 export default {
   id: 'faces', cat: 'memory', name: '창밖 얼굴', who: 'cat',
-  thumb: face(look({ skin: 0, hair: 1, glasses: 1, hat: 1, beard: 0 })),
+  thumb: face(look({ animal: 1, glasses: 1, hat: 0, tie: 0 }), 64),
   desc: '창밖으로 스쳐 간 얼굴을 기억해서 맞히기',
-  line: '창밖을 지나가는 얼굴을<br>잘 기억해 둬!', hint: '안경·모자·수염·머리색을 봐요',
+  line: '기차 창문으로 지나가는 얼굴을<br>잘 기억해 둬!', hint: '동물과 안경·모자·나비넥타이를 봐요',
   round(r) {
     const m = make(r.level, r.rng);
-    const strip = h('div.strip', {}, m.seen.map((f) => h('div.facebox', { html: face(look(f), 58) })));
+    const strip = h('div.strip', {}, m.seen.map((f) => h('div.facebox', { html: face(look(f), 76) })));
     const win = h('div.window', {}, strip);
     const q = h('div.q', {}, '지나가요!');
     r.stage.append(q, h('div.train', {}, win));
-    const W = win.clientWidth, L = m.seen.length * 74;
+    const W = win.clientWidth, L = m.seen.length * 92;
     let x = W;
     r.frame((dt) => {
       x -= ((W + L) / m.pass) * dt;
@@ -52,8 +52,8 @@ export default {
         q.textContent = '지나간 얼굴은?';
         for (const f of m.choices) r.pad.append(btn(face(look(f), 64), () => (sameFace(f, m.answer) ? r.right() : r.wrong())));
       } else {
-        q.innerHTML = `<b>${ASK[m.feat]}</b> 사람은 몇 명?`;
-        for (const c of m.choices) r.pad.append(btn(`${c}명`, () => (c === m.answer ? r.right() : r.wrong())));
+        q.innerHTML = `<b>${ASK[m.feat]}</b> 동물은 몇 마리?`;
+        for (const c of m.choices) r.pad.append(btn(`${c}마리`, () => (c === m.answer ? r.right() : r.wrong())));
       }
       return false;
     });

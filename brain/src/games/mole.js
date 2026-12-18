@@ -27,13 +27,18 @@ export default {
   line: '보기 그림을 든 두더지만<br>빨리 톡!', hint: '엉뚱한 두더지를 누르면 레벨이 내려가요',
   round(r) {
     const m = make(r.level, r.rng);
+    const field = h('div.holes');
     const holes = Array.from({ length: 6 }, () => {
       const item = h('div.mole-item');
-      const hole = h('div.hole', {}, h('div.mole', {}, item, h('div.mole-head')));
+      const hole = h('div.hole', {}, h('div.mole', {}, h('img', { src: 'img/s/mole.png', alt: '', draggable: 'false' }), item));
       return { hole, item, up: false, kind: null };
     });
-    r.stage.append(h('div.q', {}, '이 그림만 톡!'), h('div.tilebox', { style: { padding: '6px' }, html: sprite(m.target, 52) }),
-      h('div.holes', {}, holes.map((x) => x.hole)));
+    r.stage.append(h('div.q', { html: `TARGET: ${sprite(m.target, 30)} <b>${SPRITES[m.target].name}</b>` }), field);
+    // Two columns, three rows of mole units (the picture is 266×216), as big as the board allows.
+    const w = Math.floor(Math.min(field.clientWidth / 2 - 8, ((field.clientHeight / 3 - 6) * 266) / 216));
+    field.style.gridTemplateColumns = `repeat(2, ${w}px)`;
+    field.style.gridAutoRows = `${Math.floor((w * 216) / 266)}px`;
+    field.append(...holes.map((x) => x.hole));
     let shown = 0;
     const down = (x) => { x.up = false; x.hole.classList.remove('up', 'good', 'bad'); };
     holes.forEach((x) => onTap(x.hole, () => {
@@ -47,7 +52,7 @@ export default {
         const x = pick(r.rng, free);
         x.kind = r.rng() < m.odds ? m.target : pick(r.rng, m.decoys);
         if (x.kind === m.target) shown++;
-        x.item.innerHTML = sprite(x.kind, 40);
+        x.item.innerHTML = sprite(x.kind, w * 0.3);
         x.up = true;
         x.hole.classList.add('up');
         r.after(m.up, () => { if (x.up) down(x); });
