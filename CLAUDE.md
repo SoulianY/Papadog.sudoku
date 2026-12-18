@@ -31,6 +31,7 @@ CSS 끝의 `html { touch-action: manipulation; }`, README 표와 섹션. 판을 
 ## 디자인
 
 - 화면을 만들거나 다듬을 때는 저장소의 `frontend-design` 스킬(`.claude/skills/frontend-design/`, anthropics/skills에서 가져옴)을 쓴다.
+- 게임을 만들 때(타이틀·로비·인게임 HUD·결과창 등 게임 화면)는 `mobile-game-ui-designer` 스킬(`.claude/skills/mobile-game-ui-designer/`, 사용자 제공)을 쓴다.
 
 ## 사용자가 고친 것에서 얻은 원칙
 
