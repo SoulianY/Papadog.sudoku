@@ -20,9 +20,9 @@ export default {
   line: '나온 순서를 기억했다가<br><b>거꾸로</b> 눌러!', hint: '그림마다 소리가 달라요',
   round(r) {
     const m = make(r.level, r.rng);
-    const show = h('div.tilebox.px.showbox');
+    const show = h('div.tilebox.showbox');
     const q = h('div.q', {}, '잘 보고 들어!');
-    const slots = m.seq.map(() => h('div.slotbox.px'));
+    const slots = m.seq.map(() => h('div.slotbox'));
     r.stage.append(q, show, h('div.slots', {}, slots));
     const keys = shuffle(r.rng, m.pool).map((id) => {
       const b = btn(sprite(id, 34), () => {

@@ -22,7 +22,7 @@ export function follow(m) {
   return slot;
 }
 
-const CAGE = '<svg viewBox="0 0 16 18" shape-rendering="crispEdges"><path d="M7 0h2v2h-2zM4 2h8v1h2v1h1v1h1v12h-16v-12h1v-1h1v-1h2z" fill="#c99a12"/><path d="M5 3h6v1h2v1h1v11h-12v-11h1v-1h2z" fill="#2a1d48"/><path d="M4 5h1v11h-1zM7 4h1v12h-1zM10 4h1v12h-1zM13 5h1v11h-1z" fill="#ffd23f"/><path d="M0 16h16v2h-16z" fill="#a0740a"/></svg>';
+const CAGE = '<svg viewBox="0 0 64 72"><g stroke="#1a1030" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"><circle cx="32" cy="7" r="4" fill="none" stroke="#c99a12" stroke-width="3"/><path d="M8 62V30C8 16 18 10 32 10s24 6 24 20v32z" fill="#2a1d48"/><path d="M17 62V24M26 62V12M38 62V12M47 62V24M8 30h48M8 46h48" fill="none" stroke="#ffd23f" stroke-width="3"/><path d="M8 62V30C8 16 18 10 32 10s24 6 24 20v32" fill="none" stroke="#c99a12" stroke-width="3.5"/><rect x="3" y="61" width="58" height="9" rx="4.5" fill="#c99a12"/></g></svg>';
 
 export default {
   id: 'cage', cat: 'memory', name: '새장 셔플', who: 'cat',
@@ -51,7 +51,7 @@ export default {
       box.append(el);
       return { el, slot: i };
     });
-    const put = (c, ms) => { c.el.style.transition = `transform ${ms}ms steps(${Math.max(4, Math.round(ms / 40))})`; c.el.style.transform = `translate(${slots[c.slot][0]}px, ${slots[c.slot][1]}px)`; };
+    const put = (c, ms) => { c.el.style.transition = `transform ${ms}ms ease-in-out`; c.el.style.transform = `translate(${slots[c.slot][0]}px, ${slots[c.slot][1]}px)`; };
     cages.forEach((c) => put(c, 0));
     let k = 0;
     const swap = () => {

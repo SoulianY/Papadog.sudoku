@@ -38,7 +38,7 @@ export default {
   round(r) {
     const m = make(r.level, r.rng);
     const strip = h('div.strip', {}, m.seen.map((f) => h('div.facebox', { html: face(look(f), 58) })));
-    const win = h('div.window.px', {}, strip);
+    const win = h('div.window', {}, strip);
     const q = h('div.q', {}, '지나가요!');
     r.stage.append(q, h('div.train', {}, win));
     const W = win.clientWidth, L = m.seen.length * 74;

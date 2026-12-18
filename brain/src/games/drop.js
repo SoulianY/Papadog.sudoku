@@ -24,7 +24,7 @@ export function reachable(col, want) {
 
 export default {
   id: 'drop', cat: 'analysis', name: '블록 덜기', who: 'raccoon',
-  thumb: `<svg viewBox="0 0 7 7" shape-rendering="crispEdges"><g stroke="#1a1030" stroke-width=".25">${[[1, 5, 0], [1, 4, 2], [3, 5, 1], [3, 4, 3], [3, 3, 0], [5, 5, 2]].map(([x, y, c]) => `<rect x="${x - 0.5}" y="${y - 0.5}" width="1.5" height="1" fill="${COLORS[c]}"/>`).join('')}</g></svg>`,
+  thumb: `<svg viewBox="0 0 7 7"><g stroke="#1a1030" stroke-width=".25" stroke-linejoin="round">${[[1, 5, 0], [1, 4, 2], [3, 5, 1], [3, 4, 3], [3, 3, 0], [5, 5, 2]].map(([x, y, c]) => `<rect x="${x - 0.5}" y="${y - 0.5}" width="1.5" height="1" rx=".25" fill="${COLORS[c]}"/>`).join('')}</g></svg>`,
   desc: '블록을 빼서 떨어뜨려 보기와 똑같이 만들기',
   line: '필요 없는 블록을 톡!<br>보기와 똑같이 만들어', hint: '블록을 빼면 위의 블록이 떨어져요',
   round(r) {
@@ -44,7 +44,7 @@ export default {
         if (cols.every((c, i) => c.join() === m.target[i].join())) r.right();
       })));
     };
-    r.stage.append(h('div.q', {}, '이 모양으로!'), h('div.tilebox.px', { style: { padding: '6px 10px' } }, mini(m.target, 14)), board);
+    r.stage.append(h('div.q', {}, '이 모양으로!'), h('div.tilebox', { style: { padding: '6px 10px' } }, mini(m.target, 14)), board);
     draw();
   },
 };

@@ -22,7 +22,7 @@ export default {
   round(r) {
     const m = make(r.level, r.rng);
     const tube = h('div.tube');
-    r.stage.append(h('div.q', {}, '어느 색이 더 많을까?'), h('div.pour', {}, tube, h('div.box.px', {}, '?')));
+    r.stage.append(h('div.q', {}, '어느 색이 더 많을까?'), h('div.pour', {}, tube, h('div.box', {}, '?')));
     let i = 0;
     const drop = () => {
       const el = h(`i.ball.${m.seq[i++]}`);

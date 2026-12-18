@@ -29,7 +29,7 @@ export default {
     let found = 0;
     const count = () => { left.innerHTML = `다른 곳 <b>${m.diffs.length - found}</b>개 남음`; };
     count();
-    const pics = [m.a, m.b].map((scene) => h('div.scene.px', { style: { gridTemplateColumns: `repeat(${m.cols}, ${cs}px)`, gridAutoRows: `${cs}px` } },
+    const pics = [m.a, m.b].map((scene) => h('div.scene', { style: { gridTemplateColumns: `repeat(${m.cols}, ${cs}px)`, gridAutoRows: `${cs}px` } },
       scene.map((id, i) => h('div.spot', { style: { transform: `translate(${m.jitter[i][0]}%, ${m.jitter[i][1]}%)` }, html: id ? sprite(id, sz) : '' }))));
     pics.forEach((pic) => pic.querySelectorAll('.spot').forEach((el, i) => onTap(el, () => {
       if (!r.live || el.classList.contains('found')) return;

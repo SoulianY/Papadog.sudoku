@@ -32,7 +32,7 @@ export default {
       const hole = h('div.hole', {}, h('div.mole', {}, item, h('div.mole-head')));
       return { hole, item, up: false, kind: null };
     });
-    r.stage.append(h('div.q', {}, '이 그림만 톡!'), h('div.tilebox.px', { style: { padding: '6px' }, html: sprite(m.target, 52) }),
+    r.stage.append(h('div.q', {}, '이 그림만 톡!'), h('div.tilebox', { style: { padding: '6px' }, html: sprite(m.target, 52) }),
       h('div.holes', {}, holes.map((x) => x.hole)));
     let shown = 0;
     const down = (x) => { x.up = false; x.hole.classList.remove('up', 'good', 'bad'); };

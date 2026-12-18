@@ -5,21 +5,14 @@ import { int, pick, shuffle } from '../rand.js';
 const COLORS = ['#ec4a32', '#ffd23f', '#3a6fe0', '#58c561', '#b44be8', '#ff9ec0'];
 
 // A balloon shows a number or, at higher levels, a small sum; values are all different.
-// A pixel balloon: body, shine, knot and a wiggly string, outlined.
-const SHAPE = ['...####...', '.########.', '##########', '##########', '##########', '##########', '.########.', '..######..', '...####...', '....##....', '...####...'];
+// A balloon: body, shade, shine, knot and a curly string, outlined.
 function art(color) {
-  const at = (x, y) => SHAPE[y]?.[x] === '#';
-  const px = (x, y, fill) => `<rect x="${x + 1}" y="${y + 1}" width="1.02" height="1.02" fill="${fill}"/>`;
-  let out = '';
-  for (let y = -1; y <= SHAPE.length; y++) for (let x = -1; x <= 10; x++) {
-    if (at(x, y)) {
-      out += px(x, y, color);
-      if (x + y > 11 && y < 9) out += px(x, y, 'rgba(0,0,0,.22)'); // shade, lower right
-      if ((x === 2 && y > 0 && y < 4) || (x === 3 && y === 1)) out += px(x, y, '#fff'); // shine
-    } else if ([[1, 0], [-1, 0], [0, 1], [0, -1]].some(([dx, dy]) => at(x + dx, y + dy))) out += px(x, y, '#1a1030');
-  }
-  out += '<path d="M6 13h1v1h-1zM5 14h1v1h-1zM6 15h1v1h-1zM5 16h1v1h-1z" fill="#c9cff0"/>';
-  return `<svg viewBox="0 0 12 17" width="100%" height="100%" shape-rendering="crispEdges">${out}</svg>`;
+  return `<svg viewBox="0 0 60 86" width="100%" height="100%"><g stroke="#1a1030" stroke-width="3.5" stroke-linejoin="round" stroke-linecap="round">
+    <path d="M30 70c-4 6 6 8 1 13" fill="none" stroke="#c9cff0" stroke-width="2.5"/>
+    <path d="M30 66l-5 7h10z" fill="${color}"/>
+    <path d="M30 4C15 4 5 16 5 31c0 18 13 31 25 37 12-6 25-19 25-37C55 16 45 4 30 4z" fill="${color}"/></g>
+    <path d="M47 22c5 14 0 30-15 41 13-4 20-16 20-29 0-4-2-9-5-12z" fill="#000" opacity=".18"/>
+    <ellipse cx="18" cy="22" rx="5" ry="9" fill="#fff" opacity=".7" transform="rotate(25 18 22)"/></svg>`;
 }
 
 export function make(level, rng) {
@@ -62,7 +55,7 @@ export default {
         if (b.v !== m.order[i]) return r.wrong();
         i++;
         el.classList.add('pop');
-        track.append(h('b.px', {}, String(b.v)));
+        track.append(h('b', {}, String(b.v)));
         if (i === m.order.length) r.right(); else r.hit(0.2);
       });
       return { el, x, y, ph: r.rng() * 6 };

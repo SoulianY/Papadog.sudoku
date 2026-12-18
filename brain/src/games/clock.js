@@ -14,16 +14,16 @@ export function make(level, rng) {
   return { start, delta, back, answer: fmt(end), choices: shuffle(rng, [fmt(end), ...wrong]) };
 }
 
-// A pixel clock face with hands.
+// A clock face with hands.
 export function face(t) {
   const m = ((t % 720) + 720) % 720, a = (m % 60) * 6, b = m / 2;
-  const tick = (i) => { const r = (i * 30 * Math.PI) / 180; return `<rect x="${49 + Math.sin(r) * 38}" y="${49 - Math.cos(r) * 38}" width="${i % 3 ? 2 : 4}" height="${i % 3 ? 2 : 4}" fill="#2a2140"/>`; };
-  return `<svg viewBox="0 0 100 100" width="100%" height="100%" shape-rendering="crispEdges">
+  const tick = (i) => { const r = (i * 30 * Math.PI) / 180, s = Math.sin(r), c = Math.cos(r), k = i % 3 ? 4 : 7; return `<path d="M${50 + s * 40} ${50 - c * 40}L${50 + s * (40 - k)} ${50 - c * (40 - k)}" stroke="#2a2140" stroke-width="${i % 3 ? 2.5 : 4}" stroke-linecap="round"/>`; };
+  return `<svg viewBox="0 0 100 100" width="100%" height="100%">
     <circle cx="50" cy="50" r="46" fill="#fbf7ee" stroke="#2a2140" stroke-width="5"/>${Array.from({ length: 12 }, (_, i) => tick(i)).join('')}
     ${[[12, 50, 26], [3, 77, 54], [6, 50, 82], [9, 23, 54]].map(([n, x, y]) => `<text x="${x}" y="${y}" text-anchor="middle" font-family="G" font-weight="700" font-size="12" fill="#2a2140">${n}</text>`).join('')}
-    <rect x="47.5" y="26" width="5" height="25" fill="#2a2140" transform="rotate(${b} 50 50)"/>
-    <rect x="48.5" y="14" width="3" height="37" fill="#ec4a32" transform="rotate(${a} 50 50)"/>
-    <rect x="46" y="46" width="8" height="8" fill="#2a2140"/></svg>`;
+    <path d="M50 50V28" stroke="#2a2140" stroke-width="6" stroke-linecap="round" transform="rotate(${b} 50 50)"/>
+    <path d="M50 54V16" stroke="#ec4a32" stroke-width="3.5" stroke-linecap="round" transform="rotate(${a} 50 50)"/>
+    <circle cx="50" cy="50" r="5" fill="#2a2140"/></svg>`;
 }
 
 export default {

@@ -22,7 +22,7 @@ export function frag(html) {
   return t.content.firstElementChild;
 }
 
-// Game input reacts on touch-down (no click delay); a pixel button.
+// Game input reacts on touch-down (no click delay); a chunky game button.
 export function btn(content, onTap, cls = '') {
   const b = h(`button.btn${cls ? '.' + cls : ''}`, { type: 'button' });
   if (typeof content === 'string' && content.trim().startsWith('<')) b.innerHTML = content;

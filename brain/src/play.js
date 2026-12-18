@@ -10,8 +10,8 @@ import { h } from './ui.js';
 
 export const DURATION = 36;
 const MARK = {
-  ok: '<svg viewBox="0 0 10 10" shape-rendering="crispEdges"><path d="M3 0h4v1h2v2h1v4h-1v2h-2v1h-4v-1h-2v-2h-1v-4h1v-2h2zM3 2v1h-1v4h1v1h4v-1h1v-4h-1v-1z" fill="#46e08a" stroke="#0b4a25" stroke-width=".3"/></svg>',
-  no: '<svg viewBox="0 0 10 10" shape-rendering="crispEdges"><path d="M0 1h1v-1h1v1h1v1h1v1h2v-1h1v-1h1v-1h1v1h1v1h-1v1h-1v1h-1v2h1v1h1v1h1v1h-1v1h-1v-1h-1v-1h-1v-1h-2v1h-1v1h-1v1h-1v-1h-1v-1h1v-1h1v-1h1v-2h-1v-1h-1v-1h-1z" fill="#ff5b4d" stroke="#7a1a12" stroke-width=".3"/></svg>',
+  ok: '<svg viewBox="0 0 100 100"><circle cx="50" cy="50" r="34" fill="none" stroke="#0b4a25" stroke-width="24"/><circle cx="50" cy="50" r="34" fill="none" stroke="#46e08a" stroke-width="13"/></svg>',
+  no: '<svg viewBox="0 0 100 100"><path d="M22 22l56 56M78 22L22 78" stroke="#7a1a12" stroke-width="26" stroke-linecap="round"/><path d="M22 22l56 56M78 22L22 78" stroke="#ff5b4d" stroke-width="14" stroke-linecap="round"/></svg>',
 };
 
 export function run(game, v, onEnd) {

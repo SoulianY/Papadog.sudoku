@@ -44,7 +44,7 @@ export function make(level, rng) {
 
 export default {
   id: 'pieces', cat: 'intuition', name: '조각 퍼즐', who: 'raccoon',
-  thumb: '<svg viewBox="0 0 7 7" shape-rendering="crispEdges"><g stroke="#1a1030" stroke-width=".3"><path d="M1 1h3v1h-2v1h-1z" fill="#b44be8"/><path d="M4 2h2v2h-2z" fill="#ffd23f"/><path d="M1 4h2v1h1v1h-3z" fill="#1fb8c9"/></g></svg>',
+  thumb: '<svg viewBox="0 0 7 7"><g stroke="#1a1030" stroke-width=".3" stroke-linejoin="round"><path d="M1 1h3v1h-2v1h-1z" fill="#b44be8"/><path d="M4 2h2v2h-2z" fill="#ffd23f"/><path d="M1 4h2v1h1v1h-3z" fill="#1fb8c9"/></g></svg>',
   desc: '조각을 끌어다 돌려서 빈 모양을 꽉 채우기',
   line: '조각을 끌어서 빈 모양을<br>딱 맞게 채워!', hint: '조각을 톡 하면 돌아가요',
   round(r) {

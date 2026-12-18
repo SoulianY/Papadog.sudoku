@@ -60,7 +60,7 @@ export default {
     const cs = Math.floor(Math.min(W / m.cols, H / (m.rows + 2), 58));
     const map = h('div.rails', { style: { gridTemplateColumns: `repeat(${m.cols}, ${cs}px)`, gridAutoRows: `${cs}px` } });
     const at = (x, y) => m.path.find((c) => c.x === x && c.y === y);
-    const sign = (row, label) => Array.from({ length: m.cols }, (_, x) => h('div.sign', {}, x === row ? h('b.px', {}, label) : ''));
+    const sign = (row, label) => Array.from({ length: m.cols }, (_, x) => h('div.sign', {}, x === row ? h('b', {}, label) : ''));
     map.append(...sign(m.start, '출발'));
     const cells = new Map();
     for (let y = 0; y < m.rows; y++) for (let x = 0; x < m.cols; x++) {

@@ -30,18 +30,19 @@ export function make(level, rng) {
 
 const svg = (g, size, hole) => {
   const n = g.length, s = size / n;
-  let out = '';
+  const gap = Math.max(1, s * 0.06), rr = s * 0.2;
+  let out = `<rect width="${size}" height="${size}" rx="${rr * 1.5}" fill="#1d1020"/>`;
   g.forEach((row, y) => row.forEach((c, x) => {
     const inHole = hole && x >= hole.x && x < hole.x + hole.k && y >= hole.y && y < hole.y + hole.k;
-    out += `<rect x="${x * s}" y="${y * s}" width="${s + 0.5}" height="${s + 0.5}" fill="${inHole ? '#1d1020' : COLORS[c]}"/>`;
+    if (!inHole) out += `<rect x="${x * s + gap}" y="${y * s + gap}" width="${s - 2 * gap}" height="${s - 2 * gap}" rx="${rr}" fill="${COLORS[c]}"/>`;
   }));
-  if (hole) out += `<rect x="${hole.x * s + 1}" y="${hole.y * s + 1}" width="${hole.k * s - 2}" height="${hole.k * s - 2}" fill="none" stroke="#fbf7ee" stroke-width="2" stroke-dasharray="4 3"/>`;
-  return `<svg viewBox="0 0 ${size} ${size}" width="${size}" height="${size}" shape-rendering="crispEdges">${out}</svg>`;
+  if (hole) out += `<rect x="${hole.x * s + 1}" y="${hole.y * s + 1}" width="${hole.k * s - 2}" height="${hole.k * s - 2}" fill="none" stroke="#fbf7ee" stroke-width="2" stroke-dasharray="4 3" rx="${rr}"/>`;
+  return `<svg viewBox="0 0 ${size} ${size}" width="${size}" height="${size}">${out}</svg>`;
 };
 
 export default {
   id: 'patch', cat: 'perception', name: '빈 조각 찾기', who: 'cat',
-  thumb: '<svg viewBox="0 0 4 4" shape-rendering="crispEdges"><path d="M0 0h4v4h-4z" fill="#3a6fe0"/><path d="M0 0h1v1h-1zM3 0h1v1h-1zM1 1h2v1h-2zM0 3h4v1h-4z" fill="#ffd23f"/><path d="M2 2h1v1h-1z" fill="#1d1020"/></svg>',
+  thumb: `<svg viewBox="0 0 100 100"><rect width="100" height="100" rx="14" fill="#1d1020"/>${[[0, 2, 2, 0], [1, 2, 2, 1], [3, 0, 0, 3], [1, 1, 1, 1]].map((row, y) => row.map((c, x) => (x === 2 && y === 2 ? '' : `<rect x="${x * 25 + 2}" y="${y * 25 + 2}" width="21" height="21" rx="5" fill="${['#ffd23f', '#3a6fe0', '#ec4a32', '#58c561'][c]}"/>`)).join('')).join('')}<rect x="52" y="52" width="21" height="21" rx="5" fill="none" stroke="#fbf7ee" stroke-width="3" stroke-dasharray="5 4"/></svg>`,
   desc: '그림의 빈 곳에 딱 맞는 조각 고르기',
   line: '빈 곳에 맞는 조각은<br>어느 것일까?', hint: '그림은 좌우가 똑같아요',
   round(r) {
@@ -49,6 +50,6 @@ export default {
     r.pad.className = 'pad grid2';
     for (const c of m.choices) r.pad.append(btn(svg(c, 56), () => (c === m.answer ? r.right() : r.wrong())));
     const size = Math.min(230, r.stage.clientHeight - 60);
-    r.stage.append(h('div.q', {}, '빈 곳에 맞는 조각은?'), h('div.tilebox.px', { style: { padding: '8px' }, html: svg(m.pic, size, { x: m.hx, y: m.hy, k: m.k }) }));
+    r.stage.append(h('div.q', {}, '빈 곳에 맞는 조각은?'), h('div.tilebox', { style: { padding: '8px' }, html: svg(m.pic, size, { x: m.hx, y: m.hy, k: m.k }) }));
   },
 };

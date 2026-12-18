@@ -21,7 +21,7 @@ export function make(level, rng) {
 
 export default {
   id: 'scale', cat: 'analysis', name: '저울 추리', who: 'cat',
-  thumb: '<svg viewBox="0 0 16 14" shape-rendering="crispEdges"><path d="M7 3h2v9h-2zM4 12h8v2h-8zM1 3h14v1h-14z" fill="#c99a12"/><path d="M1 4h1v3h-1zM14 4h1v3h-1zM0 7h4v1h-4zM12 7h4v1h-4z" fill="#8a6a05"/><path d="M1 5h2v2h-2z" fill="#e8463a"/><path d="M13 5h2v2h-2z" fill="#ffd23f"/></svg>',
+  thumb: '<svg viewBox="0 0 100 90"><g stroke="#1a1030" stroke-width="4" stroke-linejoin="round" stroke-linecap="round"><path d="M50 18v58M30 82h40" fill="none" stroke-width="10"/><path d="M50 18v58M30 82h40" fill="none" stroke="#e0b030" stroke-width="4"/><path d="M14 30l72-12" fill="none" stroke-width="9"/><path d="M14 30l72-12" fill="none" stroke="#ffd23f" stroke-width="3"/><path d="M14 30L4 56M14 30l10 26M86 18L76 42M86 18l10 24" fill="none" stroke-width="2.5"/><circle cx="14" cy="44" r="10" fill="#ec4a32"/><path d="M76 34l5-8 5 8 9 1-6 6 2 8-10-4-10 4 2-8-6-6z" fill="#ffd23f"/><path d="M0 56c4 10 24 10 28 0zM72 42c4 10 24 10 28 0z" fill="#e0b030"/></g></svg>',
   desc: '저울 여러 개를 보고 가장 무거운(가벼운) 것 찾기',
   line: '저울을 잘 보고<br>답을 골라!', hint: '내려간 쪽이 더 무거워요',
   round(r) {
