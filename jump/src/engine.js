@@ -96,10 +96,13 @@ function land(s, p) {
 // Advance dt seconds (keep dt small, ≤ 0.05).
 export function update(s, dt) {
   if (s.over) return;
+  const me = s.player;
+  const next = platformAt(s, s.floor + 1);
+  // The surface under you before the planets move: a planet can slide under you while you come down.
+  const above = me.mode === 'jump' && me.y >= surface(next, me.x);
   s.t += dt;
   for (const p of s.platforms) if (!p.landed) slide(p, dt, s.t);
 
-  const me = s.player;
   const here = platformAt(s, s.floor);
   if (me.mode === 'stand') {
     if (here.kind === 'crumble' && s.t - here.landedAt >= here.hold) {
@@ -108,14 +111,11 @@ export function update(s, dt) {
     }
     return;
   }
-  const before = me.y;
   me.vy -= G * dt;
   me.y += me.vy * dt;
-  const next = platformAt(s, s.floor + 1);
-  const ground = surface(next, me.x);
-  if (me.mode === 'jump' && me.vy < 0 && before >= ground && me.y <= ground) {
+  if (above && me.vy < 0 && me.y <= surface(next, me.x)) {
     if (under(next, me.x) && visible(next, s.t)) land(s, next);
     else me.mode = 'fall';
   }
-  if (me.mode === 'fall' && me.y < s.floor * GAP - FALL_LIMIT) s.over = true;
+  if (me.mode !== 'stand' && me.y < s.floor * GAP - FALL_LIMIT) s.over = true;
 }

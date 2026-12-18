@@ -90,3 +90,21 @@ test('higher platforms are faster and narrower, and tricky kinds appear', () => 
   assert.ok(difficulty(100).crumble > 0 && difficulty(100).blink > 0 && difficulty(100).shift > 0);
   assert.ok(difficulty(100).crumble + difficulty(100).blink + difficulty(100).shift < 1);
 });
+
+test('a planet sliding under you as you come down catches you, and a jump always ends', () => {
+  // The planet comes in from the side while you fall: its surface rises past you between two steps.
+  const s = newGame(seeded());
+  const p = Object.assign(platformAt(s, 1), { kind: 'move', w: 100, v: -300 });
+  jump(s);
+  run(s, 0.4); // on the way down, above the planet top
+  p.x = s.player.x + 56; // just beside you, sliding in
+  run(s, 3);
+  assert.ok(s.floor === 1 || s.over, `stuck in mode ${s.player.mode} at y ${s.player.y}`);
+
+  // Whatever happens below you, falling far enough always ends the game.
+  for (let seed = 1; seed <= 200; seed++) {
+    const t = newGame(seeded(seed));
+    for (let i = 0; i < 6 && !t.over; i++) { jump(t); run(t, 1.5); }
+    assert.ok(t.over || t.player.mode === 'stand', `seed ${seed}: ${t.player.mode} at y ${t.player.y}`);
+  }
+});
