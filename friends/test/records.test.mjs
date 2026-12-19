@@ -17,11 +17,12 @@ test('my stats come from each game\'s own records', () => {
     'stars-best': { 1: 20000, 2: 25000, 3: 31000 },
     'jump-best': 57,
     'brain-best': { games: { mole: 420 }, temp: 38.4, today: null },
+    'party-best': { score: 12400, stages: 9, at: '2026-12-19' },
   };
   const stats = myStats((k) => store[k] ?? null, new Set([nine(2)]));
   assert.deepEqual(stats, {
     sudoku6: 1, sudokuEasy: 2, sudoku: 1, blocks: 1520, itda: 2, drop: 8400, charye: 1, chulcha: 0,
-    baseball: 2.5, lights: 0, bridges: 3, pairs: 0, hanoi: 0, pipes: 0, fit: 4, jogakbo: 2, stars: 3, jump: 57, brain: 38.4,
+    baseball: 2.5, lights: 0, bridges: 3, pairs: 0, hanoi: 0, pipes: 0, fit: 4, jogakbo: 2, stars: 3, jump: 57, brain: 38.4, party: 12400,
   });
   assert.deepEqual(Object.keys(stats).sort(), GAMES.map((g) => g.id).sort());
 });

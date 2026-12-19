@@ -20,6 +20,7 @@ export const GAMES = [
   { id: 'stars', name: '별 놓기', unit: '단계' },
   { id: 'jump', name: '우주 점프', unit: '층' },
   { id: 'brain', name: '두뇌 스트레칭', unit: '°C' },
+  { id: 'party', name: '빨초파 파티', unit: '점' },
 ];
 
 const count = (o) => (o && typeof o === 'object' ? Object.keys(o).length : 0);
@@ -50,6 +51,7 @@ export function myStats(read, classic) {
     stars: count(read('stars-best')),
     jump: Number(read('jump-best')) || 0,
     brain: Number(read('brain-best')?.temp) || 0,
+    party: Number(read('party-best')?.score) || 0,
   };
 }
 

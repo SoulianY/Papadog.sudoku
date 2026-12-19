@@ -1,0 +1,39 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, user-scalable=no, viewport-fit=cover">
+  <meta name="theme-color" content="#16171c">
+  <title>빨초파 파티</title>
+  <link rel="icon" href="../icons/icon.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="../icons/apple-touch-icon.png">
+  <link rel="preload" href="fonts/Pretendard-ExtraBold.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="style.css">
+  <script type="module" src="src/main.js"></script>
+  <script type="module" src="../friends/src/podium.js"></script>
+  <script src="../ios-tap.js"></script>
+</head>
+<body>
+  <div class="app" id="app" data-screen="title">
+    <header class="top">
+      <a class="back" href="../" aria-label="게임 목록">‹</a>
+      <div class="lcd"><span class="lab">TIME</span><b class="num">--.--</b></div>
+      <div class="round"><span class="lab">ROUND</span><b>01</b></div>
+      <button class="pause mbtn" type="button" aria-label="일시정지"><i></i><i></i></button>
+      <div class="total"><p>TOTAL: <b>—</b> pts</p><p class="hearts"></p></div>
+    </header>
+    <section class="banner"><h1></h1><p></p><div class="goalchip"></div></section>
+    <div class="arena">
+      <main class="stage"></main>
+      <div class="overlay"></div>
+    </div>
+    <div class="film"></div>
+    <footer class="pad">
+      <button class="key k0" type="button"><span class="cap"></span><span class="btn"><span class="dome"><i class="ico"></i></span></span><span class="lab"></span></button>
+      <button class="key k1" type="button"><span class="cap"></span><span class="btn"><span class="dome"><i class="ico"></i></span></span><span class="lab"></span></button>
+      <button class="key k2" type="button"><span class="cap"></span><span class="btn"><span class="dome"><i class="ico"></i></span></span><span class="lab"></span></button>
+    </footer>
+    <div class="rotate"><div><b>⟳</b><p>세로로 돌려 주세요</p></div></div>
+  </div>
+</body>
+</html>
