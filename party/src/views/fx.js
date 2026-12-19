@@ -1,6 +1,9 @@
 // View helpers: build elements, comic judgement pop-ups, sparkle bursts.
 import { starburst } from '../art.js';
 
+// One easing for every pop, punch and wipe.
+export const EASE = 'cubic-bezier(.2, .9, .3, 1.25)';
+
 export function el(tag, cls, html, parent) {
   const e = document.createElement(tag);
   if (cls) e.className = cls;
@@ -46,18 +49,60 @@ export function minus(stage, x, y, text = '−1') {
 }
 
 // Sparkle burst at x%, y%: star particles flying out plus a shock ring. big: a second ring and speed lines.
-export function burst(stage, x, y, color = '#ffe14a', n = 8, big = false) {
-  const b = el('div', 'burst' + (big ? ' big' : ''), '<b class="ring"></b>' + (big ? '<b class="ring r2"></b>' : ''), stage);
-  b.style.left = x + '%';
-  b.style.top = y + '%';
-  b.style.color = color;
-  for (let i = 0; i < n; i++) {
-    const s = el('i', i % 2 ? 'dot' : '', '', b);
-    s.style.setProperty('--a', (360 / n) * i + (i % 2 ? 12 : 0) + 'deg');
-    s.style.setProperty('--d', (i % 2 ? 34 : 50) * (big ? 1.35 : 1) + 'px');
+// down: only the lower half (aimed away from what is coming from above). Pooled: a few prebuilt bursts per
+// parent are reused, so a hit never builds DOM; each piece is driven by WAAPI (transform/opacity only).
+const pools = new WeakMap();
+function pooled(parent) {
+  let pool = (pools.get(parent) ?? []).filter((x) => x.e.parentNode === parent);
+  pools.set(parent, pool);
+  let b = pool.find((x) => !x.busy);
+  if (!b) {
+    if (pool.length >= 4) b = pool.reduce((a, x) => (x.at < a.at ? x : a));
+    else {
+      const e = el('div', 'burst', '<b class="ring"></b><b class="ring r2"></b>' + '<i></i>'.repeat(12) + '<u></u>'.repeat(10), parent);
+      b = { e, busy: false, at: 0 };
+      pool.push(b);
+    }
   }
-  if (big) for (let i = 0; i < 10; i++) el('u', '', '', b).style.setProperty('--a', i * 36 + 18 + 'deg');
-  setTimeout(() => b.remove(), 560);
+  return b;
+}
+export function burst(stage, x, y, color = '#ffe14a', n = 8, big = false, { down = false, delay = 0 } = {}) {
+  const b = pooled(stage), e = b.e;
+  b.busy = true; b.at = performance.now();
+  e.getAnimations({ subtree: true }).forEach((a) => a.cancel());
+  e.className = 'burst' + (big ? ' big' : '') + (down ? ' down' : '');
+  e.style.left = x + '%';
+  e.style.top = y + '%';
+  e.style.color = color;
+  const o = { duration: 500, delay, easing: 'cubic-bezier(.15,.8,.3,1)', fill: 'both' };
+  const rings = e.querySelectorAll('.ring');
+  rings[0].animate([{ transform: 'scale(.5)', opacity: 1 }, { transform: 'scale(4)', opacity: 0 }], { ...o, duration: 450 });
+  rings[1].style.display = big ? '' : 'none';
+  if (big) rings[1].animate([{ transform: 'scale(.5)', opacity: 1 }, { transform: 'scale(4.6)', opacity: 0 }], { ...o, duration: 550, delay: delay + 80 });
+  const span = down ? 150 : 360, from = down ? 15 : 0;
+  e.querySelectorAll('i').forEach((s, i) => {
+    if (i >= n) { s.style.display = 'none'; return; }
+    s.style.display = '';
+    s.className = i % 2 ? 'dot' : '';
+    const a = from + (span / (down ? Math.max(1, n - 1) : n)) * i + (i % 2 ? 8 : 0), d = (i % 2 ? 34 : 50) * (big ? 1.35 : 1);
+    s.animate([{ transform: `rotate(${a}deg) translateX(0) scale(1)`, opacity: 1 }, { transform: `rotate(${a}deg) translateX(${d}px) scale(.3)`, opacity: 0 }], o);
+  });
+  e.querySelectorAll('u').forEach((s, i) => {
+    const a = down ? 20 + i * 15.5 : i * 36 + 18;
+    s.style.display = big ? '' : 'none';
+    if (big) s.animate([{ transform: `rotate(${a}deg) translateX(12px) scaleX(.2)`, opacity: 1 }, { transform: `rotate(${a}deg) translateX(30px) scaleX(1)`, opacity: 0 }], { ...o, duration: 420 });
+  });
+  clearTimeout(b.t);
+  b.t = setTimeout(() => { b.busy = false; }, 620 + delay);
+}
+
+// White flash over a viewfinder (opacity only). fromY: only below that line (% of its height).
+export function flashOnce(vf, fromY = null) {
+  let f = vf.querySelector(':scope > .wf');
+  if (!f) f = el('i', 'wf', '', vf);
+  f.style.top = fromY != null ? fromY + '%' : '0';
+  f.getAnimations().forEach((a) => a.cancel());
+  f.animate([{ opacity: 0.9 }, { opacity: 0 }], { duration: 240, easing: 'ease-out' });
 }
 
 // Camera shake on the scene (backdrop + play layer only; cards and buttons stay put).
@@ -91,9 +136,11 @@ export function sfx(stage, text, x, y, rot = 0, ms = 520) {
 
 // Short-lived class on an element (re-triggers its CSS animation).
 export function flash(e, cls, ms) {
-  e.classList.remove(cls);
-  void e.offsetWidth;
-  e.classList.add(cls);
+  if (e.classList.contains(cls)) {
+    // Restart the class's CSS animations without forcing a layout.
+    e.classList.add(cls);
+    e.getAnimations({ subtree: true }).forEach((a) => { if (a.animationName) { a.currentTime = 0; a.play(); } });
+  } else e.classList.add(cls);
   clearTimeout(e['_t' + cls]);
   e['_t' + cls] = setTimeout(() => e.classList.remove(cls), ms);
 }

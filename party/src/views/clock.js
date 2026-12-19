@@ -4,7 +4,7 @@
 import { stopwatch } from '../art.js';
 import { hero, heroWatch } from '../chars.js';
 import { LATE, TRIES } from '../games/clock.js';
-import { el } from './fx.js';
+import { el, flash } from './fx.js';
 import { panels } from './panels.js';
 import { scene } from './scene.js';
 import { cloudArt } from '../art.js';
@@ -21,7 +21,7 @@ export function mount(ctx, g) {
   const target = el('div', 'target', '', play);
   const watch = el('div', 'watchbox', stopwatch() + `<div class="digits"></div><div class="cloud">${cloudArt()}</div><div class="err"></div>`, play);
   const digits = watch.querySelector('.digits'), err = watch.querySelector('.err');
-  el('div', 'clockdog', heroWatch(), play);
+  const holder = el('div', 'clockdog', heroWatch(), play);
   const cards = panels(stage, [0, 1, 2].map((k) => ({
     tag: `TRY ${k + 1}`, face: hero('happy'), label: 'SCORE', unit: ' pts', cam: `<i class="wait">READY</i>`,
   })));
@@ -65,6 +65,7 @@ export function mount(ctx, g) {
     on(e) {
       if (e.k === 'go') return ctx.sound('go');
       if (LABEL[e.k]) {
+        flash(holder, 'press', 160);
         const k = Math.min(TRIES, g.tries.length) - 1;
         cards[k]?.judge(KIND[e.k], LABEL[e.k]);
         ctx.sound(e.k === 'perfect' ? 'perfect' : e.k === 'good' ? 'good' : 'miss');

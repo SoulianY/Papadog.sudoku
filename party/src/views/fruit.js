@@ -13,7 +13,7 @@ export function mount(ctx, g) {
   const { stage } = ctx;
   stage.className = 'stage bg-fruit';
   scene(stage, 'orchard', { seed: 7 });
-  const cards = panels(stage, [0, 1, 2].map((i) => ({ tag: TAG[i], face: fruit(i), label: 'SCORE', unit: ' pts' })), { tall: true });
+  const cards = panels(stage, [0, 1, 2].map((i) => ({ tag: TAG[i], face: fruit(i), label: 'SCORE', unit: ' pts' })), { tall: true, fxY: LINE });
   const lanes = cards.map((c) => c.cam);
   const baskets = lanes.map((lane, i) => {
     el('i', 'lanebeam', '', lane);
@@ -52,7 +52,7 @@ export function mount(ctx, g) {
     on(e) {
       if (e.k === 'perfect' || e.k === 'good') {
         flash(baskets[e.b], 'catch', 180);
-        burst(lanes[e.b], 50, LINE - 4, ['#ff6b78', '#7dff8e', '#7fb0ff'][e.b], 8);
+        burst(lanes[e.b], 50, LINE + 2, ['#ff6b78', '#7dff8e', '#7fb0ff'][e.b], 8, false, { down: true });
         pts[e.b] += e.k === 'perfect' ? g.p.pts[0] : g.p.pts[1];
         caught[e.b]++;
         cards[e.b].set(pts[e.b].toLocaleString('en-US'), caught[e.b]);

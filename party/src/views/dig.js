@@ -1,7 +1,7 @@
 // 땅파기 view: Papadog tunnels down from the back garden; soil, bones, toys and gems scroll up, a depth
 // scale runs down the right edge, a dust swirl when fast. Cards: how many digs each button made.
 import { bone, coin, gem, rock, toy } from '../art.js';
-import { handArt, hero, heroHead } from '../chars.js';
+import { handArt, hero, heroDigger } from '../chars.js';
 import { burst, el, flash, size } from './fx.js';
 import { panels } from './panels.js';
 
@@ -31,7 +31,7 @@ export function mount(ctx, g) {
   for (let k = 0; k <= 400; k += 2) el('i', k % 10 === 0 ? 'big' : '', k % 10 === 0 ? `<b>${k}</b>` : '', depth).style.top = k * STEP * 1.6 + 'px';
   el('div', 'depthptr', '', play);
   el('div', 'tunnel', '', play);
-  const digger = el('div', 'digger', `<svg viewBox="0 0 100 100">${heroHead('focus')}</svg><i class="paw l">${handArt()}</i><i class="paw r">${handArt()}</i><i class="swirl"></i>`, play);
+  const digger = el('div', 'digger', `${heroDigger()}<i class="swirl"></i>`, play);
   const cards = panels(stage, [0, 1, 2].map(() => ({ tag: '파기', face: hero('happy'), label: 'DIG', cam: `<i class="dirt"></i><i class="dc">${handArt()}</i>` })));
   const digs = [0, 0, 0];
   cards.forEach((c) => c.set('0', null));

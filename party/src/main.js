@@ -8,7 +8,7 @@ import { bounceFilter } from './input-filter.js';
 import { CHECK, CROSS, HEART, ICONS, THUMB, segFrame, segKind, SEG_ON } from './art.js';
 import { friend, hero, heroMic } from './chars.js';
 import { allowBuzz, buzz, play as sound, soundOn, toggleSound, unlock } from './sound.js';
-import { burst, countUp, el, word } from './views/fx.js';
+import { EASE, burst, countUp, el, word } from './views/fx.js';
 import { panels } from './views/panels.js';
 import { scene } from './views/scene.js';
 
@@ -260,7 +260,14 @@ function startPractice(id) {
   nextStage();
 }
 
+// A quick white wipe between one result and the next briefing.
+function wipe() {
+  const w = el('div', 'wipe', '', stage.parentElement);
+  w.animate([{ opacity: 0.95 }, { opacity: 0 }], { duration: 200, easing: 'ease-out' }).finished.then(() => w.remove());
+}
+
 function nextStage() {
+  if (R.phase === 'result') wipe();
   overlay.className = 'overlay';
   overlay.innerHTML = '';
   let spec;
@@ -278,13 +285,29 @@ function nextStage() {
       if (!f) return;
       f.className = `frame shot ${e.k}`;
       f.innerHTML = `<span class="pic">${e.faces.map((ps, i) => friend(i, ps)).join('')}</span><em>${e.k === 'best' ? 'BEST' : e.k === 'good' ? 'GOOD' : 'OOPS'}</em>`;
+      // BEST: a polaroid pops up over the shutter card and flies down into its film frame.
+      if (e.k === 'best') {
+        const from = stage.querySelector('.pn1')?.getBoundingClientRect(), to = f.getBoundingClientRect();
+        if (from) {
+          const pol = el('div', 'polaroid', `<span class="pic">${f.querySelector('.pic').innerHTML}</span><em>BEST!</em>`, document.body);
+          const x0 = from.left + from.width / 2, y0 = from.top + from.height * 0.3;
+          pol.style.left = x0 + 'px'; pol.style.top = y0 + 'px';
+          const dx = to.left + to.width / 2 - x0, dy = to.top + to.height / 2 - y0;
+          pol.animate([
+            { transform: 'translate(-50%, -50%) scale(.5) rotate(-10deg)', opacity: 0 },
+            { transform: 'translate(-50%, -95%) scale(1.15) rotate(5deg)', opacity: 1, offset: 0.25 },
+            { transform: 'translate(-50%, -95%) scale(1.08) rotate(4deg)', opacity: 1, offset: 0.55 },
+            { transform: `translate(calc(-50% + ${dx}px), calc(-50% + ${dy}px)) scale(.3) rotate(0deg)`, opacity: 0.85 },
+          ], { duration: 900, easing: 'cubic-bezier(.45, 0, .3, 1)' }).finished.then(() => pol.remove());
+        }
+      }
     },
   };
   const view = VIEWS[spec.id].mount(ctx, g);
   if (spec.id !== 'photo') R.mode === 'arcade' ? filmLap(R.run, spec.slot) : filmPractice(G.bonus ? 0 : spec.level);
   app.dataset.game = spec.id;
   setBanner(G.name + (G.bonus ? '' : ''), G.en, G.bonus ? 'bonus' : '');
-  Object.assign(R, { spec, G, g, view, phase: 'brief', until: clock.now() + spec.brief, playStart: 0, lastProg: 0, lastTick: 99 });
+  Object.assign(R, { briefOut: false, spec, G, g, view, phase: 'brief', until: clock.now() + spec.brief, playStart: 0, lastProg: 0, lastTick: 99 });
   showGoal();
   showTop(0);
   briefCard();
@@ -362,6 +385,11 @@ function tick() {
   if (!R || clock.paused) return;
   const now = clock.now();
   const { g, view } = R;
+  if (R.phase === 'brief' && now >= R.until - 0.15 && !R.briefOut) {
+    // Briefing card leaves: scale down and fade (0.15 s), then READY zooms in.
+    R.briefOut = true;
+    overlay.firstElementChild?.animate([{ transform: 'scale(1)', opacity: 1 }, { transform: 'scale(.82)', opacity: 0 }], { duration: 150, easing: 'ease-in', fill: 'forwards' });
+  }
   if (R.phase === 'brief' && now >= R.until) {
     R.phase = 'ready';
     R.until = now + 0.6;
@@ -370,7 +398,14 @@ function tick() {
     sound('ready');
     app.dataset.blink = '';
   } else if (R.phase === 'ready') {
-    if (now >= R.until - 0.2 && !overlay.querySelector('.go')) { overlay.innerHTML = '<div class="readyword tx go" data-t="GO!">GO!</div>'; sound('go'); }
+    if (now >= R.until - 0.2 && !overlay.querySelector('.go')) {
+      overlay.innerHTML = '<div class="readyword tx go" data-t="GO!">GO!</div>'; sound('go');
+      // The buttons the game uses light up on GO! with a pop, so they are ready the moment play starts.
+      R.view.pad(0).forEach((d, i) => {
+        drawKey(i, d);
+        if (!d.off) keys[i].animate([{ transform: 'scale(1)', filter: 'brightness(1)' }, { transform: 'scale(1.12)', filter: 'brightness(1.5)', offset: 0.35 }, { transform: 'scale(1)', filter: 'brightness(1)' }], { duration: 260, easing: EASE });
+      });
+    }
     if (now >= R.until) {
       R.phase = 'play';
       R.playStart = R.until;
@@ -418,6 +453,8 @@ function finishStage(t) {
     else { cls = 'fail'; stamp = 'FAIL...'; line = `<small>다시 단계 ${R.level}</small>`; sound('fail'); }
   }
   const dbg = DEBUG ? `<p class="debug">${debugLine(G.id, g)}</p>` : '';
+  // Clear what the play left on screen (judgement words, sound words, TIME!, −1) so the stamp stands alone.
+  stage.querySelectorAll('.word, .sfx, .minus, .mark, .pw').forEach((e) => (e.classList.contains('mark') ? (e.className = 'mark', e.textContent = '') : e.remove()));
   overlay.className = 'overlay show result';
   overlay.innerHTML = `<div class="stamp ${cls}">${cls === 'fail' ? '' : '<i class="rays"></i>'}<strong class="tx" ${tx(stamp)}>${stamp}</strong><p>${line}</p>${R.mode === 'arcade' && res.pass === false ? `<p class="heartlost">${HEART} −1</p>` : ''}${dbg}</div>`;
   const cu = overlay.querySelector('.cu');

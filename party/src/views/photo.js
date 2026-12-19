@@ -23,7 +23,7 @@ export function mount(ctx, g) {
   const cam = el('div', 'camera', heroCamera(), play);
   const white = el('div', 'flashlight', '', stage);
   const cards = panels(stage, [0, 1, 2].map((f) => ({
-    tag: `CAM ${f + 1}`, face: friend(f, 'smile'), label: 'SMILE', unit: ' shots',
+    tag: `CAM ${f + 1}`, face: friend(f, 'smile'), label: 'SMILE', unit: ' 컷',
     cam: `<i class="spot"></i>${SPARKS}<i class="fc"></i>`,
   })));
   cards[1].el.querySelector('.face').innerHTML = hero('focus');

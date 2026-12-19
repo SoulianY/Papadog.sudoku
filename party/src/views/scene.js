@@ -25,7 +25,7 @@ const BALLOON = (c) => `<svg viewBox="0 0 40 70"><path d="M20 44q-3 10 2 24" fil
 
 const THEMES = {
   concert: { crowd: 'stick', runway: true, screens: true },
-  photo: { crowd: 'cam', sides: true, runway: true, screens: true, words: true },
+  photo: { crowd: 'cam', sides: true, runway: true, screens: true },
   show: { crowd: 'mix', runway: true, led: true },
   gym: { tent: true, crowd: 'stick', sides: true, bunting: true, circus: true },
   aqua: { crowd: 'stick', bubbles: true, weed: true },

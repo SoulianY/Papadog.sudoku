@@ -3,7 +3,7 @@
 // Per-frame motion is transform only.
 import { bell as bellArt, crowd, flagArt } from '../art.js';
 import { handArt, hero, heroClimber } from '../chars.js';
-import { burst, el, minus, size, word } from './fx.js';
+import { burst, el, flash, minus, size, word } from './fx.js';
 import { panels } from './panels.js';
 import { scene } from './scene.js';
 
@@ -25,7 +25,10 @@ export function mount(ctx, g) {
   for (let k = 0; k <= g.p.top; k += 2) el('div', 'tick' + (k % 10 === 0 ? ' big' : ''), k % 10 === 0 ? `<b>${k}</b>` : '', ticks).style.top = -k * STEP + 'px';
   const flag = el('div', 'flag', `${flagArt()}<span>GOAL ${g.p.goal}</span>`, world);
   const bell = el('div', 'bell', `<i class="hook"></i>${bellArt()}`, world);
-  const climber = el('div', 'climber', `<i class="paw l">${handArt()}</i><i class="paw r">${handArt()}</i>${heroClimber()}`, play);
+  const climber = el('div', 'climber', heroClimber(), play);
+  // Second parallax layer: the tent decorations sink slowly as the climb goes up.
+  const decor = [...stage.querySelectorAll('.bd-bunting, .bd-balloon, .bd-drum')];
+  let lastDecor = -1;
   const bar = el('div', 'minibar', `<i class="fill"></i><i class="goal"></i><b>${bellArt()}</b>`, play);
   const fill = bar.querySelector('.fill');
   bar.querySelector('.goal').style.bottom = (g.p.goal / g.p.top) * 100 + '%';
@@ -49,6 +52,8 @@ export function mount(ctx, g) {
       const off = shown * STEP;
       ropeTex.style.transform = `translateY(${((off % ROPE_TILE) - ROPE_TILE).toFixed(1)}px)`;
       wall.style.transform = `translateY(${(((off * 0.45) % WALL_TILE) - WALL_TILE).toFixed(1)}px)`;
+      const dy = Math.round(Math.min(off * 0.22, 140));
+      if (dy !== lastDecor) { lastDecor = dy; decor.forEach((d) => { d.style.translate = `0 ${dy}px`; }); }
       ticks.style.transform = `translateY(${y(0).toFixed(1)}px)`;
       flag.style.transform = `translateY(${y(g.p.goal).toFixed(1)}px)`;
       bell.style.transform = `translate(-50%, ${(y(g.p.top) - 46).toFixed(1)}px)`;
@@ -72,6 +77,7 @@ export function mount(ctx, g) {
     on(e) {
       if (e.k === 'climb') {
         ctx.sound('climb');
+        flash(climber, 'pull', 180);
         grabs[e.b]++;
         cards[e.b].set(String(grabs[e.b]), null);
         cards[e.b].state('grab', true);
@@ -83,7 +89,7 @@ export function mount(ctx, g) {
         minus(play, 30, 46, '−1칸');
         cards[e.b].judge('slip', 'SLIP!');
         cards[e.b].state('bad', true);
-        climber.classList.remove('slip'); void climber.offsetWidth; climber.classList.add('slip');
+        flash(climber, 'slip', 420);
       }
       if (e.k === 'top') { ctx.sound('bell'); bell.classList.add('ring'); burst(play, 50, 30, '#ffe14a', 12); word(play, 'best', 50, 22, 'TOP!', 800); }
     },

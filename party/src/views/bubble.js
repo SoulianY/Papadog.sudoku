@@ -18,7 +18,7 @@ export function mount(ctx, g) {
   const play = el('div', 'play', '', stage);
   el('div', 'clapline', '', play).style.top = LINE + '%';
   el('div', 'clapring', '', play).style.top = LINE + '%';
-  const pawL = el('div', 'bigpaw l', handArt(), play), pawR = el('div', 'bigpaw r', handArt(), play);
+  const pawL = el('div', 'bigpaw l', handArt(undefined, undefined, { arm: true }), play), pawR = el('div', 'bigpaw r', handArt(undefined, undefined, { arm: true }), play);
   pawL.style.top = pawR.style.top = LINE + '%';
   const face = el('div', 'face', `<svg viewBox="0 0 100 100"><g class="h-ok">${heroHead('happy')}</g><g class="h-ouch">${heroHead('ouch')}</g></svg><i class="nose"></i>`, play);
   const items = g.p.items.map((it) => {
