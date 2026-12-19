@@ -137,7 +137,7 @@ html.frame .sa-bot::after { content: ""; position: absolute; left: 50%; bottom: 
 
 /* ① HUD 한 줄로 합침 */
 @media (max-height: 619px) {
-  .hud { display: flex; flex-wrap: wrap; align-items: center; align-content: flex-start; column-gap: 6px; padding-bottom: 1px; }
+  .hud { display: flex; flex-wrap: wrap; align-items: center; align-content: flex-start; column-gap: 4px; padding-bottom: 1px; }
   .hud-r1, .hud-r2 { display: contents; }
   .hearts { order: 1; } .score, .practice { order: 2; } .lap { order: 3; }
   .prog { order: 4; } .film { order: 5; } .pause { order: 6; margin-left: 0; }
@@ -148,8 +148,17 @@ html.frame .sa-bot::after { content: ""; position: absolute; left: 50%; bottom: 
   .film:not(.att) b { display: none; }
   .hud:has(.att) .lap { display: none; } /* 마음 시계: 시도 칩 자리를 위해 바퀴 칩 숨김 */
   .hearts { font-size: 16px; }
-  .score { font-size: 17px; }
+  .score { font-size: 16px; }
   .lap { padding: 3px 6px; }
+}
+
+/* ①-좁은 폭(320–359) + 한 줄 HUD: 바퀴 칩을 숨기고(바퀴·배율은 브리핑에 보임) 글자를 줄임 */
+@media (max-width: 359px) and (max-height: 619px) {
+  .hud .lap { display: none; }
+  .hearts { font-size: 14px; }
+  .score { font-size: 15px; }
+  .chip { padding: 0 5px; }
+  .chip b { font-size: 13px; }
 }
 
 /* ② 폴라로이드 더미 숨김 (단체 사진) */
