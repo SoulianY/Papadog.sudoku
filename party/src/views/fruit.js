@@ -2,7 +2,7 @@
 // basket on the line and its own score. Judgements sit on the basket, below the line (UX §2.7).
 import { FRUIT_COLORS, basket, fruit } from '../art.js';
 import { LOCK } from '../games/fruit.js';
-import { burst, el, flash, sfx } from './fx.js';
+import { burst, el, flash } from './fx.js';
 import { panels } from './panels.js';
 import { scene } from './scene.js';
 
@@ -60,7 +60,7 @@ export function mount(ctx, g) {
         ctx.sound(e.k);
       }
       if (e.k === 'lock') { flash(baskets[e.b], 'shake', 300); ctx.buzz(60); ctx.sound('miss'); }
-      if (e.k === 'miss') { cards[e.b].judge('miss', 'SPLAT!'); sfx(lanes[e.b], 'SPLAT!', 50, 94, -6, 400); }
+      if (e.k === 'miss') { cards[e.b].judge('miss', 'SPLAT!'); }
     },
     pad: (t) => ['사과', '배', '블루베리'].map((label, i) => ({ label, icon: ['apple', 'pear', 'berry'][i], locked: g.lockUntil[i] > t ? (g.lockUntil[i] - t) / LOCK : 0 })),
     lcd: (t) => ({ time: Math.max(0, g.p.T - t) }),

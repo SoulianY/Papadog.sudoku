@@ -22,12 +22,13 @@ export function panels(stage, defs, { tall = false } = {}) {
       // Judgement word inside this card's viewfinder (lower part, away from the crosshair centre).
       judge(kind, text, sub = '') {
         vf.querySelector('.pw')?.remove();
-        const w = el('div', `pw w-${kind}`, '', vf);
+        const w = el('div', `pw ${kind.split(' ').map((k) => (k === 'big' ? 'big' : 'w-' + k)).join(' ')}`, '', vf);
         w.innerHTML = `<span data-t="${text}">${text}</span>${sub ? `<small data-t="${sub}">${sub}</small>` : ''}`;
         clearTimeout(p._w);
-        p._w = setTimeout(() => w.remove(), WORD_MS);
+        p._w = setTimeout(() => w.remove(), kind.includes('big') ? 900 : WORD_MS);
         p.classList.remove('hit'); void p.offsetWidth; p.classList.add('hit');
       },
+      pulse() { p.classList.remove('hit'); void p.offsetWidth; p.classList.add('hit'); },
       set(value, times) {
         if (value !== lastV) { lastV = value; v.textContent = value; }
         const xs = times == null ? '' : typeof times === 'string' ? times : 'x' + times;

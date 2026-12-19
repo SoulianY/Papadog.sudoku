@@ -1,6 +1,6 @@
 // 단체 사진 view (the mock-up's own scene): three friends posing on a lit runway between photographers,
 // Papadog's camera at the runway end, and three colour cards = three cameras, one per friend.
-// Judgements pop only in the cards; the friends on the runway stay uncovered (UX §2.7).
+// The shot's one verdict pops in the GREEN (shutter) card; the friends on the runway stay uncovered (UX §2.7).
 import { dog, dogCamera, friend } from '../art.js';
 import { pose } from '../games/photo.js';
 import { el, flash, sfx } from './fx.js';
@@ -55,10 +55,11 @@ export function mount(ctx, g) {
         const ok = ps === 'smile';
         if (ok) smiles[f]++;
         cards[f].set(String(smiles[f]), null);
-        if (e.k === 'best') cards[f].judge(f === 1 ? 'perfect' : 'great', f === 1 ? 'PERFECT!' : 'GREAT!', f === 1 ? 'BEST SHOT!!' : '');
-        else if (ok) cards[f].judge('good', 'GOOD!');
-        else cards[f].judge('fail', 'OOPS!');
       });
+      // One verdict per shot, big, in the shutter (GREEN) card; the side cards only show each face.
+      const [kind, word] = e.k === 'best' ? ['perfect', 'BEST SHOT!'] : e.k === 'good' ? ['good', 'GOOD!'] : ['fail', 'OOPS!'];
+      cards[1].judge(kind + ' big', word);
+      cards.forEach((c, f) => f !== 1 && c.pulse());
       ctx.addShot(e);
       ctx.sound(e.k === 'fail' ? 'boo' : 'shutter');
       if (e.k !== 'fail') setTimeout(() => ctx.sound(e.k === 'best' ? 'perfect' : 'good'), 120);

@@ -29,8 +29,9 @@ export function mount(ctx, g) {
 
   return {
     draw(t) {
-      const tg = fmt(g.target, g.p.digits);
-      if (tg !== lastTarget) { lastTarget = tg; target.innerHTML = `<small>TARGET 목표</small><b>${tg}<i>초</i></b>`; }
+      // The first target stays hidden ('?') through the briefing and READY; it shows when play starts.
+      const tg = t < 0 ? '?' : fmt(g.target, g.p.digits);
+      if (tg !== lastTarget) { lastTarget = tg; target.innerHTML = `<small>TARGET 목표</small><b>${tg}${t < 0 ? '' : '<i>초</i>'}</b>`; }
       const ph = g.phase;
       let v = 0, hidden = false;
       if (ph === 'run') { v = t - g.start; hidden = v >= g.p.hide; }
@@ -52,7 +53,7 @@ export function mount(ctx, g) {
       if (ph === 'reveal' && lastTry !== g.tries.length) {
         lastTry = g.tries.length;
         const tr = g.tries.at(-1), k = g.tries.length - 1;
-        err.innerHTML = tr.timeout ? '시간 끝 · 0점' : `${tr.err >= 0 ? '+' : '−'}${Math.abs(tr.err).toFixed(2)}초 · ${tr.pts}점`;
+        err.innerHTML = tr.timeout ? '시간 끝' : `오차 ${tr.err >= 0 ? '+' : '−'}${Math.abs(tr.err).toFixed(2)}초`;
         if (cards[k]) {
           cards[k].cam.innerHTML = `<i class="tw2">${stopwatch()}</i><b class="tt">${dv}</b>`;
           cards[k].set(String(tr.pts), tr.timeout ? 'TIME' : `${tr.err >= 0 ? '+' : '−'}${Math.abs(tr.err).toFixed(Math.abs(tr.err) >= 1 ? 1 : 2)}s`);

@@ -33,7 +33,7 @@ const clock = {
 const readBest = () => { try { return JSON.parse(localStorage.getItem('party-best')) ?? null; } catch { return null; } };
 function saveBest(score, stages) {
   const best = readBest();
-  if (best && best.score >= score) return false;
+  if (score <= 0 || (best && best.score >= score)) return false;
   const d = new Date();
   localStorage.setItem('party-best', JSON.stringify({ score, stages, at: `${d.getFullYear()}-${pad2(d.getMonth() + 1)}-${pad2(d.getDate())}` }));
   return true;
@@ -53,7 +53,7 @@ function drawKey(i, d) {
   if (k.dataset.sig !== sig) {
     k.dataset.sig = sig;
     k.querySelector('.ico').innerHTML = d.off || !d.icon ? '' : ICONS[d.icon];
-    const cap = d.off ? '' : d.cap ?? (i === 1 ? 'PUSH!' : 'TAP!');
+    const cap = d.off ? '' : d.locked ? '잠김' : d.stiff ? '경직' : d.cap ?? (i === 1 ? 'PUSH!' : 'TAP!');
     k.querySelector('.cap').textContent = cap;
     k.querySelector('.cap').dataset.t = cap;
     // The mock-up labels each button by its colour; what it does shows on the dome icon and the card tab.
@@ -156,6 +156,7 @@ function filmLap(run, current) {
 }
 function filmPractice(level) {
   filmBox.className = 'film';
+  if (!level) { film.innerHTML = '<i class="frame lv now solo"><b>연습</b><em>PRACTICE</em></i>'; return; }
   film.innerHTML = [1, 2, 3, 4, 5].map((l) => `<i class="frame lv ${l === level ? 'now' : l < level ? 'pass' : ''}"><b>${l}</b><em>단계</em>${l < level ? CHECK : ''}</i>`).join('');
 }
 
@@ -164,6 +165,8 @@ function title() {
   R = null;
   clock.resume();
   app.dataset.screen = 'title';
+  app.dataset.blink = '';
+  delete app.dataset.game;
   overlay.innerHTML = '';
   overlay.className = 'overlay';
   setBanner('빨초파 파티!', 'RGB BUTTON PARTY!', 'logo');
@@ -203,6 +206,8 @@ function practiceList() {
   R = null;
   clock.resume();
   app.dataset.screen = 'list';
+  app.dataset.blink = '';
+  delete app.dataset.game;
   overlay.className = 'overlay';
   overlay.innerHTML = '';
   setGoal('');
@@ -224,13 +229,13 @@ function practiceList() {
 }
 
 function rules() {
-  overlay.className = 'overlay show';
+  overlay.className = 'overlay show rulesov';
   overlay.innerHTML = `<div class="card rules"><h2><span ${tx('RULES · 규칙')}>RULES · 규칙</span></h2>
-    <p><span class="dots"><u class="u0 on"></u><u class="u1 on"></u><u class="u2 on"></u></span><b>버튼 세 개</b>아래 빨·초·파 버튼만 눌러요. 게임마다 쓰는 버튼이 깜빡여요.</p>
-    <p><span class="chipx">${CHECK} 8/8</span><b>목표</b>게임마다 목표를 채우면 통과!</p>
-    <p><span class="hearts">${HEART}${HEART}${HEART}</span><b>하트</b>목표를 못 채우면 하트 하나가 깨져요. 셋 다 깨지면 끝.</p>
-    <p><span class="chipx">BONUS</span><b>보너스</b>세 게임마다 보너스. 마구 눌러 점수를 모아요. 하트는 안 깨져요.</p>
-    <p><span class="chipx">×1.5</span><b>바퀴</b>여덟 판이 한 바퀴. 바퀴마다 빨라지고 점수가 ×1.5, ×2…로 커져요.</p></div>`;
+    <p><span class="dots"><u class="u0 on"></u><u class="u1 on"></u><u class="u2 on"></u></span><i><b>버튼 세 개</b> 아래 빨·초·파 버튼만 눌러요. 게임마다 쓰는 버튼이 깜빡여요.</i></p>
+    <p><span class="chipx">${CHECK} 8/8</span><i><b>목표</b> 게임마다 목표를 채우면 통과!</i></p>
+    <p><span class="hearts">${HEART}${HEART}${HEART}</span><i><b>하트</b> 목표를 못 채우면 하트 하나가 깨져요. 셋 다 깨지면 끝.</i></p>
+    <p><span class="chipx">BONUS</span><i><b>보너스</b> 세 게임마다 보너스. 마구 눌러 점수를 모아요. 하트는 안 깨져요.</i></p>
+    <p><span class="chipx">×1.5</span><i><b>바퀴</b> 여덟 판이 한 바퀴. 바퀴마다 빨라지고 점수가 ×1.5, ×2…로 커져요.</i></p></div>`;
   setPad([{ off: true }, { label: '닫기', icon: 'back', cap: 'OK!' }, { off: true }], () => { overlay.className = 'overlay'; overlay.innerHTML = ''; title(); });
 }
 
@@ -274,7 +279,8 @@ function nextStage() {
     },
   };
   const view = VIEWS[spec.id].mount(ctx, g);
-  if (spec.id !== 'photo') R.mode === 'arcade' ? filmLap(R.run, spec.slot) : filmPractice(spec.level);
+  if (spec.id !== 'photo') R.mode === 'arcade' ? filmLap(R.run, spec.slot) : filmPractice(G.bonus ? 0 : spec.level);
+  app.dataset.game = spec.id;
   setBanner(G.name + (G.bonus ? '' : ''), G.en, G.bonus ? 'bonus' : '');
   Object.assign(R, { spec, G, g, view, phase: 'brief', until: clock.now() + spec.brief, playStart: 0, lastProg: 0, lastTick: 99 });
   showGoal();
@@ -288,11 +294,12 @@ function nextStage() {
 function briefCard() {
   const { G, g } = R;
   const goalText = G.bonus ? '마구 눌러 점수 모으기' : `목표 <b>${g.p.goal}</b>${G.unit === '점' ? '점' : G.unit}`;
-  let demo = `<i class="demo-art">${THUMB[G.id]()}</i>`;
+  // A short looping demo of the game's input rhythm: three mini buttons light the way the real ones are pressed.
+  let demo = `<i class="demo-art">${THUMB[G.id]()}</i><i class="demo-keys dk-${G.id}"><u class="u0"></u><u class="u1"></u><u class="u2"></u></i>`;
   if (G.id === 'photo') demo = `<i class="demo-photo">${[0, 1, 2].map((f) => `<span class="d${f}"><b class="a">${friend(f, 'look')}</b><b class="b">${friend(f, 'smile')}</b></span>`).join('')}</i>`;
   overlay.className = 'overlay show brief';
   const head = R.mode === 'arcade' ? `STAGE ${R.spec.slot + 1}/8` : G.bonus ? 'PRACTICE' : `PRACTICE LV ${R.spec.level}`;
-  overlay.innerHTML = `<div class="briefcard"><p class="ribbon"><span ${tx(head)}>${head}</span></p>${demo}<p class="cmd tx" ${tx(G.cmd)}>${G.cmd}</p><p class="goaltext">${goalText}</p>${R.mode === 'arcade' ? `<p class="lapline">${R.spec.lap}바퀴 · ${R.spec.slot + 1}/8${R.spec.mult > 1 ? ` · 점수 ×${R.spec.mult}` : ''}</p>` : `<p class="lapline">연습 · 단계 ${R.spec.level}/5</p>`}<div class="briefbar"><i style="animation-duration:${R.spec.brief}s"></i></div></div>`;
+  overlay.innerHTML = `<div class="briefcard"><p class="ribbon"><span ${tx(head)}>${head}</span></p>${demo}<p class="cmd tx" ${tx(G.cmd)}>${G.cmd}</p><p class="goaltext">${goalText}</p>${R.mode === 'arcade' ? `<p class="lapline">${R.spec.lap}바퀴 · ${R.spec.slot + 1}/8${R.spec.mult > 1 ? ` · 점수 ×${R.spec.mult}` : ''}</p>` : `<p class="lapline">${G.bonus ? '연습' : `연습 · 단계 ${R.spec.level}/5`}</p>`}<div class="briefbar"><i style="animation-duration:${R.spec.brief}s"></i></div></div>`;
 }
 
 function showGoal() {
@@ -301,9 +308,10 @@ function showGoal() {
   if (G.id === 'dig') return setGoal(`DEPTH <b>${n}</b> · ${fmt(n * 10)}점`);
   const goalN = g.p.goal;
   const done = n >= goalN;
-  const minus = n < R.lastProg;
+  if (n < R.lastProg) R.minusUntil = clock.now() + 0.4; // the red chip stays long enough to be seen
+  const minus = clock.now() < (R.minusUntil ?? 0);
   R.lastProg = n;
-  setGoal(`${G.prog} <b>${fmt(n)}</b>/${fmt(goalN)}${G.unit === '점' ? '' : G.unit}${done ? ' ' + CHECK : ''}`, (done ? 'done' : '') + (minus ? ' minus' : ''));
+  setGoal(`${G.prog} <b>${fmt(n)}</b>/${fmt(goalN)}${G.unit === '점' ? '' : G.unit}${done ? ' ' + CHECK : ''}`, (done ? 'done' : '') + (minus ? ' drop' : ''));
 }
 
 function showTop(t) {
@@ -403,7 +411,7 @@ function finishStage(t) {
     filmLap(R.run, slot);
   } else {
     R.rec = res;
-    if (G.bonus) { stamp = `${fmt(res.score)}점`; cls = 'bonus'; line = '<small>한 번 더!</small>'; sound('bonus'); }
+    if (G.bonus) { stamp = 'BONUS!'; cls = 'bonus'; line = `<b>${fmt(res.score)}점</b><small>연습 · 기록 안 함</small>`; sound('bonus'); }
     else if (res.pass) { cls = 'clear'; stamp = 'CLEAR!'; line = R.level < 5 ? `<small>통과! 단계 ${R.level + 1}로</small>` : '<small>단계 5 통과! 한 번 더</small>'; sound('clear'); }
     else { cls = 'fail'; stamp = 'FAIL...'; line = `<small>다시 단계 ${R.level}</small>`; sound('fail'); }
   }
@@ -441,11 +449,11 @@ function gameOver() {
     <dl><dt>도달</dt><dd>${where}</dd><dt>통과한 스테이지</dt><dd>${run.cleared}개</dd><dt>최고 점수</dt><dd>${fmt(readBest()?.score ?? run.total)}점</dd></dl></div>`;
   sound(isNew ? 'bonus' : 'fail');
   // 1.0 s lock so a mashing finger does not start a new run before the total is seen.
-  setPad([{ label: '처음으로', icon: 'home', wait: true }, { label: '다시 하기', icon: 'retry', cap: 'PUSH!', wait: true }, { off: true }], (i) => (i === 1 ? startArcade() : title()), 'menu');
+  setPad([{ label: '처음으로', icon: 'home', cap: 'HOME!', wait: true }, { label: '다시 하기', icon: 'retry', cap: 'RETRY!', wait: true }, { off: true }], (i) => (i === 1 ? startArcade() : title()), 'menu');
   primary = null;
   setTimeout(() => {
     if (R?.phase !== 'over') return;
-    setPad([{ label: '처음으로', icon: 'home' }, { label: '다시 하기', icon: 'retry', cap: 'PUSH!' }, { off: true }], (i) => (i === 1 ? startArcade() : title()), 'menu');
+    setPad([{ label: '처음으로', icon: 'home', cap: 'HOME!' }, { label: '다시 하기', icon: 'retry', cap: 'RETRY!' }, { off: true }], (i) => (i === 1 ? startArcade() : title()), 'menu');
     keys[1].classList.add('breathe');
     setTimeout(() => keys[1].classList.remove('breathe'), 700);
     primary = startArcade;

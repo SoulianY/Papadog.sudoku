@@ -7,7 +7,7 @@ import { burst, el, flash, minus } from './fx.js';
 import { panels } from './panels.js';
 import { scene } from './scene.js';
 
-const LINE = 72; // clap line, % of play height
+const LINE = 62; // clap line, % of play height (Papadog sits below it, clear of the ring)
 const ms = (s) => `${s >= 0 ? '+' : '−'}${Math.round(Math.abs(s) * 1000)}ms`;
 
 export function mount(ctx, g) {
