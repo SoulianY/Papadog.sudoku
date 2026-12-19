@@ -2,6 +2,15 @@
 // The AudioContext is made/resumed on a click or pointerup: a touch pointerdown is not a user activation.
 let ac = null;
 
+// Sound on/off (top bar speaker button), kept in localStorage `party-sound`.
+let on = localStorage.getItem('party-sound') !== 'off';
+export const soundOn = () => on;
+export function toggleSound() {
+  on = !on;
+  localStorage.setItem('party-sound', on ? 'on' : 'off');
+  return on;
+}
+
 export function unlock() {
   try {
     ac ??= new AudioContext();
@@ -10,7 +19,7 @@ export function unlock() {
 }
 
 function osc(type, f0, f1, ms, vol = 0.08, delay = 0) {
-  if (!ac || ac.state !== 'running') return;
+  if (!on || !ac || ac.state !== 'running') return;
   const t = ac.currentTime + delay / 1000;
   const o = ac.createOscillator(), g = ac.createGain();
   o.type = type;
@@ -24,7 +33,7 @@ function osc(type, f0, f1, ms, vol = 0.08, delay = 0) {
 }
 
 function noise(ms, vol = 0.12, hp = 800, delay = 0) {
-  if (!ac || ac.state !== 'running') return;
+  if (!on || !ac || ac.state !== 'running') return;
   const t = ac.currentTime + delay / 1000;
   const n = Math.floor(ac.sampleRate * ms / 1000);
   const buf = ac.createBuffer(1, n, ac.sampleRate);

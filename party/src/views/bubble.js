@@ -1,22 +1,40 @@
-// 비눗방울 짝 view: bubbles fall to the clap line; Papadog's paws clap from both sides.
-import { bee, bubble, dogHead } from '../art.js';
+// 비눗방울 짝 view: an underwater stage; bubbles sink to the clap line in the middle column, Papadog's
+// paws clap from the red and blue columns. Cards: left paw timing / clap result / right paw timing.
+import { bee, bubble, dogHead, pawArt } from '../art.js';
+import { grade } from '../games/common.js';
 import { progress } from '../games/bubble.js';
-import { burst, el, flash, minus, word } from './fx.js';
+import { burst, el, flash, minus } from './fx.js';
+import { panels } from './panels.js';
+import { scene } from './scene.js';
 
-const LINE = 68; // clap line, % of stage height
+const LINE = 72; // clap line, % of play height
+const ms = (s) => `${s >= 0 ? '+' : '−'}${Math.round(Math.abs(s) * 1000)}ms`;
 
 export function mount(ctx, g) {
   const { stage } = ctx;
   stage.className = 'stage bg-bubble';
-  el('div', 'clapline', '', stage).style.top = LINE + '%';
-  const pawL = el('div', 'bigpaw l', '', stage), pawR = el('div', 'bigpaw r', '', stage);
+  scene(stage, 'aqua', { seed: 17 });
+  const play = el('div', 'play', '', stage);
+  el('div', 'clapline', '', play).style.top = LINE + '%';
+  el('div', 'clapring', '', play).style.top = LINE + '%';
+  const pawL = el('div', 'bigpaw l', pawArt(), play), pawR = el('div', 'bigpaw r', pawArt(), play);
   pawL.style.top = pawR.style.top = LINE + '%';
-  const face = el('div', 'face', `<svg viewBox="0 0 100 100">${dogHead('happy')}</svg><i class="nose"></i>`, stage);
+  const face = el('div', 'face', `<svg viewBox="0 0 100 100">${dogHead('happy')}</svg><i class="nose"></i>`, play);
   const items = g.p.items.map((it) => {
-    const e = el('div', it.bee ? 'item beeitem' : 'item', it.bee ? bee() : bubble(), stage);
+    const e = el('div', it.bee ? 'item beeitem' : 'item', `<i>${it.bee ? bee() : bubble()}</i>`, play);
     e.style.display = 'none';
     return e;
   });
+  const pawCam = (r) => `<i class="ms"></i><i class="pc" style="transform:translate(-50%,-50%) rotate(${r}deg)">${pawArt()}</i>`;
+  const cards = panels(stage, [
+    { tag: '왼발', face: pawArt(), label: 'HIT', cam: pawCam(90) },
+    { tag: '짝!', face: `<svg viewBox="0 0 100 100">${dogHead('happy')}</svg>`, label: 'SCORE', unit: ' pts', cam: `<i class="pc">${bubble()}</i>` },
+    { tag: '오른발', face: pawArt(), label: 'HIT', cam: pawCam(-90) },
+  ]);
+  const msL = cards[0].cam.querySelector('.ms'), msR = cards[2].cam.querySelector('.ms');
+  const hits = [0, 0, 0];
+  cards.forEach((c) => c.set('0', null));
+  let first = null, second = null, shown = [];
 
   return {
     draw(t) {
@@ -24,9 +42,10 @@ export function mount(ctx, g) {
         const e = items[i], j = g.judged[i];
         const pr = progress(g.p, it, t);
         const gone = j && j !== 'gone' && j !== 'miss' && j !== 'knocked';
-        if (pr < -0.05 || gone || pr > 1.6) { e.style.display = 'none'; return; }
-        e.style.display = '';
-        e.style.top = pr * LINE + '%';
+        const vis = !(pr < -0.05 || gone || pr > 1.6);
+        if (vis !== shown[i]) { shown[i] = vis; e.style.display = vis ? '' : 'none'; }
+        if (!vis) return;
+        e.style.transform = `translate(-50%, -50%) translateY(${(pr * LINE).toFixed(2)}cqh)`;
         e.classList.toggle('missed', j === 'miss');
         e.classList.toggle('knocked', j === 'knocked');
         e.classList.toggle('hold', it.stop != null && Math.abs(pr - it.stop) < 1e-6);
@@ -36,12 +55,31 @@ export function mount(ctx, g) {
       pawR.classList.toggle('sore', stiff);
     },
     on(e) {
-      if (e.k === 'paw') return flash(e.b === 0 ? pawL : pawR, 'jab', 140);
-      if (e.k === 'clap') { flash(pawL, 'clap', 160); flash(pawR, 'clap', 160); ctx.sound('clap'); }
-      if (e.k === 'perfect' || e.k === 'good') { burst(stage, 50, LINE, e.k === 'perfect' ? '#ffe14a' : '#9fe9ff'); word(stage, e.k, 50, LINE + 13); ctx.sound('pop'); }
-      if (e.k === 'empty') { word(stage, 'empty', 50, LINE + 13, 'EMPTY!'); minus(stage, 62, LINE - 8); ctx.buzz(60); }
-      if (e.k === 'stung') { flash(face, 'stung', 700); word(stage, 'bee', 50, LINE + 13); minus(stage, 62, LINE - 8); ctx.sound('bee'); ctx.buzz(60); }
-      if (e.k === 'miss') ctx.sound('miss');
+      if (e.k === 'paw') { first = { b: e.b, t: e.t }; second = null; return flash(e.b === 0 ? pawL : pawR, 'jab', 140); }
+      if (e.k === 'clap') {
+        if (first) second = { b: 2 - first.b, t: e.t };
+        flash(pawL, 'clap', 160); flash(pawR, 'clap', 160); ctx.sound('clap');
+      }
+      if (e.k === 'perfect' || e.k === 'good') {
+        const it = g.p.items[e.i];
+        burst(play, 50, LINE, e.k === 'perfect' ? '#ffe14a' : '#9fe9ff', 10);
+        cards[1].judge(e.k, e.k === 'perfect' ? 'PERFECT!' : 'GOOD!', e.k === 'perfect' ? 'POP!!' : '');
+        cards[1].set(g.score.toLocaleString('en-US'), g.popped);
+        // Each paw's own timing against the bubble, in its own card.
+        for (const p of [first, second]) {
+          if (!p) continue;
+          const d = p.t - it.t, k = grade(d);
+          hits[p.b]++;
+          cards[p.b].set(String(hits[p.b]), null);
+          (p.b === 0 ? msL : msR).textContent = ms(d);
+          cards[p.b].judge(k === 'perfect' ? 'great' : k ? 'good' : 'miss', k === 'perfect' ? 'GREAT!' : k ? 'GOOD!' : d < 0 ? 'EARLY' : 'LATE');
+        }
+        ctx.sound('pop');
+      }
+      if (e.k === 'empty') { cards[1].judge('miss', 'MISS', 'EMPTY'); minus(play, 62, LINE - 8); ctx.buzz(60); cards[1].set(g.score.toLocaleString('en-US'), g.popped); }
+      if (e.k === 'stung') { flash(face, 'stung', 700); cards[1].judge('wrong', 'OUCH!'); minus(play, 62, LINE - 8); ctx.sound('bee'); ctx.buzz(60); cards[1].set(g.score.toLocaleString('en-US'), g.popped); }
+      if (e.k === 'knocked' && first) cards[first.b].judge('miss', 'ONE PAW');
+      if (e.k === 'miss') { cards[1].judge('miss', 'MISS'); ctx.sound('miss'); }
     },
     pad: (t) => {
       const stiff = t < g.stiffUntil;

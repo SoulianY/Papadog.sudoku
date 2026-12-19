@@ -1,19 +1,30 @@
-// 가위바위보 명령 view: the raccoon shows a hand, the order sits above it, a ring shows the time left.
-import { hand, raccoon, tongueOut } from '../art.js';
-import { el, flash, minus, word } from './fx.js';
+// 가위바위보 명령 view: a TV game show; the raccoon host shows a hand under a marquee order board, a ring
+// shows the time left. Cards = the three hands you can throw (가위 / 바위 / 보), each with its own score.
+import { dog, hand, markNo, markOk, raccoon, tongueOut } from '../art.js';
+import { el, flash, minus } from './fx.js';
+import { panels } from './panels.js';
+import { scene } from './scene.js';
 
 const ORDER = { win: '이겨라!', draw: '비겨라!', lose: '져라!' };
 const ORDER_EN = { win: 'WIN!', draw: 'DRAW!', lose: 'LOSE!' };
+const PAW = '#f2c48a';
 
 export function mount(ctx, g) {
   const { stage } = ctx;
   stage.className = 'stage bg-show';
-  const host = el('div', 'host', raccoon(), stage);
-  const order = el('div', 'order', '', stage);
-  const ringBox = el('div', 'ringbox', `<svg viewBox="0 0 120 120" class="ring"><circle cx="60" cy="60" r="54" class="track"/><circle cx="60" cy="60" r="54" class="left" pathLength="100"/></svg><div class="handslot"></div>`, stage);
+  scene(stage, 'show', { seed: 29 });
+  const play = el('div', 'play', '', stage);
+  const host = el('div', 'host', raccoon(), play);
+  const order = el('div', 'order', '', play);
+  const ringBox = el('div', 'ringbox', `<svg viewBox="0 0 120 120" class="ring"><circle cx="60" cy="60" r="54" class="track"/><circle cx="60" cy="60" r="54" class="left" pathLength="100"/></svg><div class="handslot"></div>`, play);
   const slot = ringBox.querySelector('.handslot'), left = ringBox.querySelector('.left');
-  const mark = el('div', 'mark', '', stage);
-  let shownQ = -1;
+  const mark = el('div', 'mark', '', play);
+  const cards = panels(stage, ['가위', '바위', '보'].map((tag, h) => ({
+    tag, face: dog('happy'), label: 'SCORE', unit: ' pts', cam: `<i class="hc">${hand(h, PAW)}</i>`,
+  })));
+  const right = [0, 0, 0];
+  cards.forEach((c) => c.set('0', 0));
+  let shownQ = -1, lastF = -1, lastHurry = null, lastDim = null;
 
   return {
     draw(t) {
@@ -34,15 +45,24 @@ export function mount(ctx, g) {
         mark.className = 'mark';
       }
       const f = g.phase === 'ask' ? Math.max(0, 1 - (t - g.qStart) / g.p.limit) : 0;
-      left.style.strokeDashoffset = 100 - f * 100;
-      left.classList.toggle('hurry', f < 0.35);
-      ringBox.classList.toggle('dim', g.phase !== 'ask');
+      const fo = Math.round(f * 200) / 2;
+      if (fo !== lastF) { lastF = fo; left.style.strokeDashoffset = 100 - fo; }
+      const hurry = f < 0.35;
+      if (hurry !== lastHurry) { lastHurry = hurry; left.classList.toggle('hurry', hurry); }
+      const dim = g.phase !== 'ask';
+      if (dim !== lastDim) { lastDim = dim; ringBox.classList.toggle('dim', dim); }
     },
     on(e) {
-      if (e.k === 'right') { mark.className = 'mark ok'; mark.textContent = '○'; ctx.sound('right'); }
+      if (e.k === 'right') {
+        mark.className = 'mark ok'; mark.innerHTML = markOk(); ctx.sound('right');
+        right[e.b]++;
+        cards[e.b].set((right[e.b] * g.p.per).toLocaleString('en-US'), right[e.b]);
+        cards[e.b].judge('great', 'GREAT!');
+      }
       if (e.k === 'wrong') {
-        mark.className = 'mark no'; mark.textContent = '✕'; ctx.sound('wrong'); ctx.buzz(60);
-        minus(stage, 80, 40);
+        mark.className = 'mark no'; mark.innerHTML = markNo(); ctx.sound('wrong'); ctx.buzz(60);
+        minus(play, 80, 40);
+        cards[e.b].judge('wrong', 'MISS!');
         host.innerHTML = raccoon().replace('</svg>', tongueOut + '</svg>');
         setTimeout(() => { host.innerHTML = raccoon(); }, 600);
       }

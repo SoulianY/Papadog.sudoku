@@ -5,16 +5,19 @@ import { VIEWS } from './views/index.js';
 import { HEARTS, newRun, record, stageOf } from './arcade.js';
 import { rng } from './rand.js';
 import { bounceFilter } from './input-filter.js';
-import { ICONS, THUMB, dog, friend } from './art.js';
-import { allowBuzz, buzz, play as sound, unlock } from './sound.js';
+import { CHECK, CROSS, HEART, ICONS, THUMB, dog, friend, segFrame, segKind, SEG_ON } from './art.js';
+import { allowBuzz, buzz, play as sound, soundOn, toggleSound, unlock } from './sound.js';
 import { el, word } from './views/fx.js';
+import { panels } from './views/panels.js';
+import { scene } from './views/scene.js';
 
 const $ = (s) => document.querySelector(s);
-const app = $('#app'), stage = $('.stage'), film = $('.film'), banner = $('.banner'), overlay = $('.overlay');
+const app = $('#app'), stage = $('.stage'), filmBox = $('.film'), film = $('.reel'), banner = $('.banner'), overlay = $('.overlay');
 const lcd = $('.lcd'), roundBox = $('.round'), totalBox = $('.total');
 const keys = [...document.querySelectorAll('.key')];
 const DEBUG = new URLSearchParams(location.search).has('debug');
 const COLOR = [['RED', '빨강'], ['GREEN', '초록'], ['BLUE', '파랑']];
+const tx = (text) => `data-t="${text}"`; // two-layer comic lettering (class tx)
 const fmt = (n) => Math.round(n).toLocaleString('en-US');
 const pad2 = (n) => String(n).padStart(2, '0');
 
@@ -49,10 +52,15 @@ function drawKey(i, d) {
   const sig = JSON.stringify([d.label, d.icon, d.cap, d.off, d.wait, d.stiff, !!d.locked]);
   if (k.dataset.sig !== sig) {
     k.dataset.sig = sig;
-    k.querySelector('.ico').innerHTML = d.off || !d.icon ? ICONS.dash : ICONS[d.icon];
-    k.querySelector('.cap').textContent = d.off ? '' : d.cap ?? (i === 1 ? 'PUSH!' : 'TAP!');
-    k.querySelector('.lab').innerHTML = d.off ? `<b>${COLOR[i][0]}</b>` : `<b>${COLOR[i][0]}</b> / ${d.label}`;
+    k.querySelector('.ico').innerHTML = d.off || !d.icon ? '' : ICONS[d.icon];
+    const cap = d.off ? '' : d.cap ?? (i === 1 ? 'PUSH!' : 'TAP!');
+    k.querySelector('.cap').textContent = cap;
+    k.querySelector('.cap').dataset.t = cap;
+    // The mock-up labels each button by its colour; what it does shows on the dome icon and the card tab.
+    k.querySelector('.lab').innerHTML = `<b>${COLOR[i][0]}</b> / ${COLOR[i][1]}`;
+    k.setAttribute('aria-label', d.off ? COLOR[i][1] : `${COLOR[i][1]} ${d.label ?? ''}`);
     k.classList.toggle('off', !!d.off);
+    k.classList.toggle('primary', i === 1 && !d.off && !d.wait);
     k.classList.toggle('wait', !!d.wait && !d.off);
     k.classList.toggle('stiff', !!d.stiff);
     k.classList.toggle('locked', !!d.locked);
@@ -92,40 +100,63 @@ let primary = null; // Space/Enter on game over and pause
 // ── Frame pieces ──
 function setBanner(title, sub, cls = '') {
   banner.className = 'banner ' + cls;
-  banner.querySelector('h1').textContent = title;
-  banner.querySelector('p').textContent = sub ? `(${sub})` : '';
+  const h1 = banner.querySelector('h1'), p = banner.querySelector('p');
+  h1.className = 'tx'; h1.textContent = title; h1.dataset.t = title;
+  const st = sub ? `(${sub})` : '';
+  p.className = 'tx'; p.textContent = st; p.dataset.t = st;
 }
 const goal = $('.goalchip');
+let goalSig = '';
 function setGoal(text, state = '') {
+  if (goalSig === text + '|' + state) return;
+  goalSig = text + '|' + state;
   goal.innerHTML = text;
   goal.className = 'goalchip ' + state;
 }
-function setTop({ lcdLabel = 'TIME', lcdText = '--.--', hot = false, round = '', roundLabel = 'ROUND', total = null, hearts = null }) {
-  lcd.querySelector('.lab').textContent = lcdLabel;
-  lcd.querySelector('.num').innerHTML = lcdText;
-  lcd.classList.toggle('hot', hot);
-  roundBox.querySelector('.lab').textContent = roundLabel;
-  roundBox.querySelector('b').innerHTML = round;
-  totalBox.querySelector('b').textContent = total == null ? '—' : fmt(total);
-  totalBox.querySelector('.hearts').innerHTML = hearts == null ? '' : Array.from({ length: HEARTS }, (_, i) => `<i class="${i < hearts ? '' : 'lost'}">♥</i>`).join('');
+// 7-segment LCD: rebuilt only when the shape changes (digits ↔ dot ↔ slash); otherwise segments relit in place.
+const lcdNum = lcd.querySelector('.num');
+let lcdShape = null, lcdChars = [];
+function lcdSet(text) {
+  const t = String(text).replace(/,/g, '').toUpperCase().replace(/S$/, 's');
+  const shape = [...t].map(segKind).join('');
+  if (shape !== lcdShape) { lcdShape = shape; lcdNum.innerHTML = segFrame(shape); lcdChars = []; }
+  [...t].forEach((ch, i) => {
+    if (lcdChars[i] === ch) return;
+    lcdChars[i] = ch;
+    const g = lcdNum.querySelector(`g[data-i="${i}"]`);
+    if (!g) return;
+    const on = SEG_ON[ch] ?? '';
+    for (const pg of g.children) pg.setAttribute('class', on.includes(pg.dataset.s) ? 'on' : 'of');
+  });
 }
-const timeText = (s) => `${Math.max(0, s).toFixed(2)}<small>s</small>`;
+const topCache = {};
+const put = (key, node, prop, v) => { if (topCache[key] !== v) { topCache[key] = v; node[prop] = v; } };
+function setTop({ lcdLabel = 'TIME', lcdText = '--.--', hot = false, round = '', roundLabel = 'ROUND', total = null, hearts = null }) {
+  put('ll', lcd.querySelector('.lab'), 'textContent', lcdLabel);
+  if (topCache.lt !== lcdText) { topCache.lt = lcdText; lcdSet(lcdText); }
+  if (topCache.hot !== hot) { topCache.hot = hot; lcd.classList.toggle('hot', hot); }
+  put('rl', roundBox.querySelector('.lab'), 'textContent', roundLabel);
+  put('r', roundBox.querySelector('b'), 'innerHTML', round);
+  put('t', totalBox.querySelector('b'), 'textContent', total == null ? '—' : fmt(total));
+  put('h', totalBox.querySelector('.hearts'), 'innerHTML', hearts == null ? '' : Array.from({ length: HEARTS }, (_, i) => (i < hearts ? HEART : HEART.replace('class="heart"', 'class="heart lost"'))).join(''));
+}
+const timeText = (s) => `${Math.max(0, s).toFixed(2)}s`;
 
 // Film strip modes: title (7 games), lap (8 stages of this lap), photo (5 films), practice (levels 1–5).
 function filmTitle() {
-  film.className = 'film';
-  film.innerHTML = PRACTICE.map((id) => `<i class="frame">${THUMB[id]()}</i>`).join('');
+  filmBox.className = 'film';
+  film.innerHTML = [...PRACTICE, ...PRACTICE.slice(0, 2)].map((id) => `<i class="frame">${THUMB[id]()}</i>`).join('');
 }
 function filmLap(run, current) {
-  film.className = 'film';
+  filmBox.className = 'film';
   film.innerHTML = ORDER.map((id, i) => {
     const st = run.marks?.[i] ?? '';
-    return `<i class="frame ${i === current ? 'now' : ''} ${st}">${THUMB[id]()}<em>${i + 1}</em></i>`;
+    return `<i class="frame ${i === current ? 'now' : ''} ${st}">${THUMB[id]()}<em>${i + 1}</em>${st === 'pass' ? CHECK : st === 'fail' ? CROSS : ''}</i>`;
   }).join('');
 }
 function filmPractice(level) {
-  film.className = 'film';
-  film.innerHTML = [1, 2, 3, 4, 5].map((l) => `<i class="frame lv ${l === level ? 'now' : l < level ? 'pass' : ''}"><b>${l}</b><em>단계</em></i>`).join('');
+  filmBox.className = 'film';
+  film.innerHTML = [1, 2, 3, 4, 5].map((l) => `<i class="frame lv ${l === level ? 'now' : l < level ? 'pass' : ''}"><b>${l}</b><em>단계</em>${l < level ? CHECK : ''}</i>`).join('');
 }
 
 // ── Title ──
@@ -138,16 +169,26 @@ function title() {
   setBanner('빨초파 파티!', 'RGB BUTTON PARTY!', 'logo');
   setGoal('');
   const best = readBest();
-  setTop({ lcdLabel: 'BEST', lcdText: best ? fmt(best.score) : '0', roundLabel: 'GAMES', round: '07', total: null });
+  setTop({ lcdLabel: 'BEST', lcdText: best ? String(best.score) : '0', roundLabel: 'GAMES', round: '07', total: null });
   stage.className = 'stage bg-title';
   stage.innerHTML = '';
-  const crew = el('div', 'crew', `<div class="c f0">${friend(0, 'smile')}</div><div class="c dogc">${dog('happy')}</div><div class="c f2">${friend(2, 'smile')}</div><div class="c f1">${friend(1, 'smile')}</div>`, stage);
-  crew.querySelector('.dogc').insertAdjacentHTML('beforeend', '<i class="mic"></i>');
-  el('div', 'hiscore', best ? `<small>최고 점수</small><b>${fmt(best.score)}</b><small>점</small>` : '<small>세 버튼만으로 하는 미니게임 7종</small>', stage);
-  const pod = el('div', 'podbox', '', stage);
-  pod.append(Object.assign(document.createElement('papadog-podium'), {}));
+  scene(stage, 'concert', { seed: 41 });
+  const play = el('div', 'play', '', stage);
+  el('div', 'crew', `<div class="c f0">${friend(0, 'smile', true)}</div><div class="c f2">${friend(2, 'smile', true)}</div><div class="c dogc">${dog('happy')}<i class="mic"></i></div>`, play);
+  el('div', 'hiscore', best ? `<small>최고 점수</small><b>${fmt(best.score)}</b><small>점</small>` : '<small>세 버튼만으로 하는 미니게임 7종</small>', play);
+  const pod = el('div', 'podbox', '', play);
+  pod.append(document.createElement('papadog-podium'));
   pod.firstChild.setAttribute('game', 'party');
   pod.firstChild.setAttribute('href', '../friends/');
+  const cards = panels(stage, [
+    { tag: '연습', face: friend(0, 'smile'), label: 'GAMES', cam: `<i class="spot"></i><i class="ti">${friend(0, 'smile')}</i><b class="tl2">PRACTICE</b>` },
+    { tag: 'START', face: dog('happy'), label: 'BEST', unit: ' pts', cam: `<i class="spot"></i><i class="ti">${dog('happy')}</i><b class="tl2">START!</b>` },
+    { tag: '규칙', face: friend(2, 'smile'), label: 'LIFE', cam: `<i class="spot"></i><i class="ti">${friend(2, 'look')}</i><b class="tl2">RULES</b>` },
+  ]);
+  cards[0].set('7', null);
+  cards[1].set(best ? fmt(best.score) : '0', null);
+  cards[2].set('3', null);
+  cards[1].state('now', true);
   filmTitle();
   primary = null;
   setPad([
@@ -167,8 +208,9 @@ function practiceList() {
   setGoal('');
   setBanner('연습', 'PRACTICE', '');
   setTop({ lcdLabel: 'MODE', lcdText: 'PRAC', roundLabel: 'GAMES', round: '07' });
-  stage.className = 'stage bg-list';
+  stage.className = 'stage bg-list nopanels';
   stage.innerHTML = '';
+  scene(stage, 'list', { seed: 5 });
   const list = el('div', 'plist', '', stage);
   for (const id of PRACTICE) {
     const G = GAMES[id];
@@ -183,10 +225,10 @@ function practiceList() {
 
 function rules() {
   overlay.className = 'overlay show';
-  overlay.innerHTML = `<div class="card rules"><h2>RULES · 규칙</h2>
+  overlay.innerHTML = `<div class="card rules"><h2><span ${tx('RULES · 규칙')}>RULES · 규칙</span></h2>
     <p><span class="dots"><u class="u0 on"></u><u class="u1 on"></u><u class="u2 on"></u></span><b>버튼 세 개</b>아래 빨·초·파 버튼만 눌러요. 게임마다 쓰는 버튼이 깜빡여요.</p>
-    <p><span class="chipx">✓ 8/8</span><b>목표</b>게임마다 목표를 채우면 통과!</p>
-    <p><span class="hearts"><i>♥</i><i>♥</i><i>♥</i></span><b>하트</b>목표를 못 채우면 하트 하나가 깨져요. 셋 다 깨지면 끝.</p>
+    <p><span class="chipx">${CHECK} 8/8</span><b>목표</b>게임마다 목표를 채우면 통과!</p>
+    <p><span class="hearts">${HEART}${HEART}${HEART}</span><b>하트</b>목표를 못 채우면 하트 하나가 깨져요. 셋 다 깨지면 끝.</p>
     <p><span class="chipx">BONUS</span><b>보너스</b>세 게임마다 보너스. 마구 눌러 점수를 모아요. 하트는 안 깨져요.</p>
     <p><span class="chipx">×1.5</span><b>바퀴</b>여덟 판이 한 바퀴. 바퀴마다 빨라지고 점수가 ×1.5, ×2…로 커져요.</p></div>`;
   setPad([{ off: true }, { label: '닫기', icon: 'back', cap: 'OK!' }, { off: true }], () => { overlay.className = 'overlay'; overlay.innerHTML = ''; title(); });
@@ -223,7 +265,7 @@ function nextStage() {
   stage.innerHTML = '';
   const ctx = {
     stage, sound, buzz,
-    filmMode(kind) { if (kind === 'photo') { film.className = 'film films'; film.innerHTML = Array.from({ length: 5 }, () => '<i class="frame blank"></i>').join(''); } },
+    filmMode(kind) { if (kind === 'photo') { filmBox.className = 'film films'; film.innerHTML = Array.from({ length: 5 }, () => '<i class="frame blank"></i>').join(''); } },
     addShot(e) {
       const f = film.querySelector('.frame.blank');
       if (!f) return;
@@ -249,7 +291,8 @@ function briefCard() {
   let demo = `<i class="demo-art">${THUMB[G.id]()}</i>`;
   if (G.id === 'photo') demo = `<i class="demo-photo">${[0, 1, 2].map((f) => `<span class="d${f}"><b class="a">${friend(f, 'look')}</b><b class="b">${friend(f, 'smile')}</b></span>`).join('')}</i>`;
   overlay.className = 'overlay show brief';
-  overlay.innerHTML = `<div class="briefcard">${demo}<p class="cmd">${G.cmd}</p><p class="goaltext">${goalText}</p>${R.mode === 'arcade' ? `<p class="lapline">${R.spec.lap}바퀴 · ${R.spec.slot + 1}/8${R.spec.mult > 1 ? ` · 점수 ×${R.spec.mult}` : ''}</p>` : `<p class="lapline">연습 · 단계 ${R.spec.level}/5</p>`}<div class="briefbar"><i style="animation-duration:${R.spec.brief}s"></i></div></div>`;
+  const head = R.mode === 'arcade' ? `STAGE ${R.spec.slot + 1}/8` : G.bonus ? 'PRACTICE' : `PRACTICE LV ${R.spec.level}`;
+  overlay.innerHTML = `<div class="briefcard"><p class="ribbon"><span ${tx(head)}>${head}</span></p>${demo}<p class="cmd tx" ${tx(G.cmd)}>${G.cmd}</p><p class="goaltext">${goalText}</p>${R.mode === 'arcade' ? `<p class="lapline">${R.spec.lap}바퀴 · ${R.spec.slot + 1}/8${R.spec.mult > 1 ? ` · 점수 ×${R.spec.mult}` : ''}</p>` : `<p class="lapline">연습 · 단계 ${R.spec.level}/5</p>`}<div class="briefbar"><i style="animation-duration:${R.spec.brief}s"></i></div></div>`;
 }
 
 function showGoal() {
@@ -260,7 +303,7 @@ function showGoal() {
   const done = n >= goalN;
   const minus = n < R.lastProg;
   R.lastProg = n;
-  setGoal(`${G.prog} <b>${fmt(n)}</b>/${fmt(goalN)}${G.unit === '점' ? '' : G.unit}${done ? ' <i>✓</i>' : ''}`, (done ? 'done' : '') + (minus ? ' minus' : ''));
+  setGoal(`${G.prog} <b>${fmt(n)}</b>/${fmt(goalN)}${G.unit === '점' ? '' : G.unit}${done ? ' ' + CHECK : ''}`, (done ? 'done' : '') + (minus ? ' minus' : ''));
 }
 
 function showTop(t) {
@@ -313,11 +356,11 @@ function tick() {
     R.phase = 'ready';
     R.until = now + 0.6;
     overlay.className = 'overlay show ready';
-    overlay.innerHTML = '<div class="readyword">READY?</div>';
+    overlay.innerHTML = '<div class="readyword tx" data-t="READY?">READY?</div>';
     sound('ready');
     app.dataset.blink = '';
   } else if (R.phase === 'ready') {
-    if (now >= R.until - 0.2 && !overlay.querySelector('.go')) { overlay.innerHTML = '<div class="readyword go">GO!</div>'; sound('go'); }
+    if (now >= R.until - 0.2 && !overlay.querySelector('.go')) { overlay.innerHTML = '<div class="readyword tx go" data-t="GO!">GO!</div>'; sound('go'); }
     if (now >= R.until) {
       R.phase = 'play';
       R.playStart = R.until;
@@ -366,7 +409,7 @@ function finishStage(t) {
   }
   const dbg = DEBUG ? `<p class="debug">${debugLine(G.id, g)}</p>` : '';
   overlay.className = 'overlay show result';
-  overlay.innerHTML = `<div class="stamp ${cls}"><strong>${stamp}</strong><p>${line}</p>${R.mode === 'arcade' && res.pass === false ? '<p class="heartlost">♥ −1</p>' : ''}${dbg}</div>`;
+  overlay.innerHTML = `<div class="stamp ${cls}"><strong class="tx" ${tx(stamp)}>${stamp}</strong><p>${line}</p>${R.mode === 'arcade' && res.pass === false ? `<p class="heartlost">${HEART} −1</p>` : ''}${dbg}</div>`;
   showTop(t);
 }
 
@@ -394,7 +437,7 @@ function gameOver() {
   const isNew = saveBest(run.total, run.cleared);
   const where = `${run.lap}바퀴 ${run.slot === 0 ? 8 : run.slot}번째 · ${GAMES[ORDER[(run.slot + 7) % 8]].name}`;
   overlay.className = 'overlay show over';
-  overlay.innerHTML = `<div class="card overcard"><p class="ovlab">GAME OVER · 판 끝</p><p class="ovscore">${fmt(run.total)}</p>${isNew ? '<p class="newrec">NEW RECORD! 최고 기록</p>' : ''}
+  overlay.innerHTML = `<div class="card overcard"><h2><span ${tx('GAME OVER')}>GAME OVER</span></h2><p class="ovlab">판 끝 · TOTAL</p><p class="ovscore tx" ${tx(fmt(run.total))}>${fmt(run.total)}</p>${isNew ? '<p class="newrec">NEW RECORD! 최고 기록</p>' : ''}
     <dl><dt>도달</dt><dd>${where}</dd><dt>통과한 스테이지</dt><dd>${run.cleared}개</dd><dt>최고 점수</dt><dd>${fmt(readBest()?.score ?? run.total)}점</dd></dl></div>`;
   sound(isNew ? 'bonus' : 'fail');
   // 1.0 s lock so a mashing finger does not start a new run before the total is seen.
@@ -417,7 +460,7 @@ function pause() {
   R.saved = saved;
   const where = R.mode === 'arcade' ? `${R.spec.lap}바퀴 · ${R.G.name}` : `연습 · ${R.G.name}`;
   overlay.className = 'overlay show pause';
-  overlay.innerHTML = `<div class="card pausecard"><h2>PAUSE</h2><p>${where}</p></div><button class="quit" type="button">그만하기 <small>${R.mode === 'arcade' ? '· 점수 기록 안 함' : '· 연습 목록으로'}</small></button>`;
+  overlay.innerHTML = `<div class="card pausecard"><h2><span ${tx('PAUSE')}>PAUSE</span></h2><p>${where}</p></div><button class="quit" type="button">그만하기 <small>${R.mode === 'arcade' ? '· 점수 기록 안 함' : '· 연습 목록으로'}</small></button>`;
   overlay.querySelector('.quit').addEventListener('click', () => (R.mode === 'arcade' ? title() : practiceList()));
   setPad([{ off: true }, { label: '계속', icon: 'play', cap: 'GO!' }, { off: true }], () => resume(), 'menu');
   primary = resume;
@@ -427,11 +470,11 @@ function resume() {
   primary = null;
   overlay.className = 'overlay show count';
   let n = 3;
-  overlay.innerHTML = `<div class="readyword">${n}</div>`;
+  overlay.innerHTML = `<div class="readyword tx" data-t="${n}">${n}</div>`;
   setPad([0, 1, 2].map(() => ({ off: true })), null, 'game');
   const step = setInterval(() => {
     n--;
-    if (n > 0) { overlay.innerHTML = `<div class="readyword">${n}</div>`; sound('ready'); return; }
+    if (n > 0) { overlay.innerHTML = `<div class="readyword tx" data-t="${n}">${n}</div>`; sound('ready'); return; }
     clearInterval(step);
     if (!R) return;
     const was = R.phase;
@@ -455,6 +498,14 @@ function resume() {
 }
 
 $('.pause').addEventListener('click', () => pause());
+const sndBtn = $('.snd');
+function drawSnd(on) {
+  sndBtn.classList.toggle('muted', !on);
+  sndBtn.setAttribute('aria-pressed', String(on));
+  sndBtn.setAttribute('aria-label', on ? '소리 끄기' : '소리 켜기');
+}
+drawSnd(soundOn());
+sndBtn.addEventListener('click', () => { unlock(); drawSnd(toggleSound()); });
 document.addEventListener('visibilitychange', () => { if (document.hidden) pause(); });
 const landscape = matchMedia('(orientation: landscape) and (pointer: coarse)');
 landscape.addEventListener('change', () => { if (landscape.matches) pause(); });

@@ -8,32 +8,50 @@
   <link rel="icon" href="../icons/icon.svg" type="image/svg+xml">
   <link rel="apple-touch-icon" href="../icons/apple-touch-icon.png">
   <link rel="preload" href="fonts/Pretendard-ExtraBold.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="img/dome-g.webp" as="image">
   <link rel="stylesheet" href="style.css">
   <script type="module" src="src/main.js"></script>
   <script type="module" src="../friends/src/podium.js"></script>
   <script src="../ios-tap.js"></script>
 </head>
 <body>
+  <svg class="defs" width="0" height="0" aria-hidden="true" focusable="false">
+    <defs>
+      <radialGradient id="bb" cx=".35" cy=".3" r=".75"><stop offset="0" stop-color="#ffffff" stop-opacity=".95"/><stop offset=".45" stop-color="#9fe9ff" stop-opacity=".35"/><stop offset=".8" stop-color="#d79bff" stop-opacity=".45"/><stop offset="1" stop-color="#ff8fd2" stop-opacity=".75"/></radialGradient>
+      <linearGradient id="chrome" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ffffff"/><stop offset=".35" stop-color="#c6cad3"/><stop offset=".6" stop-color="#8b909c"/><stop offset="1" stop-color="#e4e7ec"/></linearGradient>
+      <linearGradient id="rw" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#f6d8ff"/><stop offset=".55" stop-color="#ffe6f2"/><stop offset="1" stop-color="#ffd1e8"/></linearGradient>
+      <linearGradient id="gold" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff7b0"/><stop offset=".5" stop-color="#ffd21a"/><stop offset="1" stop-color="#ff9a1a"/></linearGradient>
+    </defs>
+  </svg>
   <div class="app" id="app" data-screen="title">
     <header class="top">
-      <a class="back" href="../" aria-label="게임 목록">‹</a>
-      <div class="lcd"><span class="lab">TIME</span><b class="num">--.--</b></div>
+      <div class="lcd"><span class="lab">TIME</span><b class="num"></b></div>
       <div class="round"><span class="lab">ROUND</span><b>01</b></div>
-      <button class="pause mbtn" type="button" aria-label="일시정지"><i></i><i></i></button>
-      <div class="total"><p>TOTAL: <b>—</b> pts</p><p class="hearts"></p></div>
+      <div class="tools">
+        <a class="back mbtn" href="../" aria-label="게임 목록"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7" fill="none" stroke="currentColor" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round"/></svg></a>
+        <button class="pause mbtn" type="button" aria-label="일시정지"><i></i><i></i></button>
+        <button class="snd mbtn" type="button" aria-label="소리 끄기" aria-pressed="true"><svg viewBox="0 0 24 24"><path d="M3.5 9.2h3.6L12 5v14l-4.9-4.2H3.5z" fill="currentColor" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round"/><g class="wv" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M15 9.3a3.8 3.8 0 0 1 0 5.4"/><path d="M17.6 6.8a7.4 7.4 0 0 1 0 10.4"/></g><g class="mu" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M15.2 9.4l5.2 5.2M20.4 9.4l-5.2 5.2"/></g></svg></button>
+      </div>
+      <div class="total"><p class="tp">TOTAL: <b>—</b> <span>pts</span></p><p class="hp"><span>LIFE</span><i class="hearts"></i></p></div>
     </header>
-    <section class="banner"><h1></h1><p></p><div class="goalchip"></div></section>
+    <section class="banner">
+      <svg class="bn-deco" viewBox="0 0 400 80" preserveAspectRatio="none" aria-hidden="true">
+        <g class="cf"><rect x="22" y="8" width="7" height="3" fill="#ffe14a" transform="rotate(30 25 9)"/><rect x="84" y="62" width="6" height="3" fill="#48e0ff" transform="rotate(-20 87 63)"/><rect x="150" y="6" width="6" height="3" fill="#7dff8e" transform="rotate(50 153 7)"/><rect x="262" y="70" width="7" height="3" fill="#ffe14a" transform="rotate(-40 265 71)"/><rect x="318" y="9" width="6" height="3" fill="#ff8fd2" transform="rotate(25 321 10)"/><rect x="368" y="58" width="7" height="3" fill="#48e0ff" transform="rotate(60 371 59)"/><rect x="200" y="74" width="5" height="3" fill="#fff" transform="rotate(10 202 75)"/><rect x="48" y="36" width="5" height="3" fill="#7dff8e" transform="rotate(-60 50 37)"/><rect x="350" y="34" width="5" height="3" fill="#ffe14a" transform="rotate(35 352 35)"/></g>
+      </svg>
+      <i class="boom l"></i><i class="boom r"></i><i class="st s1"></i><i class="st s2"></i><i class="st s3"></i><i class="st s4"></i>
+      <h1></h1><p></p><div class="goalchip"></div>
+    </section>
     <div class="arena">
       <main class="stage"></main>
       <div class="overlay"></div>
     </div>
-    <div class="film"></div>
+    <div class="film"><div class="reel"></div></div>
     <footer class="pad">
       <button class="key k0" type="button"><span class="cap"></span><span class="btn"><span class="dome"><i class="ico"></i></span></span><span class="lab"></span></button>
-      <button class="key k1" type="button"><span class="cap"></span><span class="btn"><span class="dome"><i class="ico"></i></span></span><span class="lab"></span></button>
+      <button class="key k1" type="button"><span class="cap"></span><span class="btn"><span class="dome"><i class="ico"></i></span><i class="spk"></i></span><span class="lab"></span></button>
       <button class="key k2" type="button"><span class="cap"></span><span class="btn"><span class="dome"><i class="ico"></i></span></span><span class="lab"></span></button>
     </footer>
-    <div class="rotate"><div><b>⟳</b><p>세로로 돌려 주세요</p></div></div>
+    <div class="rotate"><div><svg viewBox="0 0 48 48" width="64" height="64" aria-hidden="true"><rect x="14" y="4" width="20" height="36" rx="4" fill="none" stroke="#ffd21a" stroke-width="3.4"/><path d="M40 30a16 16 0 0 1-12 14M28 44l1-6 5 3" fill="none" stroke="#ffd21a" stroke-width="3" stroke-linecap="round"/></svg><p>세로로 돌려 주세요</p></div></div>
   </div>
 </body>
 </html>
