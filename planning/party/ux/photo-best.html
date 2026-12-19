@@ -1,0 +1,54 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>단체 사진 — 베스트 컷(플래시 직후·인화) · 빨초파 파티 와이어</title>
+<link rel="stylesheet" href="wire.css">
+<script src="wire.js"></script>
+</head>
+<body>
+<!-- 화면 정의서: ../02-ux.md §5.1 -->
+<div class="screen">
+<div class="sa-top"></div>
+<header class="hud">
+<div class="hud-r1">
+<div class="hearts" data-a="H1"><i>♥</i><i>♥</i><i>♥</i></div>
+<div class="score" data-a="H2">4,120</div>
+<div class="lap" data-a="H3"><b>1</b>바퀴 <small>×1</small></div>
+<button class="pause tr" data-a="H4" aria-label="일시정지"><span>II</span></button>
+</div>
+<div class="hud-r2">
+<div class="chip prog" data-a="H5"><span class="ic"></span><span class="lab">잘 찍은</span> <b>3</b>/4<span class="lab">장</span></div>
+<div class="chip film" data-a="H6"><span class="lab">필름</span> <span class="cells"><u></u><u></u><u class="used"></u><u class="used"></u><u class="used"></u></span> <b>2</b></div>
+<div class="timer" data-a="H7" style="--t:0.4"><i></i></div>
+</div>
+</header>
+<main class="game">
+<div class="ph solid white" data-a="P1-1" style="left:5%;right:5%;top:4%;height:60%;border-width:2px;border-color:var(--ink);border-radius:6px">
+<span class="label" style="left:8px;top:6px">사진 틀(뷰파인더)</span>
+</div>
+<div style="position:absolute;left:5%;right:5%;top:4%;height:60%">
+<div class="ph round solid white" data-a="P1-2" style="left:calc(20% - 34px);top:30%;width:68px;height:68px">[고양이]<small>웃음</small></div>
+<div class="ph" style="left:calc(20% - 36px);top:calc(30% + 74px);width:72px;height:18px;border-radius:4px"><small>의자</small></div>
+<div class="ph round solid white" style="left:calc(50% - 34px);top:30%;width:68px;height:68px">[토끼]<small>웃음</small></div>
+<div class="ph" style="left:calc(50% - 36px);top:calc(30% + 74px);width:72px;height:18px;border-radius:4px"><small>의자</small></div>
+<div class="ph round solid white" style="left:calc(80% - 34px);top:30%;width:68px;height:68px">[곰]<small>웃음</small></div>
+<div class="ph" style="left:calc(80% - 36px);top:calc(30% + 74px);width:72px;height:18px;border-radius:4px"><small>의자</small></div>
+</div>
+<div class="ph" data-a="P1-4" style="left:calc(50% - 44px);bottom:4%;width:88px;height:24%;max-height:84px">[파파독]<small>카메라</small></div>
+<div class="ph white solid pile" data-a="P1-5" style="left:5%;bottom:5%;width:58px;height:20%;max-height:66px;transform:rotate(-6deg)"><small>폴라로이드<br>더미</small></div>
+<div class="pop" data-a="J" style="left:50%;top:calc(4% + 1px);z-index:3">베스트 컷!</div>
+<div class="ph white solid" data-a="P1-7" style="left:calc(5% + 24px);top:calc(64% + 6px);width:72px;height:min(50px,12%);z-index:3;transform:rotate(-5deg)">예쁜 사진<small>인화 0.6초</small></div>
+<span class="label" style="left:calc(5% + 100px);top:calc(64% + 18px);z-index:3">← 카메라에서</span>
+<div class="note" style="right:6%;top:calc(4% + 60% - 26px)">흰 플래시 0.1초만 친구 줄을 덮음(이 장면은 그 직후)</div>
+</main>
+<footer class="ctrl">
+<div class="btn r off" data-a="K1"><span class="ico">—</span><span class="key">A / ←</span></div>
+<div class="btn g press" data-a="K2"><span class="ico">셔터</span><span class="key">S / ↓</span></div>
+<div class="btn b off" data-a="K3"><span class="ico">—</span><span class="key">D / →</span></div>
+</footer>
+<div class="sa-bot"></div>
+</div>
+</body>
+</html>

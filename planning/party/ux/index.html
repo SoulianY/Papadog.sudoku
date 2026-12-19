@@ -1,0 +1,74 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>빨초파 파티 — 와이어프레임 목록</title>
+<style>
+  body { margin: 0; padding: 20px 16px 40px; background: #f4f4f5; color: #18181b;
+    font-family: -apple-system, BlinkMacSystemFont, system-ui, "Apple SD Gothic Neo", "Noto Sans KR", sans-serif; }
+  h1 { font-size: 22px; margin: 0 0 4px; }
+  h2 { font-size: 16px; margin: 28px 0 10px; padding-top: 12px; border-top: 1px solid #d4d4d8; }
+  p { margin: 4px 0; font-size: 13px; color: #52525b; line-height: 1.5; }
+  code { background: #e4e4e7; padding: 0 4px; border-radius: 3px; }
+  .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(176px, 1fr)); gap: 16px; }
+  a.card { display: block; color: inherit; text-decoration: none; }
+  .thumb { width: 176px; height: 381px; overflow: hidden; border: 1px solid #a1a1aa; border-radius: 14px; background: #fff; position: relative; }
+  .thumb iframe { width: 390px; height: 844px; border: 0; transform: scale(.4513); transform-origin: 0 0; pointer-events: none; }
+  .cap { font-size: 13px; font-weight: 700; margin-top: 6px; }
+  .cap small { display: block; font-weight: 400; color: #71717a; font-size: 11px; margin-top: 2px; }
+  .land .thumb { width: 381px; height: 176px; }
+  .land .thumb iframe { width: 844px; height: 390px; }
+</style>
+</head>
+<body>
+<h1>빨초파 파티 — 화면 구성 와이어프레임</h1>
+<p>비주얼 시안이 아니라 <b>배치·요소·상태</b>를 보는 정지 화면입니다. 색은 3버튼(빨·초·파)과 그에 대응하는 게임 요소만 씁니다. 보라색 번호는 화면 정의서 <code>../02-ux.md</code>의 요소 번호(주석)이고 실제 화면에는 없습니다.</p>
+<p>각 화면은 휴대폰 크기 그대로 열립니다. 주소 뒤 <code>?frame</code> = 390×844 + Safe Area(노치 47·홈 표시줄 34) 그림, <code>?noann</code> = 주석 숨김, <code>?keys</code> = PC 키 안내. 캡처는 <code>shots/</code>(iPhone 13·Galaxy S9+·360×560·390×844 틀).</p>
+
+<h2>공통 화면</h2>
+<div class="grid">
+<a class="card" href="title.html"><div class="thumb"><iframe src="title.html?frame" loading="lazy"></iframe></div><div class="cap">타이틀<small>title · §3.1</small></div></a>
+<a class="card" href="rules.html"><div class="thumb"><iframe src="rules.html?frame" loading="lazy"></iframe></div><div class="cap">규칙<small>rules · §3.2</small></div></a>
+<a class="card" href="briefing.html"><div class="thumb"><iframe src="briefing.html?frame" loading="lazy"></iframe></div><div class="cap">브리핑<small>briefing · §3.4</small></div></a>
+<a class="card" href="ready.html"><div class="thumb"><iframe src="ready.html?frame" loading="lazy"></iframe></div><div class="cap">준비·시작!<small>ready · §3.5</small></div></a>
+<a class="card" href="result-clear.html"><div class="thumb"><iframe src="result-clear.html?frame" loading="lazy"></iframe></div><div class="cap">스테이지 결과 — 통과<small>result-clear · §3.6</small></div></a>
+<a class="card" href="result-fail.html"><div class="thumb"><iframe src="result-fail.html?frame" loading="lazy"></iframe></div><div class="cap">스테이지 결과 — 실패<small>result-fail · §3.6</small></div></a>
+<a class="card" href="result-bonus.html"><div class="thumb"><iframe src="result-bonus.html?frame" loading="lazy"></iframe></div><div class="cap">스테이지 결과 — 보너스<small>result-bonus · §3.6</small></div></a>
+<a class="card" href="pause.html"><div class="thumb"><iframe src="pause.html?frame" loading="lazy"></iframe></div><div class="cap">일시정지<small>pause · §3.7</small></div></a>
+<a class="card" href="countdown.html"><div class="thumb"><iframe src="countdown.html?frame" loading="lazy"></iframe></div><div class="cap">이어하기 3·2·1<small>countdown · §3.7</small></div></a>
+<a class="card" href="gameover-lock.html"><div class="thumb"><iframe src="gameover-lock.html?frame" loading="lazy"></iframe></div><div class="cap">판 결과 — 입력 잠금<small>gameover-lock · §3.8</small></div></a>
+<a class="card" href="gameover.html"><div class="thumb"><iframe src="gameover.html?frame" loading="lazy"></iframe></div><div class="cap">판 결과<small>gameover · §3.8</small></div></a>
+<a class="card" href="practice-list.html"><div class="thumb"><iframe src="practice-list.html?frame" loading="lazy"></iframe></div><div class="cap">연습 목록<small>practice-list · §3.11</small></div></a>
+<a class="card" href="practice-play.html"><div class="thumb"><iframe src="practice-play.html?frame" loading="lazy"></iframe></div><div class="cap">연습 플레이<small>practice-play · §3.12</small></div></a>
+<a class="card" href="practice-result.html"><div class="thumb"><iframe src="practice-result.html?frame" loading="lazy"></iframe></div><div class="cap">연습 결과<small>practice-result · §3.12</small></div></a>
+</div>
+<div class="grid land" style="margin-top:16px">
+<a class="card" href="landscape.html"><div class="thumb"><iframe src="landscape.html?frame" loading="lazy"></iframe></div><div class="cap">가로 안내(터치 기기)<small>landscape · §3.9</small></div></a>
+</div>
+
+<h2>게임별 인게임 화면</h2>
+<div class="grid">
+<a class="card" href="photo-play.html"><div class="thumb"><iframe src="photo-play.html?frame" loading="lazy"></iframe></div><div class="cap">단체 사진 — 예고<small>photo-play · §5.1</small></div></a>
+<a class="card" href="photo-best.html"><div class="thumb"><iframe src="photo-best.html?frame" loading="lazy"></iframe></div><div class="cap">단체 사진 — 베스트 컷<small>photo-best · §5.1</small></div></a>
+<a class="card" href="photo-decoy.html"><div class="thumb"><iframe src="photo-decoy.html?frame" loading="lazy"></iframe></div><div class="cap">단체 사진 — 미끼에 찍힘<small>photo-decoy · §5.1</small></div></a>
+<a class="card" href="rope-play.html"><div class="thumb"><iframe src="rope-play.html?frame" loading="lazy"></iframe></div><div class="cap">밧줄 오르기 — 오르는 중<small>rope-play · §5.2</small></div></a>
+<a class="card" href="rope-slip.html"><div class="thumb"><iframe src="rope-slip.html?frame" loading="lazy"></iframe></div><div class="cap">밧줄 오르기 — 미끄럼·남은 3초<small>rope-slip · §5.2</small></div></a>
+<a class="card" href="bubble-play.html"><div class="thumb"><iframe src="bubble-play.html?frame" loading="lazy"></iframe></div><div class="cap">비눗방울 짝 — 박수선 직전<small>bubble-play · §5.3</small></div></a>
+<a class="card" href="bubble-stiff.html"><div class="thumb"><iframe src="bubble-stiff.html?frame" loading="lazy"></iframe></div><div class="cap">비눗방울 짝 — 경직<small>bubble-stiff · §5.3</small></div></a>
+<a class="card" href="rps-play.html"><div class="thumb"><iframe src="rps-play.html?frame" loading="lazy"></iframe></div><div class="cap">가위바위보 명령 — 문제<small>rps-play · §5.4</small></div></a>
+<a class="card" href="rps-wrong.html"><div class="thumb"><iframe src="rps-wrong.html?frame" loading="lazy"></iframe></div><div class="cap">가위바위보 명령 — 오답<small>rps-wrong · §5.4</small></div></a>
+<a class="card" href="fruit-play.html"><div class="thumb"><iframe src="fruit-play.html?frame" loading="lazy"></iframe></div><div class="cap">과일 바구니 — 두 개 동시<small>fruit-play · §5.5</small></div></a>
+<a class="card" href="fruit-locked.html"><div class="thumb"><iframe src="fruit-locked.html?frame" loading="lazy"></iframe></div><div class="cap">과일 바구니 — 줄 잠김<small>fruit-locked · §5.5</small></div></a>
+<a class="card" href="clock-target.html"><div class="thumb"><iframe src="clock-target.html?frame" loading="lazy"></iframe></div><div class="cap">마음 시계 — 목표 표시<small>clock-target · §5.6</small></div></a>
+<a class="card" href="clock-play.html"><div class="thumb"><iframe src="clock-play.html?frame" loading="lazy"></iframe></div><div class="cap">마음 시계 — 가려짐<small>clock-play · §5.6</small></div></a>
+<a class="card" href="clock-reveal.html"><div class="thumb"><iframe src="clock-reveal.html?frame" loading="lazy"></iframe></div><div class="cap">마음 시계 — 공개<small>clock-reveal · §5.6</small></div></a>
+<a class="card" href="dig-play.html"><div class="thumb"><iframe src="dig-play.html?frame" loading="lazy"></iframe></div><div class="cap">땅파기(보너스) — 연타<small>dig-play · §5.7</small></div></a>
+</div>
+
+<h2>컴포넌트</h2>
+<div class="grid">
+<a class="card" href="components.html"><div class="thumb"><iframe src="components.html" loading="lazy"></iframe></div><div class="cap">컴포넌트·상태 모음<small>components · §6</small></div></a>
+</div>
+</body>
+</html>

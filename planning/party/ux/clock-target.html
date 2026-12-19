@@ -1,0 +1,42 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>마음 시계 — 목표 표시 0.8초(시도 시작 전) · 빨초파 파티 와이어</title>
+<link rel="stylesheet" href="wire.css">
+<script src="wire.js"></script>
+</head>
+<body>
+<!-- 화면 정의서: ../02-ux.md §5.6 -->
+<div class="screen">
+<div class="sa-top"></div>
+<header class="hud">
+<div class="hud-r1">
+<div class="hearts" data-a="H1"><i>♥</i><i>♥</i><i>♥</i></div>
+<div class="score" data-a="H2">16,050</div>
+<div class="lap" data-a="H3"><b>3</b>바퀴 <small>×2</small></div>
+<button class="pause tr" data-a="H4" aria-label="일시정지"><span>II</span></button>
+</div>
+<div class="hud-r2">
+<div class="chip prog" data-a="H5"><span class="ic"></span><span class="lab">합계</span> <b>312</b>/600<span class="lab">점</span></div>
+<div class="chip film att" data-a="H6">시도 <b>2</b>/3</div>
+</div>
+</header>
+<main class="game">
+<div data-a="P6-1" style="position:absolute;left:22%;right:22%;top:5%;text-align:center"><div class="sm">목표</div><div class="huge num">4.3<span style="font-size:24px">초</span></div></div>
+<div class="ph round solid white" data-a="P6-2" style="left:calc(50% - min(90px,26vh));top:calc(60% - min(90px,26vh));width:min(180px,52vh);height:min(180px,52vh);border-width:3px;border-color:var(--ink)"></div>
+<div class="num" style="position:absolute;left:22%;right:22%;top:calc(60% - 24px);text-align:center;font-size:40px;font-weight:800;color:var(--line-2)">0.00</div>
+<div class="label" style="left:50%;transform:translateX(-50%);top:calc(60% + 24px)">멈춤</div>
+<div class="ph" data-a="P6-4" style="left:calc(50% - min(130px,36vw));top:calc(60% + min(50px,12vh));width:64px;height:min(70px,18%)">[파파독]</div>
+<div class="note" style="left:6%;bottom:6px">목표 표시 0.8초 · 버튼 대기 → 0.00 출발 순간 버튼이 켜짐</div>
+</main>
+<footer class="ctrl">
+<div class="btn r wait" data-a="K1"><span class="ico">톡</span><span class="key">A / ←</span></div>
+<div class="btn g wait" data-a="K2"><span class="ico">톡</span><span class="key">S / ↓</span></div>
+<div class="btn b wait" data-a="K3"><span class="ico">톡</span><span class="key">D / →</span></div>
+</footer>
+<div class="sa-bot"></div>
+</div>
+</body>
+</html>

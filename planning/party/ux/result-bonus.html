@@ -1,0 +1,40 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>스테이지 결과 — 보너스 · 빨초파 파티 와이어</title>
+<link rel="stylesheet" href="wire.css">
+<script src="wire.js"></script>
+</head>
+<body>
+<!-- 화면 정의서: ../02-ux.md §3.6 -->
+<div class="screen">
+<div class="sa-top"></div>
+<header class="hud">
+<div class="hud-r1">
+<div class="hearts" data-a="H1"><i>♥</i><i>♥</i><i>♥</i></div>
+<div class="score" data-a="H2">14,830</div>
+<div class="lap" data-a="H3"><span class="tag">보너스</span><small> ×1.5</small></div>
+<button class="pause tr" data-a="H4" aria-label="일시정지"><span>II</span></button>
+</div>
+<div class="hud-r2">
+<div class="chip prog" data-a="H5"><span class="ic"></span><span class="lab">깊이</span> <b>102</b> · 1,020점<span class="lab"></span></div>
+<div class="timer" data-a="H7" style="--t:0"><i></i></div>
+</div>
+</header>
+<main class="game">
+<div class="ph round" style="left:calc(50% - 42px);top:calc(52% - 42px);width:84px;height:84px">[파파독]</div>
+<div class="overlay"><div class="card" data-a="S1"><span class="tag" style="font-size:14px">보너스</span>
+<div class="huge num" style="margin-top:12px;font-size:44px">+1,530</div><div class="sm num">1,020 × 1.5</div></div>
+<div class="progline" style="width:65%"></div></div>
+</main>
+<footer class="ctrl">
+<div class="btn r wait" data-a="K1"><span class="ico">앞발</span><span class="key">A / ←</span></div>
+<div class="btn g wait" data-a="K2"><span class="ico">앞발</span><span class="key">S / ↓</span></div>
+<div class="btn b wait" data-a="K3"><span class="ico">앞발</span><span class="key">D / →</span></div>
+</footer>
+<div class="sa-bot"></div>
+</div>
+</body>
+</html>

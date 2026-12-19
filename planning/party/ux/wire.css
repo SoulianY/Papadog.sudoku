@@ -1,0 +1,311 @@
+/* 빨초파 파티 — 와이어프레임 공용 CSS (화면 구성 확인용, 비주얼 시안 아님)
+   색·글꼴·그림은 시안이 오면 아래 ":root 토큰"만 바꿔 입힌다. 정의서 02-ux.md §9 참고. */
+
+:root {
+  /* ── 와이어프레임 회색조 토큰 (시안 적용 시 교체) ── */
+  --bg: #ffffff;          /* 화면 바탕 */
+  --panel: #f4f4f5;       /* 카드·HUD 칩 바탕 */
+  --ph: #ececee;          /* 자리표시 물체 바탕 */
+  --line: #d4d4d8;        /* 얇은 선 */
+  --line-2: #a1a1aa;      /* 진한 선·자리표시 테두리 */
+  --ink: #18181b;         /* 글자 */
+  --sub: #71717a;         /* 보조 글자 */
+  --dim: rgba(255, 255, 255, .86); /* 오버레이 막 */
+  /* ── 기능 색 (시안에서도 의미는 유지, 색값만 교체) ── */
+  --r: #e5484d; --r-d: #b4282d;   /* 빨 버튼 · 왼쪽 */
+  --g: #2f9e5e; --g-d: #1c7443;   /* 초 버튼 · 가운데 */
+  --b: #3b74f0; --b-d: #2251b8;   /* 파 버튼 · 오른쪽 */
+  --danger: #e5484d;              /* 남은 3초 시간 막대 · 하트 −1 · 감점 숫자 */
+  /* ── 면·재질 ── */
+  --surface: #ffffff;     /* 카드·팝업·시트·흰 자리표시·버튼 그림 원 */
+  --on-color: #ffffff;    /* 색 버튼·달성 칩 위 글자 */
+  --ph-ink: #52525b;      /* 자리표시 글자 */
+  --track: #e4e4e7;       /* 시간 막대·고리 바탕 */
+  --fill: #52525b;        /* 시간 막대·고리·미니 막대 채움 */
+  --bevel: rgba(0, 0, 0, .28);          /* 버튼 아래 두께(색 버튼은 --r-d 등) */
+  --hi: rgba(255, 255, 255, .35);       /* 버튼 위 밝은 선 */
+  --ico-bg: rgba(255, 255, 255, .92);   /* 버튼 그림 원 */
+  --press-ring: rgba(255, 255, 255, .75); /* 눌림 안쪽 테두리 */
+  --cta-bg: var(--ink); --cta-bevel: #000000; /* 핵심 CTA */
+  --tag-bg: rgba(0, 0, 0, .55);         /* 버튼 위 상태 표(잠김·경직) */
+  --lane-a: 7%;           /* 과일 줄 띠: 버튼 색을 이 비율로 섞음 */
+  --page-bg: #e9e9ec;     /* 화면 틀 밖(PC 양옆) */
+  /* ── 상태색 (시안에서 빠뜨리지 말 것) ── */
+  --done-bg: var(--ink);  /* 목표 달성 칩 */
+  --minus: var(--danger); /* 감점 숫자 */
+  --lock-ring: var(--ink);/* 잠김 줄어드는 고리 */
+  --stiff-bg: #f1b5b7; --stiff-line: #d68a8d; /* 경직 버튼 바탕·아래 두께(안쪽 선은 --danger) */
+  --hurt-bg: #fbe3e4;     /* 부은 앞발·부은 코 */
+  /* ── 상태 투명도 (시안 바탕이 어두워지면 같이 조정해 보통·잠김·안 씀이 갈리게) ── */
+  --off-alpha: .26; --off-sat: .35;   /* 안 씀·대기 버튼 */
+  --lock-alpha: .5; --lock-sat: .5;   /* 잠김 버튼 */
+  --wait-alpha: .3;                   /* 잠금 중 CTA·보조·글자 버튼 */
+  --break: var(--danger); /* 깨지는 하트 */
+  --font: -apple-system, BlinkMacSystemFont, system-ui, "Apple SD Gothic Neo", "Noto Sans KR", "Malgun Gothic", sans-serif;
+  /* ── 치수 ── */
+  --sat: env(safe-area-inset-top, 0px);
+  --sab: env(safe-area-inset-bottom, 0px);
+  --hud1: 48px;           /* HUD 1줄: 하트·총점·바퀴·[II] */
+  --hud2: 36px;           /* HUD 2줄: 진행/목표·끝 조건 */
+  --hud-h: calc(var(--hud1) + var(--hud2));
+  --game-min: 300px;      /* 게임 영역 최소 높이 — 이보다 작아지면 컨트롤러가 120px까지 줄어듦 */
+  --ctrl-h: max(120px, min(28dvh, calc(100dvh - var(--sat) - var(--sab) - var(--hud-h) - var(--game-min))));
+}
+
+/* 높이가 모자랄 때 ① HUD 두 줄 → 한 줄 (§2.4) */
+@media (max-height: 619px) {
+  :root { --hud2: 7px; }
+}
+
+/* 미리보기 틀(데스크톱·index) — 아래 .sa-* 그림 색은 미리보기 전용이라 토큰 아님: 390×844 + 노치 47 / 홈 표시줄 34 를 그려서 보여 줌 */
+html.frame { --sat: 47px; --sab: 34px; }
+
+* { box-sizing: border-box; }
+html, body { margin: 0; height: 100%; background: var(--page-bg); }
+body {
+  font-family: var(--font); color: var(--ink);
+  -webkit-font-smoothing: antialiased; overscroll-behavior: none;
+  user-select: none; -webkit-user-select: none; -webkit-touch-callout: none;
+}
+b, .num { font-variant-numeric: tabular-nums; }
+
+/* ── 화면 틀 ─────────────────────────────────────────── */
+.screen {
+  position: relative; overflow: hidden;
+  width: 100%; max-width: 430px; height: 100dvh; margin: 0 auto;
+  background: var(--bg);
+  display: flex; flex-direction: column;
+}
+html.frame body { display: grid; place-items: start center; }
+html.frame .screen { width: 390px; height: 844px; flex: none; }
+@media (min-width: 600px) { html.frame body { padding: 16px 0; } html.frame .screen { box-shadow: 0 0 0 1px var(--line-2); } }
+
+.sa-top { flex: none; height: var(--sat); }
+.sa-bot { flex: none; height: var(--sab); }
+html.frame .sa-top { background: repeating-linear-gradient(-45deg, #f6f6f7 0 6px, #eeeef0 6px 12px); position: relative; }
+html.frame .sa-top::before { content: "Safe Area 47"; position: absolute; left: 12px; top: 16px; font-size: 10px; color: var(--sub); }
+html.frame .sa-top::after { content: ""; position: absolute; left: 50%; top: 0; width: 126px; height: 30px; margin-left: -63px; background: #c8c8cc; border-radius: 0 0 16px 16px; }
+html.frame .sa-bot { background: repeating-linear-gradient(-45deg, #f6f6f7 0 6px, #eeeef0 6px 12px); position: relative; }
+html.frame .sa-bot::after { content: ""; position: absolute; left: 50%; bottom: 8px; width: 134px; height: 5px; margin-left: -67px; background: #b8b8bd; border-radius: 3px; }
+
+/* ── HUD (§2.2 / §4) ─────────────────────────────────── */
+.hud { flex: none; height: var(--hud-h); padding: 0 6px 0 12px; border-bottom: 1px solid var(--line); }
+.hud-r1 { height: var(--hud1); display: flex; align-items: center; gap: 8px; }
+.hud-r2 { height: var(--hud2); display: flex; align-items: center; gap: 6px; padding-right: 6px; }
+.hearts { display: flex; gap: 2px; font-size: 18px; line-height: 1; letter-spacing: -1px; flex: none; }
+.hearts i { font-style: normal; color: var(--ink); }
+.hearts i.lost { color: transparent; -webkit-text-stroke: 1.4px var(--line-2); }
+.hearts i { position: relative; }
+.hearts i.break { color: var(--break); }
+.hearts i.break::before { content: ""; position: absolute; left: 48%; top: 8%; height: 80%; border-left: 2px solid var(--surface); transform: rotate(16deg); }
+.score { flex: 1; min-width: 0; font-size: 20px; font-weight: 800; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.lap { flex: none; font-size: 12px; color: var(--sub); white-space: nowrap; border: 1px solid var(--line); border-radius: 999px; padding: 3px 8px; }
+.lap b { color: var(--ink); }
+.pause {
+  flex: none; width: 48px; height: 48px; border: 0; background: none; padding: 0; margin-left: auto;
+  display: grid; place-items: center; font: 800 15px var(--font); color: var(--ink);
+}
+.pause span { width: 34px; height: 34px; border-radius: 50%; border: 1.5px solid var(--line-2); display: grid; place-items: center; letter-spacing: 1px; }
+.practice { flex: 1; min-width: 0; font-size: 15px; font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.practice small { font-weight: 500; color: var(--sub); margin-left: 6px; }
+.tag { display: inline-block; font-size: 11px; font-weight: 700; border: 1.5px solid var(--ink); border-radius: 4px; padding: 1px 5px; vertical-align: 1px; color: var(--ink); }
+
+.chip {
+  display: inline-block; flex: none; height: 26px; line-height: 26px; padding: 0 9px;
+  background: var(--panel); border-radius: 999px; font-size: 12px; color: var(--sub); white-space: nowrap;
+}
+.chip b { color: var(--ink); font-size: 14px; }
+.chip .ic { display: inline-block; width: 12px; height: 12px; border-radius: 50%; border: 1.5px solid var(--line-2); vertical-align: -1px; margin-right: 4px; }
+.chip.done { background: var(--done-bg); color: var(--on-color); }
+.chip.done b { color: var(--on-color); }
+.chip.done .ic { display: none; }
+.chip.minus b { color: var(--minus); }
+.film .cells { display: inline-flex; gap: 2px; vertical-align: -1px; margin: 0 2px; }
+.film .cells u { width: 6px; height: 11px; border-radius: 1px; background: var(--ink); text-decoration: none; }
+.film .cells u.used { background: transparent; box-shadow: inset 0 0 0 1px var(--line-2); }
+
+.timer { flex: 1; min-width: 40px; position: relative; height: 10px; border-radius: 5px; background: var(--track); }
+.timer > i { position: absolute; inset: 0 auto 0 0; width: calc(var(--t, .6) * 100%); border-radius: 5px; background: var(--fill); }
+.timer.hot > i { background: var(--danger); }
+.timer.hot::before { content: attr(data-sec); position: absolute; left: calc(var(--t) * 100% + 4px); top: -3px; font-size: 12px; font-weight: 800; line-height: 16px; color: var(--danger); }
+
+/* 좁은 폭(360 미만): 칩의 글자 라벨을 줄임 */
+@media (max-width: 359px) {
+  .film:not(.att) .lab { display: none; }
+  .lap small { display: none; }
+}
+
+/* ① HUD 한 줄로 합침 */
+@media (max-height: 619px) {
+  .hud { display: flex; flex-wrap: wrap; align-items: center; align-content: flex-start; column-gap: 6px; padding-bottom: 1px; }
+  .hud-r1, .hud-r2 { display: contents; }
+  .hearts { order: 1; } .score, .practice { order: 2; } .lap { order: 3; }
+  .prog { order: 4; } .film { order: 5; } .pause { order: 6; margin-left: 0; }
+  .timer { order: 7; flex: 0 0 100%; height: 5px; }
+  .hud .lab, .lap small { display: none; }
+  .timer.hot::before { display: none; }
+  .chip { padding: 0 7px; }
+  .film:not(.att) b { display: none; }
+  .hud:has(.att) .lap { display: none; } /* 마음 시계: 시도 칩 자리를 위해 바퀴 칩 숨김 */
+  .hearts { font-size: 16px; }
+  .score { font-size: 17px; }
+  .lap { padding: 3px 6px; }
+}
+
+/* ② 폴라로이드 더미 숨김 (단체 사진) */
+@media (max-height: 599px) {
+  .ph.pile { display: none; }
+}
+
+/* ── 게임 영역 ───────────────────────────────────────── */
+.game { position: relative; flex: 1 1 auto; min-height: 0; overflow: hidden; background: var(--bg); }
+.ph {
+  position: absolute; display: grid; place-items: center; text-align: center;
+  background: var(--ph); border: 1.5px dashed var(--line-2); border-radius: 10px;
+  font-size: 11px; line-height: 1.25; color: var(--ph-ink); padding: 2px;
+}
+.ph.round { border-radius: 50%; }
+.ph.solid { border-style: solid; }
+.ph.dark { background: var(--line); }
+.ph.white { background: var(--surface); }
+.ph.hurt { background: var(--hurt-bg); border: 3px solid var(--danger); }
+.ph small { display: block; font-size: 10px; color: var(--sub); }
+.line-h { position: absolute; left: 0; right: 0; height: 0; border-top: 2px solid var(--ink); }
+.line-h.dash { border-top-style: dashed; border-top-width: 1.5px; }
+.line-h > span { position: absolute; right: 6px; top: -16px; font-size: 10px; color: var(--sub); }
+.label { position: absolute; font-size: 11px; color: var(--sub); white-space: nowrap; }
+
+/* 판정 팝업 */
+.pop {
+  position: absolute; transform: translate(-50%, -50%); white-space: nowrap;
+  font-size: 16px; font-weight: 900; letter-spacing: .5px; color: var(--ink);
+  background: var(--surface); border: 2px solid var(--ink); border-radius: 999px; padding: 3px 11px;
+}
+.pop.good { border-style: dashed; }
+.pop.miss { color: var(--sub); border-color: var(--line-2); }
+.pop.big { font-size: 26px; padding: 6px 18px; }
+.float { position: absolute; transform: translate(-50%, -50%); font-size: 15px; font-weight: 900; font-variant-numeric: tabular-nums; }
+.float.minus { color: var(--danger); }
+
+/* 버튼 칸 안내선 (주석층) */
+.cols { position: absolute; inset: 0; pointer-events: none; z-index: 5;
+  background:
+    linear-gradient(90deg, transparent calc(33.333% - .5px), rgba(124, 58, 237, .45) calc(33.333% - .5px) calc(33.333% + .5px), transparent calc(33.333% + .5px)),
+    linear-gradient(90deg, transparent calc(66.667% - .5px), rgba(124, 58, 237, .45) calc(66.667% - .5px) calc(66.667% + .5px), transparent calc(66.667% + .5px)); }
+
+/* 레인 (과일) — 버튼 색과 대응하는 옅은 띠 */
+.lane { position: absolute; top: 0; bottom: 0; width: 33.333%; }
+.lane.r { left: 0; background: var(--panel); background: color-mix(in srgb, var(--r) var(--lane-a), transparent); }
+.lane.g { left: 33.333%; background: var(--panel); background: color-mix(in srgb, var(--g) var(--lane-a), transparent); border-left: 1px solid var(--line); border-right: 1px solid var(--line); }
+.lane.b { left: 66.667%; background: var(--panel); background: color-mix(in srgb, var(--b) var(--lane-a), transparent); }
+.fruit { position: absolute; width: 40px; height: 40px; margin: -20px 0 0 -20px; border-radius: 50%; display: grid; place-items: center; font-size: 10px; font-weight: 700; color: var(--on-color); }
+.fruit.pair { box-shadow: 0 0 0 3px var(--surface), 0 0 0 6px var(--ink); }
+.fruit.r { background: var(--r); } .fruit.g { background: var(--g); } .fruit.b { background: var(--b); }
+
+/* ── 오버레이 ────────────────────────────────────────── */
+.overlay { position: absolute; inset: 0; z-index: 10; background: var(--dim); display: grid; place-items: center; text-align: center; }
+.overlay.clear { background: transparent; }
+.card { background: var(--surface); border: 1.5px solid var(--ink); border-radius: 18px; padding: 18px 22px; min-width: 220px; }
+.huge { font-size: 52px; font-weight: 900; line-height: 1; letter-spacing: -1px; }
+.big { font-size: 30px; font-weight: 900; line-height: 1.1; }
+.mid { font-size: 17px; font-weight: 700; }
+.sm { font-size: 13px; color: var(--sub); }
+
+/* ── 3버튼 컨트롤러 (§2.3, §8.1) ───────────────────────── */
+.ctrl {
+  flex: none; height: var(--ctrl-h); position: relative;
+  display: grid; grid-template-columns: repeat(3, 1fr); padding: 8px 3px 10px;
+  border-top: 1px solid var(--line); background: var(--bg);
+}
+.btn {
+  position: relative; margin: 0 3px; border-radius: 20px;
+  display: grid; place-items: center; align-content: center; gap: 6px;
+  color: var(--on-color); font-size: 12px; font-weight: 700;
+  border-bottom: 7px solid var(--bevel);
+  box-shadow: inset 0 2px 0 var(--hi);
+}
+.btn.r { background: var(--r); border-bottom-color: var(--r-d); }
+.btn.g { background: var(--g); border-bottom-color: var(--g-d); }
+.btn.b { background: var(--b); border-bottom-color: var(--b-d); }
+.btn .ico {
+  width: 52px; height: 52px; border-radius: 50%; background: var(--ico-bg);
+  display: grid; place-items: center; color: var(--ink); font-size: 12px; font-weight: 800; line-height: 1.1; text-align: center;
+}
+.btn .key { position: absolute; bottom: 6px; font-size: 10px; opacity: .85; display: none; }
+@media (hover: hover) and (pointer: fine) { .btn .key { display: block; } }
+html.keys .btn .key { display: block; }
+/* 상태: 눌림 */
+.btn.press { transform: translateY(3px); border-bottom-width: 4px; box-shadow: inset 0 0 0 3px var(--press-ring); }
+/* 상태: 안 씀(흐림) · 대기(비플레이 구간) */
+.btn.off, .btn.wait { opacity: var(--off-alpha); filter: saturate(var(--off-sat)); }
+/* 상태: 잠김 (과일 0.8초) — 흐림 + 줄어드는 테두리 */
+.btn.lock { opacity: var(--lock-alpha); filter: saturate(var(--lock-sat)); }
+.btn.lock .ico { position: relative; background: conic-gradient(var(--lock-ring) 0 var(--left, 60%), var(--surface) 0); }
+.btn.lock .ico > span { position: absolute; inset: 4px; border-radius: 50%; background: var(--surface); display: grid; place-items: center; }
+/* 상태: 경직 (비눗방울 0.5초) — 붉게 흐려짐 */
+.btn.stiff { background: var(--stiff-bg) !important; border-bottom-color: var(--stiff-line) !important; box-shadow: inset 0 0 0 2px var(--danger); }
+.btn.stiff .ico { background: var(--surface); color: var(--danger); }
+/* 상태: 브리핑 깜빡임 — 켜진 순간을 정지 화면으로 */
+.btn.flash { box-shadow: 0 0 0 3px var(--surface), 0 0 0 6px var(--ink); z-index: 1; }
+.state-tag { position: absolute; top: 6px; left: 50%; transform: translateX(-50%); font-size: 10px; font-weight: 700; background: var(--tag-bg); color: var(--on-color); padding: 1px 6px; border-radius: 4px; white-space: nowrap; }
+
+/* ── 일반 화면(타이틀·결과 등) ───────────────────────── */
+.page { flex: 1; display: flex; flex-direction: column; padding: 0 20px; min-height: 0; }
+.dock { flex: none; padding: 12px 20px 16px; display: grid; gap: 10px; }
+.cta {
+  position: relative; height: 68px; border-radius: 20px; background: var(--cta-bg); color: var(--on-color);
+  display: grid; place-items: center; font-size: 22px; font-weight: 900; letter-spacing: 1px;
+  border-bottom: 6px solid var(--cta-bevel); box-shadow: inset 0 2px 0 var(--hi);
+}
+.cta.wait, .sec.wait, .textbtn.wait { opacity: var(--wait-alpha); }
+.cta.breath { box-shadow: inset 0 2px 0 var(--hi), 0 0 0 4px var(--surface), 0 0 0 6px var(--line-2);
+}
+.sec {
+  position: relative; height: 52px; border-radius: 16px; background: var(--surface); border: 1.5px solid var(--line-2);
+  display: grid; place-items: center; font-size: 16px; font-weight: 700; color: var(--ink);
+}
+.row2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.textbtn { position: relative; height: 48px; display: flex; align-items: center; justify-content: center; gap: 4px; font-size: 15px; font-weight: 600; color: var(--sub); white-space: nowrap; }
+.textbtn small { font-size: 12px; font-weight: 500; }
+/* 일시정지 아래 시트: 컨트롤러 자리를 덮어 [계속]을 엄지 자리에 둠 */
+.sheet { flex: none; min-height: calc(var(--ctrl-h) + var(--sab)); background: var(--surface); border-top: 1px solid var(--line); border-radius: 20px 20px 0 0;
+  padding: 18px 20px calc(var(--sab) + 8px); display: flex; flex-direction: column; justify-content: center; gap: 10px; }
+.backbtn { position: relative; width: 48px; height: 48px; display: grid; place-items: center; font-size: 26px; }
+.topbar { flex: none; height: 56px; display: flex; align-items: center; gap: 4px; padding: 0 8px; border-bottom: 1px solid var(--line); }
+.topbar h1 { font-size: 18px; margin: 0; }
+
+/* ── 주석 라벨 (화면 정의서 번호) — ?noann 으로 숨김. 주석층 색은 실제 화면에 없으므로 토큰 아님 ───── */
+:where([data-a]) { position: relative; }
+[data-a]::after {
+  content: attr(data-a); position: absolute; left: -6px; top: -7px; z-index: 30;
+  font: 700 9px/14px var(--font); letter-spacing: 0; color: #fff; background: #7c3aed;
+  border-radius: 7px; padding: 0 4px; min-width: 14px; text-align: center; white-space: nowrap;
+  transform: none; -webkit-text-stroke: 0; pointer-events: none; opacity: .92;
+}
+[data-a].ar::after { left: auto; right: -6px; }
+[data-a].in::after { left: 3px; top: 3px; }
+[data-a].tr::after { left: auto; right: -2px; top: 0; }
+[data-a].ab::after { top: auto; bottom: -7px; }
+html.noann [data-a]::after, html.noann .cols, html.noann .note { display: none; }
+.note { position: absolute; z-index: 30; font-size: 10px; line-height: 1.3; color: #7c3aed; background: rgba(255,255,255,.9); border: 1px dashed #7c3aed; border-radius: 4px; padding: 2px 5px; white-space: nowrap; }
+
+html { touch-action: manipulation; }
+
+/* 가로 안내 미리보기 틀(844×390) */
+.screen.landscape { max-width: none; }
+html.frame .screen.landscape { width: 844px; height: 390px; }
+html.frame .screen.landscape .sa-top, html.frame .screen.landscape .sa-bot { display: none; }
+
+/* ── 게임 공용 그림 클래스(인라인 색 대신) ── */
+.tick { position: absolute; width: 10px; border-top: 1px solid var(--line-2); }
+.rope { position: absolute; left: calc(50% - 8px); top: 0; bottom: 0; width: 16px; background: repeating-linear-gradient(180deg, var(--line) 0 10px, var(--line-2) 10px 12px); border-left: 1px solid var(--line-2); border-right: 1px solid var(--line-2); }
+.mini { position: absolute; width: 10px; border-radius: 5px; background: var(--track); }
+.mini .bell { position: absolute; left: -3px; top: -10px; width: 16px; height: 10px; border-radius: 8px 8px 2px 2px; background: var(--line-2); }
+.mini .goal { position: absolute; left: -4px; width: 18px; border-top: 2px solid var(--ink); }
+.mini .now { position: absolute; left: 1px; right: 1px; bottom: 0; border-radius: 4px; background: var(--fill); }
+.soil { position: absolute; left: 0; right: 0; bottom: 0; background: repeating-linear-gradient(0deg, var(--panel) 0 14px, var(--ph) 14px 28px); }
+.ring { position: absolute; border-radius: 50%; background: conic-gradient(var(--fill) 0 var(--p, 60%), var(--track) 0); }
+.ring-in { position: absolute; border-radius: 50%; background: var(--surface); }
+.bigmark { position: absolute; transform: translate(-50%, -50%); font-weight: 900; line-height: 1; color: var(--ink); z-index: 3; }
+.progline { position: absolute; left: 0; bottom: 0; height: 3px; background: var(--ink); }
+.overlay.soft { background: var(--dim); background: color-mix(in srgb, var(--surface) 60%, transparent); }

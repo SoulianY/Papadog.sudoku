@@ -1,0 +1,45 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>비눗방울 짝 — 빈 박수 경직 0.5초 · 빨초파 파티 와이어</title>
+<link rel="stylesheet" href="wire.css">
+<script src="wire.js"></script>
+</head>
+<body>
+<!-- 화면 정의서: ../02-ux.md §5.3 -->
+<div class="screen">
+<div class="sa-top"></div>
+<header class="hud">
+<div class="hud-r1">
+<div class="hearts" data-a="H1"><i>♥</i><i>♥</i><i>♥</i></div>
+<div class="score" data-a="H2">14,880</div>
+<div class="lap" data-a="H3"><b>4</b>바퀴 <small>×2.5</small></div>
+<button class="pause tr" data-a="H4" aria-label="일시정지"><span>II</span></button>
+</div>
+<div class="hud-r2">
+<div class="chip prog minus" data-a="H5"><span class="ic"></span><span class="lab">터뜨린</span> <b>4</b>/10<span class="lab">개</span></div>
+<div class="timer" data-a="H7" style="--t:0.5"><i></i></div>
+</div>
+</header>
+<main class="game">
+<div class="cols"></div>
+<div class="ph round solid white" style="left:calc(50% - 27px);top:18%;width:54px;height:54px">방울</div>
+<div class="line-h dash" data-a="P3-3" style="top:68%"><span style="left:calc(33.333% + 6px);right:auto">박수선</span></div>
+<div class="ph round solid hurt" data-a="P3-4" style="left:calc(16.667% - 40px);top:calc(68% - 40px);width:80px;height:80px">부은<br>앞발</div>
+<div class="ph round solid hurt" style="left:calc(83.333% - 40px);top:calc(68% - 40px);width:80px;height:80px">부은<br>앞발</div>
+<div class="ph round" data-a="P3-6" style="left:calc(50% - 30px);bottom:3%;width:60px;height:min(48px,13%)">[파파독]<small>얼굴·코</small></div>
+<div class="pop miss" data-a="J" style="left:50%;top:calc(68% + 22px)">빈 박수</div>
+<div class="float minus" style="left:calc(50% + 50px);top:calc(68% + 12px)">−1</div>
+<div class="note" style="left:6%;top:6px">벌에 쏘이면: P3-6 코가 부음 + 같은 경직·−1</div>
+</main>
+<footer class="ctrl">
+<div class="btn r stiff" data-a="K1"><span class="ico">왼발</span><span class="state-tag">경직</span><span class="key">A / ←</span></div>
+<div class="btn g off" data-a="K2"><span class="ico">—</span><span class="key">S / ↓</span></div>
+<div class="btn b stiff" data-a="K3"><span class="ico">오른발</span><span class="state-tag">경직</span><span class="key">D / →</span></div>
+</footer>
+<div class="sa-bot"></div>
+</div>
+</body>
+</html>

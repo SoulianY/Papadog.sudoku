@@ -1,0 +1,53 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>밧줄 오르기 — 번갈아 오르는 중 · 빨초파 파티 와이어</title>
+<link rel="stylesheet" href="wire.css">
+<script src="wire.js"></script>
+</head>
+<body>
+<!-- 화면 정의서: ../02-ux.md §5.2 -->
+<div class="screen">
+<div class="sa-top"></div>
+<header class="hud">
+<div class="hud-r1">
+<div class="hearts" data-a="H1"><i>♥</i><i>♥</i><i>♥</i></div>
+<div class="score" data-a="H2">4,840</div>
+<div class="lap" data-a="H3"><b>2</b>바퀴 <small>×1.5</small></div>
+<button class="pause tr" data-a="H4" aria-label="일시정지"><span>II</span></button>
+</div>
+<div class="hud-r2">
+<div class="chip prog" data-a="H5"><span class="ic"></span><span class="lab">높이</span> <b>24</b>/30<span class="lab">칸</span></div>
+<div class="timer" data-a="H7" style="--t:0.55"><i></i></div>
+</div>
+</header>
+<main class="game">
+<div class="cols"></div>
+<div class="rope in" data-a="P2-1"></div>
+<span class="label" style="left:calc(50% + 12px);top:4px">밧줄</span>
+<div data-a="P2-5" class="in" style="position:absolute;left:4%;top:0;bottom:0;width:30px"><div class="tick" style="left:0;top:86%"></div><span class="label" style="left:13px;top:calc(86% - 7px)">20</span><div class="tick" style="left:0;top:72%"></div><span class="label" style="left:13px;top:calc(72% - 7px)">22</span><div class="tick" style="left:0;top:58%"></div><span class="label" style="left:13px;top:calc(58% - 7px)">24</span><div class="tick" style="left:0;top:44%"></div><span class="label" style="left:13px;top:calc(44% - 7px)">26</span><div class="tick" style="left:0;top:30%"></div><span class="label" style="left:13px;top:calc(30% - 7px)">28</span><div class="tick" style="left:0;top:16%"></div><span class="label" style="left:13px;top:calc(16% - 7px)">30</span><div class="tick" style="left:0;top:2%"></div><span class="label" style="left:13px;top:calc(2% - 7px)">32</span></div>
+<div class="ph solid" data-a="P2-6" style="left:calc(50% + 44px);top:calc(16% - 14px);width:54px;height:28px;border-radius:2px 8px 8px 2px">목표</div>
+<div class="line-h dash" style="top:16%;left:12%;right:12%"></div>
+<div class="line-h" style="top:58%;left:calc(50% - 60px);right:calc(50% - 60px);border-top:1px dotted var(--ink);z-index:3"><span style="right:auto;left:-44px;top:-7px">높이 24</span></div>
+<div class="ph round" data-a="P2-2" style="left:calc(50% - 38px);top:calc(58% - 38px);width:76px;height:76px;z-index:2">[파파독]</div>
+<div class="ph round solid white" data-a="P2-3" style="left:calc(27% - 24px);top:calc(58% - 66px);width:48px;height:48px;border-color:var(--r);border-width:2px">왼발<small>잡음</small></div>
+<div class="ph round" data-a="P2-4" style="left:calc(73% - 24px);top:calc(58% - 30px);width:48px;height:48px;border-color:var(--b);border-width:2px">오른발<small>뻗음</small></div>
+<div data-a="P2-7" class="mini ar ab" style="right:10px;top:10%;height:74%">
+ <div class="bell"></div>
+ <div class="goal" style="top:50.0%"></div>
+ <div class="now" style="height:40%"></div>
+</div>
+<span class="label" style="right:24px;top:calc(10% - 12px)">종 60</span>
+<span class="label" style="right:24px;top:calc(10% + 74%*0.5 - 7px)">목표 30</span>
+</main>
+<footer class="ctrl">
+<div class="btn r" data-a="K1"><span class="ico">왼발</span><span class="key">A / ←</span></div>
+<div class="btn g off" data-a="K2"><span class="ico">—</span><span class="key">S / ↓</span></div>
+<div class="btn b" data-a="K3"><span class="ico">오른발</span><span class="key">D / →</span></div>
+</footer>
+<div class="sa-bot"></div>
+</div>
+</body>
+</html>

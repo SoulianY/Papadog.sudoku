@@ -1,0 +1,47 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>땅파기(보너스) — 연타 중 · 빨초파 파티 와이어</title>
+<link rel="stylesheet" href="wire.css">
+<script src="wire.js"></script>
+</head>
+<body>
+<!-- 화면 정의서: ../02-ux.md §5.7 -->
+<div class="screen">
+<div class="sa-top"></div>
+<header class="hud">
+<div class="hud-r1">
+<div class="hearts" data-a="H1"><i>♥</i><i>♥</i><i>♥</i></div>
+<div class="score" data-a="H2">13,300</div>
+<div class="lap" data-a="H3"><span class="tag">보너스</span><small> ×1.5</small></div>
+<button class="pause tr" data-a="H4" aria-label="일시정지"><span>II</span></button>
+</div>
+<div class="hud-r2">
+<div class="chip prog" data-a="H5"><span class="ic"></span><span class="lab">깊이</span> <b>34</b> · 340점<span class="lab"></span></div>
+<div class="timer" data-a="H7" style="--t:0.4"><i></i></div>
+</div>
+</header>
+<main class="game">
+<div class="soil" style="top:22%"></div>
+<div class="line-h" style="top:22%"><span style="left:6px;right:auto">땅 위</span></div>
+<div data-a="BN-2" class="ar" style="position:absolute;right:8px;top:0;bottom:0;width:40px"><div class="tick" style="right:0;top:24%"></div><span class="label" style="right:14px;top:calc(24% - 7px)">30</span><div class="tick" style="right:0;top:38%"></div><span class="label" style="right:14px;top:calc(38% - 7px)">32</span><div class="tick" style="right:0;top:52%"></div><span class="label" style="right:14px;top:calc(52% - 7px)">34</span><div class="tick" style="right:0;top:66%"></div><span class="label" style="right:14px;top:calc(66% - 7px)">36</span><div class="tick" style="right:0;top:80%"></div><span class="label" style="right:14px;top:calc(80% - 7px)">38</span><div class="tick" style="right:0;top:94%"></div><span class="label" style="right:14px;top:calc(94% - 7px)">40</span></div>
+<div class="ph round solid white" data-a="BN-4" style="left:calc(50% - 82px);top:calc(52% - 82px);width:164px;height:164px;border-style:dashed;background:transparent"></div>
+<span class="label" style="left:calc(50% - 60px);top:calc(52% + 86px)">흙먼지 회오리(초당 8회+)</span>
+<div class="ph round" data-a="BN-1" style="left:calc(50% - 42px);top:calc(52% - 42px);width:84px;height:84px;z-index:2">[파파독]<small>파는 중</small></div>
+<div class="line-h" style="top:52%;left:calc(50% + 46px);right:52px;border-top:1px dotted var(--ink)"></div>
+<div class="ph" style="left:calc(50% - 104px);top:calc(52% - 64px);width:44px;height:30px;border-radius:50%">흙</div>
+<div class="ph" style="left:calc(50% + 60px);top:calc(52% - 70px);width:44px;height:30px;border-radius:50%">흙</div>
+<div class="ph" data-a="BN-3" style="left:8%;top:78%;width:62px;height:24px;border-radius:12px">뼈다귀</div>
+<div class="ph" style="left:58%;top:86%;width:62px;height:24px;border-radius:12px">장난감</div>
+</main>
+<footer class="ctrl">
+<div class="btn r" data-a="K1"><span class="ico">앞발</span><span class="key">A / ←</span></div>
+<div class="btn g press" data-a="K2"><span class="ico">앞발</span><span class="key">S / ↓</span></div>
+<div class="btn b" data-a="K3"><span class="ico">앞발</span><span class="key">D / →</span></div>
+</footer>
+<div class="sa-bot"></div>
+</div>
+</body>
+</html>
