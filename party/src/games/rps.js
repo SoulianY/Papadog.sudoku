@@ -1,4 +1,4 @@
-// [P4] 가위바위보 명령: the order says win / draw / lose against the raccoon's hand.
+// [P4] 가위바위보 명령: the order says win / draw / lose against the host's hand.
 // Right → +1, wrong (or another button within 80 ms) → −1, time out → nothing (GDD §4.5).
 import { PAIR, at, core } from './common.js';
 import { pick } from '../rand.js';

@@ -1,6 +1,8 @@
 // SVG art in the mock-up's style: thick dark outlines, flat cel colours, big shiny eyes, sparkles.
 const O = '#2a1640'; // outline
 
+import { friend, hand, hero, part, E } from './chars.js';
+
 const svg = (vb, body, cls = '') => `<svg class="${cls}" viewBox="${vb}" aria-hidden="true">${body}</svg>`;
 
 // Anime eyes: dark iris + two highlights.
@@ -9,90 +11,6 @@ const eye = (x, y, r = 7) =>
 const shut = (x, y, w = 7) => `<path d="M${x - w} ${y}q${w} ${-w * 0.8} ${w * 2} 0" fill="none" stroke="${O}" stroke-width="3" stroke-linecap="round"/>`;
 const line = (x, y, w = 7) => `<path d="M${x - w} ${y}h${w * 2}" stroke="${O}" stroke-width="3" stroke-linecap="round"/>`;
 const blush = (x, y) => `<ellipse cx="${x}" cy="${y}" rx="6" ry="3.4" fill="#ff7fa8" opacity=".65"/>`;
-
-// ── Papadog ────────────────────────────────────────────────
-export function dogHead(face = 'happy') {
-  const eyes = face === 'blink' ? shut(38, 47) + shut(62, 47) : face === 'focus' ? line(38, 46, 6) + line(62, 46, 6) : eye(38, 46) + eye(62, 46);
-  const mouth = face === 'ouch'
-    ? `<ellipse cx="50" cy="66" rx="6" ry="5" fill="#7a1530" stroke="${O}" stroke-width="2.5"/>`
-    : `<path d="M50 60v4M50 64q-6 6-11 1M50 64q6 6 11 1" fill="none" stroke="${O}" stroke-width="2.6" stroke-linecap="round"/>`;
-  return `<g class="dog-head">
-    <path d="M22 26C8 26 4 52 10 64c4 8 14 7 17-1l6-28z" fill="#7a4a2b" stroke="${O}" stroke-width="3"/>
-    <path d="M78 26c14 0 18 26 12 38-4 8-14 7-17-1l-6-28z" fill="#7a4a2b" stroke="${O}" stroke-width="3"/>
-    <ellipse cx="50" cy="48" rx="31" ry="29" fill="#e0a868" stroke="${O}" stroke-width="3"/>
-    <ellipse cx="62" cy="41" rx="10" ry="9" fill="#c0844c"/>
-    <ellipse cx="50" cy="62" rx="17" ry="12" fill="#fff1dc"/>
-    ${eyes}${blush(29, 57)}${blush(71, 57)}
-    <ellipse cx="50" cy="56" rx="6" ry="4.2" fill="${O}"/><circle cx="48" cy="54.6" r="1.4" fill="#fff"/>
-    ${mouth}
-  </g>`;
-}
-const bowtie = (x, y) => `<path d="M${x} ${y}l-11-6v12zM${x} ${y}l11-6v12z" fill="#ffcf3a" stroke="${O}" stroke-width="2.4" stroke-linejoin="round"/><circle cx="${x}" cy="${y}" r="3" fill="#f39a12" stroke="${O}" stroke-width="2"/>`;
-
-export const dog = (face = 'happy') => svg('0 0 100 100', dogHead(face));
-
-// Papadog behind a pro camera with a flash unit on top (group photo). The .bulb lights on a shot.
-export const dogCamera = () => svg('0 0 140 120', `
-  <g transform="translate(25 0) scale(.9)">${dogHead('focus')}</g>
-  <rect x="58" y="40" width="26" height="16" rx="3" fill="#2b2e38" stroke="${O}" stroke-width="3"/>
-  <rect x="61" y="43" width="20" height="9" rx="2" fill="#fff8d0" class="bulb"/>
-  <rect x="66" y="55" width="10" height="9" fill="#555a68" stroke="${O}" stroke-width="2.6"/>
-  <rect x="18" y="62" width="104" height="52" rx="12" fill="#3b3f4c" stroke="${O}" stroke-width="3.4"/>
-  <rect x="18" y="62" width="104" height="14" rx="7" fill="#525867"/>
-  <rect x="26" y="56" width="26" height="12" rx="4" fill="#5d6373" stroke="${O}" stroke-width="2.8"/>
-  <circle cx="104" cy="70" r="5" fill="#ff3340" stroke="${O}" stroke-width="2.4"/>
-  <circle cx="70" cy="90" r="24" fill="#20232e" stroke="${O}" stroke-width="3.4"/>
-  <circle cx="70" cy="90" r="17" fill="#121420" stroke="#6a7080" stroke-width="3"/>
-  <circle cx="70" cy="90" r="10" fill="#3d5cff"/><circle cx="70" cy="90" r="5" fill="#0c1240"/>
-  <circle cx="64" cy="84" r="4" fill="#fff" opacity=".9"/><circle cx="76" cy="96" r="1.8" fill="#fff" opacity=".7"/>
-  <ellipse cx="16" cy="96" rx="11" ry="10" fill="#e0a868" stroke="${O}" stroke-width="3"/>
-  <ellipse cx="124" cy="96" rx="11" ry="10" fill="#e0a868" stroke="${O}" stroke-width="3"/>`, 'cam');
-
-// ── Friends (cat, rabbit, bear) ───────────────────────────
-const FRIENDS = [
-  { name: '고양이', fur: '#ffb860', inner: '#fff1dc', ears: (c) => `<path d="M22 30l4-24 18 14zM78 30l-4-24-18 14z" fill="${c}" stroke="${O}" stroke-width="3" stroke-linejoin="round"/><path d="M27 24l2-10 8 7zM73 24l-2-10-8 7z" fill="#ff9fb8"/>` },
-  { name: '토끼', fur: '#ffffff', inner: '#fff', ears: (c) => `<rect x="28" y="-14" width="15" height="42" rx="7.5" fill="${c}" stroke="${O}" stroke-width="3" transform="rotate(-8 35 20)"/><rect x="57" y="-14" width="15" height="42" rx="7.5" fill="${c}" stroke="${O}" stroke-width="3" transform="rotate(8 65 20)"/><rect x="32" y="-8" width="7" height="30" rx="3.5" fill="#ffb3c8" transform="rotate(-8 35 20)"/><rect x="61" y="-8" width="7" height="30" rx="3.5" fill="#ffb3c8" transform="rotate(8 65 20)"/>` },
-  { name: '곰', fur: '#a8683c', inner: '#e8c29a', ears: (c) => `<circle cx="24" cy="24" r="11" fill="${c}" stroke="${O}" stroke-width="3"/><circle cx="76" cy="24" r="11" fill="${c}" stroke="${O}" stroke-width="3"/><circle cx="24" cy="24" r="5" fill="#e8c29a"/><circle cx="76" cy="24" r="5" fill="#e8c29a"/>` },
-];
-export const friendName = (i) => FRIENDS[i].name;
-
-// Poses: smile, turn, blink, yawn, look, tongue, doze.
-export function friend(i, pose, body = false) {
-  const f = FRIENDS[i];
-  const lookX = pose === 'look' ? 9 : 0;
-  let eyes, mouth, extra = '';
-  switch (pose) {
-    case 'smile': eyes = shut(38, 50) + shut(62, 50); mouth = `<path d="M40 63q10 12 20 0z" fill="#c72c4c" stroke="${O}" stroke-width="2.6" stroke-linejoin="round"/>`; extra = sparkle(86, 16, 7, '#ffe14a'); break;
-    case 'turn': eyes = `<path d="M31 50h14M55 50h14" stroke="${O}" stroke-width="3" stroke-linecap="round"/>` + `<ellipse cx="38" cy="52" rx="4" ry="2.6" fill="${O}"/><ellipse cx="62" cy="52" rx="4" ry="2.6" fill="${O}"/>`; mouth = `<path d="M43 64q7 5 14 0" fill="none" stroke="${O}" stroke-width="2.6" stroke-linecap="round"/>`; break;
-    case 'blink': eyes = line(38, 50, 6) + line(62, 50, 6); mouth = `<path d="M45 65h10" stroke="${O}" stroke-width="2.6" stroke-linecap="round"/>`; break;
-    case 'yawn': eyes = `<path d="M31 47l7 4 7-4M55 47l7 4 7-4" fill="none" stroke="${O}" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>`; mouth = `<ellipse cx="50" cy="67" rx="8" ry="10" fill="#7a1530" stroke="${O}" stroke-width="2.6"/>`; break;
-    case 'tongue': eyes = shut(38, 50) + `<path d="M56 46l12 8M68 46l-12 8" stroke="${O}" stroke-width="3" stroke-linecap="round"/>`; mouth = `<path d="M42 63h16" stroke="${O}" stroke-width="2.6" stroke-linecap="round"/><path d="M46 63v6a4 4 0 0 0 8 0v-6" fill="#ff6b8a" stroke="${O}" stroke-width="2.4"/>`; break;
-    case 'doze': eyes = `<path d="M31 51q7 4 14 0M55 51q7 4 14 0" fill="none" stroke="${O}" stroke-width="3" stroke-linecap="round"/>`; mouth = `<ellipse cx="50" cy="66" rx="3" ry="2.4" fill="${O}"/>`; extra = `<text x="74" y="22" class="zzz">Zzz</text><circle cx="60" cy="69" r="5" fill="#bfe6ff" stroke="${O}" stroke-width="1.6" opacity=".9"/>`; break;
-    case 'look': default: eyes = eye(38 + lookX, 50, 6) + eye(62 + lookX, 50, 6); mouth = `<path d="M${46 + lookX} 65h8" stroke="${O}" stroke-width="2.6" stroke-linecap="round"/>`;
-  }
-  return svg(body ? '0 -16 100 156' : '0 -16 100 116', `${body ? friendBody(i, pose) : ''}${f.ears(f.fur)}
-    <ellipse cx="50" cy="54" rx="31" ry="28" fill="${f.fur}" stroke="${O}" stroke-width="3"/>
-    <ellipse cx="50" cy="64" rx="15" ry="10" fill="${f.inner}"/>
-    ${eyes}${pose === 'smile' || pose === 'turn' ? blush(29, 60) + blush(71, 60) : ''}
-    <ellipse cx="50" cy="58" rx="4" ry="3" fill="${O}"/>${mouth}${extra}${body && pose === 'smile' ? vsign(i) : ''}`, `friend pose-${pose}`);
-}
-
-// Stage outfits under the heads (group photo): cat = pink dress, rabbit = blue overalls, bear = yellow shirt + bow.
-const OUTFIT = [['#ff4f9a', '#ffd1e6'], ['#3d8bff', '#bfe0ff'], ['#ffc531', '#fff2b8']];
-function friendBody(i, pose) {
-  const f = FRIENDS[i], [c, l] = OUTFIT[i];
-  const paw = (x, y) => `<ellipse cx="${x}" cy="${y}" rx="8" ry="7.5" fill="${f.fur}" stroke="${O}" stroke-width="2.8"/>`;
-  const armL = `<path d="M30 96q-10 12-8 28" fill="none" stroke="${O}" stroke-width="13" stroke-linecap="round"/><path d="M30 96q-10 12-8 28" fill="none" stroke="${c}" stroke-width="7.5" stroke-linecap="round"/>${paw(22, 126)}`;
-  const armR = pose === 'smile' ? `<path d="M70 96q14-6 18-24" fill="none" stroke="${O}" stroke-width="13" stroke-linecap="round"/><path d="M70 96q14-6 18-24" fill="none" stroke="${c}" stroke-width="7.5" stroke-linecap="round"/>`
-    : `<path d="M70 96q10 12 8 28" fill="none" stroke="${O}" stroke-width="13" stroke-linecap="round"/><path d="M70 96q10 12 8 28" fill="none" stroke="${c}" stroke-width="7.5" stroke-linecap="round"/>${paw(78, 126)}`;
-  const deco = i === 0 ? `<path d="M36 112q14 8 28 0" fill="none" stroke="${l}" stroke-width="3"/><circle cx="50" cy="94" r="4" fill="#ffe14a" stroke="${O}" stroke-width="2"/>`
-    : i === 1 ? `<rect x="38" y="98" width="24" height="16" rx="4" fill="${l}" stroke="${O}" stroke-width="2.4"/><circle cx="38" cy="96" r="2.6" fill="#ffe14a" stroke="${O}" stroke-width="1.6"/><circle cx="62" cy="96" r="2.6" fill="#ffe14a" stroke="${O}" stroke-width="1.6"/>`
-    : bowtie(50, 92);
-  return `<path d="M28 140c0-30 6-50 22-50s22 20 22 50z" fill="${c}" stroke="${O}" stroke-width="3" stroke-linejoin="round"/>
-    <path d="M36 98q14 6 28 0" fill="none" stroke="${l}" stroke-width="3" opacity=".9"/>${deco}${armL}${armR}`;
-}
-// Raised paw making a V (drawn over the head layer so it is never hidden by the ear).
-const vsign = (i) => `<g transform="translate(89 66) rotate(14)"><rect x="-7" y="-20" width="6" height="16" rx="3" fill="${FRIENDS[i].fur}" stroke="${O}" stroke-width="2.4"/><rect x="1" y="-20" width="6" height="16" rx="3" fill="${FRIENDS[i].fur}" stroke="${O}" stroke-width="2.4" transform="rotate(16 4 -4)"/><ellipse cx="0" cy="0" rx="9" ry="8" fill="${FRIENDS[i].fur}" stroke="${O}" stroke-width="2.8"/></g>` + sparkle(96, 34, 6, '#fff');
 
 // ── Effects ────────────────────────────────────────────────
 export const sparkle = (x, y, r, c = '#fff') => `<path d="M${x} ${y - r}q${r * 0.18} ${r * 0.82} ${r} ${r}q${-r * 0.82} ${r * 0.18} ${-r} ${r}q${-r * 0.18} ${-r * 0.82} ${-r} ${-r}q${r * 0.82} ${-r * 0.18} ${r} ${-r}z" fill="${c}"/>`;
@@ -115,50 +33,23 @@ export const bee = () => svg('0 0 64 56', `
 
 export const FRUIT_COLORS = ['#ff3b4a', '#38d158', '#3a7bff'];
 export const fruit = (lane) => [
-  svg('0 0 60 60', `<path d="M30 16c-10-7-25-2-24 15 1 16 12 25 18 25 3 0 4-2 6-2s3 2 6 2c6 0 17-9 18-25 1-17-14-22-24-15z" fill="#ff3b4a" stroke="${O}" stroke-width="3"/><path d="M30 16q2-10 8-12" fill="none" stroke="#6b3a1c" stroke-width="3.4" stroke-linecap="round"/><path d="M33 9q9-6 14 1-8 5-14-1z" fill="#3fcf5b" stroke="${O}" stroke-width="2"/><path d="M14 26q3-7 9-8" fill="none" stroke="#fff" stroke-width="3.4" stroke-linecap="round" opacity=".8"/>`, 'fruit'),
-  svg('0 0 60 60', `<path d="M30 8c-6 0-8 7-9 13-6 4-12 10-12 20 0 11 9 17 21 17s21-6 21-17c0-10-6-16-12-20-1-6-3-13-9-13z" fill="#5fe36f" stroke="${O}" stroke-width="3"/><path d="M30 8q1-5 5-6" fill="none" stroke="#6b3a1c" stroke-width="3.4" stroke-linecap="round"/><path d="M17 36q1-8 7-11" fill="none" stroke="#fff" stroke-width="3.4" stroke-linecap="round" opacity=".8"/>`, 'fruit'),
-  svg('0 0 60 60', `<circle cx="20" cy="38" r="12" fill="#3a7bff" stroke="${O}" stroke-width="3"/><circle cx="40" cy="38" r="12" fill="#2f66e0" stroke="${O}" stroke-width="3"/><circle cx="30" cy="22" r="12" fill="#4b8dff" stroke="${O}" stroke-width="3"/><path d="M26 18l4 3 4-3" fill="none" stroke="${O}" stroke-width="2"/><circle cx="16" cy="34" r="3" fill="#fff" opacity=".8"/><circle cx="26" cy="18" r="3" fill="#fff" opacity=".8"/>`, 'fruit'),
+  svg('0 0 60 60', `${part('M30 16c-10-7-25-2-24 15 1 16 12 25 18 25 3 0 4-2 6-2s3 2 6 2c6 0 17-9 18-25 1-17-14-22-24-15z', '#ff3346')}<path d="M30 16q2-10 8-12" fill="none" stroke="#6b3a1c" stroke-width="3.4" stroke-linecap="round"/>${part('M33 9q9-6 14 1-8 5-14-1z', '#3fcf5b', { w: 2, rim: false })}<path d="M14 26q3-7 9-8" fill="none" stroke="#fff" stroke-width="3.4" stroke-linecap="round" opacity=".9"/>`, 'fruit'),
+  svg('0 0 60 60', `${part('M30 8c-6 0-8 7-9 13-6 4-12 10-12 20 0 11 9 17 21 17s21-6 21-17c0-10-6-16-12-20-1-6-3-13-9-13z', '#6ae37a')}<path d="M30 8q1-5 5-6" fill="none" stroke="#6b3a1c" stroke-width="3.4" stroke-linecap="round"/><path d="M17 36q1-8 7-11" fill="none" stroke="#fff" stroke-width="3.4" stroke-linecap="round" opacity=".9"/><circle cx="36" cy="44" r="1.2" fill="#2a7a3a"/><circle cx="26" cy="48" r="1.2" fill="#2a7a3a"/>`, 'fruit'),
+  svg('0 0 60 60', `${part(E(20, 38, 12), '#3a7bff')}${part(E(40, 38, 12), '#2f66e0')}${part(E(30, 22, 12), '#4b8dff')}<path d="M26 18l4 3 4-3" fill="none" stroke="${O}" stroke-width="2"/><circle cx="16" cy="34" r="3" fill="#fff" opacity=".85"/><circle cx="26" cy="18" r="3" fill="#fff" opacity=".85"/><circle cx="36" cy="34" r="2.4" fill="#fff" opacity=".7"/>`, 'fruit'),
 ][lane];
 
 export const basket = (c = '#ff3340') => svg('0 0 100 66', `
+  <ellipse cx="50" cy="63" rx="40" ry="4" fill="url(#cs)"/>
   <path d="M22 20q28-26 56 0" fill="none" stroke="${O}" stroke-width="8" stroke-linecap="round"/>
-  <path d="M22 20q28-26 56 0" fill="none" stroke="#e8a14d" stroke-width="4" stroke-linecap="round"/>
-  <path d="M8 22h84l-10 40H18z" fill="#d9883a" stroke="${O}" stroke-width="3.2" stroke-linejoin="round"/>
-  <path d="M13 34h74M16 47h68M30 22l-3 40M43 22l-1 40M57 22l1 40M70 22l3 40" stroke="#a85f22" stroke-width="2.6"/>
-  <path d="M13 34h74" stroke="#f6c27a" stroke-width="1.4" opacity=".8"/>
-  <rect x="4" y="15" width="92" height="12" rx="6" fill="#f2a84e" stroke="${O}" stroke-width="3.2"/>
-  <path d="M10 19h80" stroke="#ffd89a" stroke-width="2.4" stroke-linecap="round"/>
-  <rect x="36" y="38" width="28" height="14" rx="5" fill="${c}" stroke="${O}" stroke-width="2.6"/>
-  <path d="M40 42h12" stroke="#fff" stroke-width="2.4" stroke-linecap="round" opacity=".8"/>`, 'basket');
+  <path d="M22 20q28-26 56 0" fill="none" stroke="url(#wood)" stroke-width="4.4" stroke-linecap="round"/>
+  ${part('M8 22h84l-10 40H18z', 'url(#wood)', { w: 3.2, gloss: false })}
+  <path d="M13 34h74M16 47h68" stroke="#7a3e12" stroke-width="3"/><path d="M13 32h74M16 45h68" stroke="#ffd59a" stroke-width="1.2" opacity=".7"/>
+  <path d="M30 22l-3 40M43 22l-1 40M57 22l1 40M70 22l3 40" stroke="#8a4a18" stroke-width="2.6"/>
+  ${part('M10 15h80a6 6 0 0 1 0 12H10a6 6 0 0 1 0-12z', '#f2a84e', { w: 3.2 })}
+  <path d="M12 19h76" stroke="#ffe0a8" stroke-width="2.4" stroke-linecap="round"/>
+  ${part('M41 38h18a5 5 0 0 1 5 5v4a5 5 0 0 1-5 5H41a5 5 0 0 1-5-5v-4a5 5 0 0 1 5-5z', c, { w: 2.6 })}
+  <path d="M40 42h12" stroke="#fff" stroke-width="2.4" stroke-linecap="round" opacity=".85"/>`, 'basket');
 
-// Raccoon glove hands: 0 scissors, 1 rock, 2 paper.
-export function hand(h, color = '#ffffff') {
-  const fist = `<rect x="22" y="44" width="56" height="44" rx="18" fill="${color}" stroke="${O}" stroke-width="3.4"/>`;
-  const knuckles = `<path d="M36 52v10M50 51v11M64 52v10" stroke="${O}" stroke-width="2.6" stroke-linecap="round"/>`;
-  const thumb = `<path d="M24 66q-12-4-10 8 2 10 16 8" fill="${color}" stroke="${O}" stroke-width="3.2"/>`;
-  const finger = (x, y, h2, rot = 0) => `<rect x="${x}" y="${y}" width="15" height="${h2}" rx="7.5" fill="${color}" stroke="${O}" stroke-width="3.2" transform="rotate(${rot} ${x + 7} ${y + h2})"/>`;
-  const cuff = `<rect x="26" y="84" width="48" height="14" rx="5" fill="#8f6bff" stroke="${O}" stroke-width="3"/>`;
-  const body = h === 1 ? fist + knuckles + thumb
-    : h === 0 ? finger(31, 8, 42, -12) + finger(52, 8, 42, 12) + fist + `<path d="M58 54v9M68 55v8" stroke="${O}" stroke-width="2.6" stroke-linecap="round"/>` + thumb
-    : finger(25, 16, 36, -14) + finger(38, 6, 44, -4) + finger(51, 6, 44, 4) + finger(63, 14, 38, 14) + `<rect x="22" y="40" width="56" height="48" rx="18" fill="${color}" stroke="${O}" stroke-width="3.4"/>` + `<path d="M24 62q-16-8-14 6 2 8 18 6" fill="${color}" stroke="${O}" stroke-width="3.2"/>`;
-  return svg('0 0 100 100', body + cuff, 'hand');
-}
-export const raccoon = () => svg('0 0 100 130', `
-  <path d="M22 130c0-26 10-38 28-38s28 12 28 38z" fill="#7b3fe0" stroke="${O}" stroke-width="3"/>
-  <path d="M50 92l-10 38M50 92l10 38" stroke="#fff" stroke-width="6"/><path d="M50 92l-10 38M50 92l10 38" fill="none" stroke="${O}" stroke-width="2"/>
-  ${bowtie(50, 100)}
-  <rect x="74" y="88" width="8" height="26" rx="4" fill="#2b2e38" stroke="${O}" stroke-width="2.6" transform="rotate(18 78 100)"/>
-  <circle cx="72" cy="84" r="8" fill="#c9ced6" stroke="${O}" stroke-width="2.8"/><path d="M67 82h10M67 86h10" stroke="#7d828c" stroke-width="1.6"/>
-  <ellipse cx="82" cy="110" rx="8" ry="7" fill="#9a96a6" stroke="${O}" stroke-width="2.8"/>
-  <path d="M18 30l6-22 16 16zM82 30l-6-22-16 16z" fill="#6e6a78" stroke="${O}" stroke-width="3" stroke-linejoin="round"/>
-  <path d="M24 26l2-10 7 7zM76 26l-2-10-7 7z" fill="#ff9fb8"/>
-  <ellipse cx="50" cy="52" rx="34" ry="30" fill="#9a96a6" stroke="${O}" stroke-width="3"/>
-  <path d="M16 50q16-14 34-2 18-12 34 2-8 14-34 6-26 8-34-6z" fill="#3a3646"/>
-  ${eye(36, 50, 6)}${eye(64, 50, 6)}
-  <ellipse cx="50" cy="66" rx="14" ry="10" fill="#fff"/><ellipse cx="50" cy="61" rx="5" ry="3.6" fill="${O}"/>
-  <path d="M44 69q6 4 12 0" fill="none" stroke="${O}" stroke-width="2.4" stroke-linecap="round"/>
-  <path d="M30 22q-3-10 6-14 4 6 2 12" fill="#ffd21a" stroke="${O}" stroke-width="2.4"/>`, 'raccoon');
-export const tongueOut = `<path d="M46 70v8a4 4 0 0 0 8 0v-8" fill="#ff6b8a" stroke="${O}" stroke-width="2.4"/>`;
 
 export const bone = () => svg('0 0 60 30', `<path d="M14 9a6 6 0 1 1 3-6 6 6 0 1 1 9 4h8a6 6 0 1 1 9-4 6 6 0 1 1 3 6 6 6 0 1 1-3 6 6 6 0 1 1-9 4h-8a6 6 0 1 1-9 4 6 6 0 1 1-3-6z" fill="#fff6e0" stroke="${O}" stroke-width="2.6" transform="translate(0 4)"/>`);
 export const toy = () => svg('0 0 40 40', `<circle cx="20" cy="20" r="15" fill="#ff5fa2" stroke="${O}" stroke-width="2.6"/><path d="M6 16q14 8 28 0" fill="none" stroke="#ffe14a" stroke-width="4"/>`);
@@ -187,7 +78,7 @@ export const stopwatch = () => {
 // Icons on the three big buttons (white glyphs).
 export const ICONS = {
   shutter: `<svg viewBox="0 0 48 48"><circle cx="24" cy="24" r="19" fill="none" stroke="currentColor" stroke-width="4"/><path d="M24 5l7 13M43 24l-14 1M33 40l-7-12M14 41l7-13M5 22l14 1M15 7l7 12" stroke="currentColor" stroke-width="4" stroke-linecap="round"/></svg>`,
-  paw: `<svg viewBox="0 0 48 48" fill="currentColor"><ellipse cx="24" cy="31" rx="11" ry="9"/><ellipse cx="11" cy="20" rx="4.5" ry="6"/><ellipse cx="19" cy="12" rx="4.5" ry="6"/><ellipse cx="29" cy="12" rx="4.5" ry="6"/><ellipse cx="37" cy="20" rx="4.5" ry="6"/></svg>`,
+  paw: `<svg viewBox="0 0 48 48" fill="currentColor"><rect x="13" y="6" width="6" height="20" rx="3"/><rect x="20.5" y="3" width="6" height="22" rx="3"/><rect x="28" y="5" width="6" height="21" rx="3"/><rect x="35" y="10" width="5.6" height="17" rx="2.8"/><rect x="12" y="20" width="29" height="22" rx="10"/><rect x="5" y="21" width="6" height="16" rx="3" transform="rotate(-34 8 33)"/></svg>`,
   scissors: `<svg viewBox="0 0 48 48" fill="currentColor"><rect x="13" y="4" width="8" height="22" rx="4" transform="rotate(-12 17 26)"/><rect x="25" y="4" width="8" height="22" rx="4" transform="rotate(12 29 26)"/><rect x="11" y="24" width="26" height="20" rx="8"/></svg>`,
   rock: `<svg viewBox="0 0 48 48" fill="currentColor"><rect x="9" y="14" width="30" height="26" rx="10"/><rect x="5" y="22" width="10" height="12" rx="5"/></svg>`,
   paper: `<svg viewBox="0 0 48 48" fill="currentColor"><rect x="8" y="10" width="6" height="20" rx="3" transform="rotate(-14 11 30)"/><rect x="16" y="4" width="6" height="24" rx="3"/><rect x="25" y="4" width="6" height="24" rx="3"/><rect x="33" y="9" width="6" height="21" rx="3" transform="rotate(14 36 30)"/><rect x="9" y="22" width="30" height="22" rx="9"/></svg>`,
@@ -207,7 +98,7 @@ export const ICONS = {
 // Small picture for each game (film strip, practice list).
 export const THUMB = {
   photo: () => friend(0, 'smile'),
-  rope: () => dog('happy'),
+  rope: () => hero('happy'),
   bubble: () => bubble(),
   rps: () => hand(0),
   fruit: () => fruit(0),
@@ -306,32 +197,6 @@ export function sparkles(n = 10, seed = 3, area = [0, 0, 100, 60]) {
   }
   return h;
 }
-
-// Big dog paw with toe beans (bubble clap, climbing, digging).
-export const pawArt = (fur = '#e0a868', pad = '#ff9fb0') => svg('0 0 64 60', `
-  <path d="M10 30C6 14 18 4 32 4s26 10 22 26c-2 14-10 26-22 26S12 44 10 30z" fill="${fur}" stroke="${O}" stroke-width="3.4"/>
-  <ellipse cx="32" cy="38" rx="11" ry="9" fill="${pad}"/>
-  <ellipse cx="17" cy="24" rx="5" ry="6" fill="${pad}"/><ellipse cx="27" cy="16" rx="5" ry="6" fill="${pad}"/>
-  <ellipse cx="38" cy="16" rx="5" ry="6" fill="${pad}"/><ellipse cx="47" cy="24" rx="5" ry="6" fill="${pad}"/>
-  <path d="M16 12q6-6 14-6" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" opacity=".55"/>`, 'pawsvg');
-
-// Papadog's body in a red tank top (rope climber), legs wrapped round the rope.
-export const dogClimber = () => svg('0 0 100 150', `
-  <path d="M30 128q-14 6-10 18l16-4M70 128q14 6 10 18l-16-4" fill="#e0a868" stroke="${O}" stroke-width="3" stroke-linejoin="round"/>
-  <path d="M26 132c0-32 8-50 24-50s24 18 24 50z" fill="#ff3340" stroke="${O}" stroke-width="3"/>
-  <path d="M38 86q12 10 24 0" fill="#e0a868" stroke="${O}" stroke-width="2.6"/>
-  <circle cx="50" cy="110" r="10" fill="#fff" stroke="${O}" stroke-width="2.6"/><path d="M47 105h5a3 3 0 0 1 0 6h-5v-6zM47 111v5" fill="none" stroke="#ff3340" stroke-width="2.6" stroke-linecap="round"/>
-  <path d="M30 96q4-6 8-8" fill="none" stroke="#ffb0b6" stroke-width="3" stroke-linecap="round"/>
-  ${dogHead('happy')}`, 'climbsvg');
-
-// Papadog holding a little stopwatch (inner clock).
-export const dogWatch = () => svg('0 0 100 150', `
-  <path d="M26 148c0-32 8-50 24-50s24 18 24 50z" fill="#3d8bff" stroke="${O}" stroke-width="3"/>
-  <path d="M40 100l10 10 10-10" fill="none" stroke="#fff" stroke-width="3"/>
-  <circle cx="74" cy="110" r="13" fill="#fff" stroke="${O}" stroke-width="3"/><rect x="70" y="92" width="8" height="6" rx="2" fill="#ff3340" stroke="${O}" stroke-width="2"/>
-  <path d="M74 110v-7M74 110l5 3" stroke="${O}" stroke-width="2.4" stroke-linecap="round"/>
-  <ellipse cx="62" cy="118" rx="8" ry="7" fill="#e0a868" stroke="${O}" stroke-width="2.8"/>
-  <g transform="translate(0 6)">${dogHead('happy')}</g>`, 'watchdog');
 
 // Goal flag on a pole (rope climb).
 export const flagArt = () => svg('0 0 80 60', `

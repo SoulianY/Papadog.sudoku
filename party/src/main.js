@@ -5,9 +5,10 @@ import { VIEWS } from './views/index.js';
 import { HEARTS, newRun, record, stageOf } from './arcade.js';
 import { rng } from './rand.js';
 import { bounceFilter } from './input-filter.js';
-import { CHECK, CROSS, HEART, ICONS, THUMB, dog, friend, segFrame, segKind, SEG_ON } from './art.js';
+import { CHECK, CROSS, HEART, ICONS, THUMB, segFrame, segKind, SEG_ON } from './art.js';
+import { friend, hero, heroMic } from './chars.js';
 import { allowBuzz, buzz, play as sound, soundOn, toggleSound, unlock } from './sound.js';
-import { el, word } from './views/fx.js';
+import { burst, countUp, el, word } from './views/fx.js';
 import { panels } from './views/panels.js';
 import { scene } from './views/scene.js';
 
@@ -72,6 +73,7 @@ function keyDown(i, ts) {
   const k = keys[i];
   k.classList.add('down');
   setTimeout(() => k.classList.remove('down'), 90);
+  if (!k.classList.contains('off')) { k.classList.remove('pop'); void k.offsetWidth; k.classList.add('pop'); }
   if (padMode === 'game') padHandler?.(i, ts);
 }
 keys.forEach((k, i) => {
@@ -177,7 +179,7 @@ function title() {
   stage.innerHTML = '';
   scene(stage, 'concert', { seed: 41 });
   const play = el('div', 'play', '', stage);
-  el('div', 'crew', `<div class="c f0">${friend(0, 'smile', true)}</div><div class="c f2">${friend(2, 'smile', true)}</div><div class="c dogc">${dog('happy')}<i class="mic"></i></div>`, play);
+  el('div', 'crew', `<div class="c f0">${friend(0, 'smile', true)}</div><div class="c f2">${friend(2, 'smile', true)}</div><div class="c dogc">${heroMic()}</div>`, play);
   el('div', 'hiscore', best ? `<small>최고 점수</small><b>${fmt(best.score)}</b><small>점</small>` : '<small>세 버튼만으로 하는 미니게임 7종</small>', play);
   const pod = el('div', 'podbox', '', play);
   pod.append(document.createElement('papadog-podium'));
@@ -185,7 +187,7 @@ function title() {
   pod.firstChild.setAttribute('href', '../friends/');
   const cards = panels(stage, [
     { tag: '연습', face: friend(0, 'smile'), label: 'GAMES', cam: `<i class="spot"></i><i class="ti">${friend(0, 'smile')}</i><b class="tl2">PRACTICE</b>` },
-    { tag: 'START', face: dog('happy'), label: 'BEST', unit: ' pts', cam: `<i class="spot"></i><i class="ti">${dog('happy')}</i><b class="tl2">START!</b>` },
+    { tag: 'START', face: hero('happy'), label: 'BEST', unit: ' pts', cam: `<i class="spot"></i><i class="ti">${hero('happy')}</i><b class="tl2">START!</b>` },
     { tag: '규칙', face: friend(2, 'smile'), label: 'LIFE', cam: `<i class="spot"></i><i class="ti">${friend(2, 'look')}</i><b class="tl2">RULES</b>` },
   ]);
   cards[0].set('7', null);
@@ -407,7 +409,7 @@ function finishStage(t) {
     if (G.bonus) { stamp = 'BONUS!'; cls = 'bonus'; sound('bonus'); }
     else if (res.pass) { stamp = 'CLEAR!'; cls = 'clear'; sound('clear'); }
     else { stamp = 'FAIL...'; cls = 'fail'; sound('fail'); setTimeout(() => { sound('heart'); buzz(60); }, 350); }
-    line = `<b>+${fmt(rec.gained)}</b>${rec.mult > 1 ? `<small>${fmt(rec.raw)} × ${rec.mult}</small>` : ''}`;
+    line = `<b class="cu" data-to="${rec.gained}">+0</b>${rec.mult > 1 ? `<small>${fmt(rec.raw)} × ${rec.mult}</small>` : ''}`;
     filmLap(R.run, slot);
   } else {
     R.rec = res;
@@ -417,7 +419,10 @@ function finishStage(t) {
   }
   const dbg = DEBUG ? `<p class="debug">${debugLine(G.id, g)}</p>` : '';
   overlay.className = 'overlay show result';
-  overlay.innerHTML = `<div class="stamp ${cls}"><strong class="tx" ${tx(stamp)}>${stamp}</strong><p>${line}</p>${R.mode === 'arcade' && res.pass === false ? `<p class="heartlost">${HEART} −1</p>` : ''}${dbg}</div>`;
+  overlay.innerHTML = `<div class="stamp ${cls}">${cls === 'fail' ? '' : '<i class="rays"></i>'}<strong class="tx" ${tx(stamp)}>${stamp}</strong><p>${line}</p>${R.mode === 'arcade' && res.pass === false ? `<p class="heartlost">${HEART} −1</p>` : ''}${dbg}</div>`;
+  const cu = overlay.querySelector('.cu');
+  if (cu) countUp(cu, +cu.dataset.to, 550, '+');
+  if (cls !== 'fail') burst(overlay, 50, 44, cls === 'bonus' ? '#ffe14a' : '#8dff6a', 14, true);
   showTop(t);
 }
 
@@ -447,6 +452,7 @@ function gameOver() {
   overlay.className = 'overlay show over';
   overlay.innerHTML = `<div class="card overcard"><h2><span ${tx('GAME OVER')}>GAME OVER</span></h2><p class="ovlab">판 끝 · TOTAL</p><p class="ovscore tx" ${tx(fmt(run.total))}>${fmt(run.total)}</p>${isNew ? '<p class="newrec">NEW RECORD! 최고 기록</p>' : ''}
     <dl><dt>도달</dt><dd>${where}</dd><dt>통과한 스테이지</dt><dd>${run.cleared}개</dd><dt>최고 점수</dt><dd>${fmt(readBest()?.score ?? run.total)}점</dd></dl></div>`;
+  countUp(overlay.querySelector('.ovscore'), run.total, 900);
   sound(isNew ? 'bonus' : 'fail');
   // 1.0 s lock so a mashing finger does not start a new run before the total is seen.
   setPad([{ label: '처음으로', icon: 'home', cap: 'HOME!', wait: true }, { label: '다시 하기', icon: 'retry', cap: 'RETRY!', wait: true }, { off: true }], (i) => (i === 1 ? startArcade() : title()), 'menu');

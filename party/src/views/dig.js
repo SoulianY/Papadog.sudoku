@@ -1,6 +1,7 @@
 // 땅파기 view: Papadog tunnels down from the back garden; soil, bones, toys and gems scroll up, a depth
 // scale runs down the right edge, a dust swirl when fast. Cards: how many digs each button made.
-import { bone, coin, dog, dogHead, gem, pawArt, rock, toy } from '../art.js';
+import { bone, coin, gem, rock, toy } from '../art.js';
+import { handArt, hero, heroHead } from '../chars.js';
 import { burst, el, flash, size } from './fx.js';
 import { panels } from './panels.js';
 
@@ -30,8 +31,8 @@ export function mount(ctx, g) {
   for (let k = 0; k <= 400; k += 2) el('i', k % 10 === 0 ? 'big' : '', k % 10 === 0 ? `<b>${k}</b>` : '', depth).style.top = k * STEP * 1.6 + 'px';
   el('div', 'depthptr', '', play);
   el('div', 'tunnel', '', play);
-  const digger = el('div', 'digger', `<svg viewBox="0 0 100 100">${dogHead('focus')}</svg><i class="paw l">${pawArt()}</i><i class="paw r">${pawArt()}</i><i class="swirl"></i>`, play);
-  const cards = panels(stage, [0, 1, 2].map(() => ({ tag: '앞발', face: dog('happy'), label: 'DIG', cam: `<i class="dirt"></i><i class="dc">${pawArt()}</i>` })));
+  const digger = el('div', 'digger', `<svg viewBox="0 0 100 100">${heroHead('focus')}</svg><i class="paw l">${handArt()}</i><i class="paw r">${handArt()}</i><i class="swirl"></i>`, play);
+  const cards = panels(stage, [0, 1, 2].map(() => ({ tag: '파기', face: hero('happy'), label: 'DIG', cam: `<i class="dirt"></i><i class="dc">${handArt()}</i>` })));
   const digs = [0, 0, 0];
   cards.forEach((c) => c.set('0', null));
   const recent = [];
@@ -59,7 +60,7 @@ export function mount(ctx, g) {
       flash(cards[e.b].el, 'hit', 220);
       if (g.count % 3 === 0) burst(play, 50 + (e.b - 1) * 14, 62, '#c8884c', 6);
     },
-    pad: () => [0, 1, 2].map(() => ({ label: '앞발', icon: 'paw' })),
+    pad: () => [0, 1, 2].map(() => ({ label: '파기', icon: 'paw' })),
     lcd: (t) => ({ time: Math.max(0, g.p.T - t) }),
     prog: () => g.count,
   };

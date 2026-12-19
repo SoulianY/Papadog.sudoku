@@ -1,7 +1,8 @@
 // 마음 시계 view: a theatre stage with a big chrome stopwatch whose digits hide under a cloud.
 // Cards = the three tries (each shows its stopped time, judgement and points). Nothing on this stage
 // loops or blinks (the backdrop is still), so no rhythm can be read off the screen while counting.
-import { dogWatch, dog, stopwatch } from '../art.js';
+import { stopwatch } from '../art.js';
+import { hero, heroWatch } from '../chars.js';
 import { LATE, TRIES } from '../games/clock.js';
 import { el } from './fx.js';
 import { panels } from './panels.js';
@@ -20,9 +21,9 @@ export function mount(ctx, g) {
   const target = el('div', 'target', '', play);
   const watch = el('div', 'watchbox', stopwatch() + `<div class="digits"></div><div class="cloud">${cloudArt()}</div><div class="err"></div>`, play);
   const digits = watch.querySelector('.digits'), err = watch.querySelector('.err');
-  el('div', 'clockdog', dogWatch(), play);
+  el('div', 'clockdog', heroWatch(), play);
   const cards = panels(stage, [0, 1, 2].map((k) => ({
-    tag: `TRY ${k + 1}`, face: dog('happy'), label: 'SCORE', unit: ' pts', cam: `<i class="wait">READY</i>`,
+    tag: `TRY ${k + 1}`, face: hero('happy'), label: 'SCORE', unit: ' pts', cam: `<i class="wait">READY</i>`,
   })));
   cards.forEach((c) => c.set('0', null));
   let lastTry = -1, lastTarget = null, lastDigits = '', lastCls = '', lastNow = -1;

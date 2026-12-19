@@ -1,7 +1,7 @@
 // 단체 사진 view (the mock-up's own scene): three friends posing on a lit runway between photographers,
 // Papadog's camera at the runway end, and three colour cards = three cameras, one per friend.
 // The shot's one verdict pops in the GREEN (shutter) card; the friends on the runway stay uncovered (UX §2.7).
-import { dog, dogCamera, friend } from '../art.js';
+import { friend, hero, heroCamera } from '../chars.js';
 import { pose } from '../games/photo.js';
 import { el, flash, sfx } from './fx.js';
 import { panels } from './panels.js';
@@ -20,13 +20,13 @@ export function mount(ctx, g) {
     s.dataset.pose = '';
     return s;
   });
-  const cam = el('div', 'camera', dogCamera(), play);
+  const cam = el('div', 'camera', heroCamera(), play);
   const white = el('div', 'flashlight', '', stage);
   const cards = panels(stage, [0, 1, 2].map((f) => ({
     tag: `CAM ${f + 1}`, face: friend(f, 'smile'), label: 'SMILE', unit: ' shots',
     cam: `<i class="spot"></i>${SPARKS}<i class="fc"></i>`,
   })));
-  cards[1].el.querySelector('.face').innerHTML = dog('focus');
+  cards[1].el.querySelector('.face').innerHTML = hero('focus');
   const closeups = cards.map((c) => c.cam.querySelector('.fc'));
   const smiles = [0, 0, 0];
   cards.forEach((c) => c.set('0', null));

@@ -1,26 +1,27 @@
-// 가위바위보 명령 view: a TV game show; the raccoon host shows a hand under a marquee order board, a ring
+// 가위바위보 명령 view: a TV game show; the MC 레오 shows a hand under a marquee order board, a ring
 // shows the time left. Cards = the three hands you can throw (가위 / 바위 / 보), each with its own score.
-import { dog, hand, markNo, markOk, raccoon, tongueOut } from '../art.js';
+import { markNo, markOk } from '../art.js';
+import { hand, hero, host as hostArt } from '../chars.js';
 import { el, flash, minus } from './fx.js';
 import { panels } from './panels.js';
 import { scene } from './scene.js';
 
 const ORDER = { win: '이겨라!', draw: '비겨라!', lose: '져라!' };
 const ORDER_EN = { win: 'WIN!', draw: 'DRAW!', lose: 'LOSE!' };
-const PAW = '#f2c48a';
+const PAW = '#ffe3d1'; // 레오's hands, in the cards
 
 export function mount(ctx, g) {
   const { stage } = ctx;
   stage.className = 'stage bg-show';
   scene(stage, 'show', { seed: 29 });
   const play = el('div', 'play', '', stage);
-  const host = el('div', 'host', raccoon(), play);
+  const host = el('div', 'host', hostArt(), play);
   const order = el('div', 'order', '', play);
   const ringBox = el('div', 'ringbox', `<svg viewBox="0 0 120 120" class="ring"><circle cx="60" cy="60" r="54" class="track"/><circle cx="60" cy="60" r="54" class="left" pathLength="100"/></svg><div class="handslot"></div>`, play);
   const slot = ringBox.querySelector('.handslot'), left = ringBox.querySelector('.left');
   const mark = el('div', 'mark', '', play);
   const cards = panels(stage, ['가위', '바위', '보'].map((tag, h) => ({
-    tag, face: dog('happy'), label: 'SCORE', unit: ' pts', cam: `<i class="hc">${hand(h, PAW)}</i>`,
+    tag, face: hero('happy'), label: 'SCORE', unit: ' pts', cam: `<i class="hc">${hand(h, PAW)}</i>`,
   })));
   const right = [0, 0, 0];
   cards.forEach((c) => c.set('0', 0));
@@ -63,8 +64,8 @@ export function mount(ctx, g) {
         mark.className = 'mark no'; mark.innerHTML = markNo(); ctx.sound('wrong'); ctx.buzz(60);
         minus(play, 80, 40);
         cards[e.b].judge('wrong', 'MISS!');
-        host.innerHTML = raccoon().replace('</svg>', tongueOut + '</svg>');
-        setTimeout(() => { host.innerHTML = raccoon(); }, 600);
+        host.innerHTML = hostArt('tease');
+        setTimeout(() => { host.innerHTML = hostArt(); }, 600);
       }
       if (e.k === 'timeout') { mark.className = 'mark late'; mark.textContent = 'TIME!'; ctx.sound('miss'); }
     },

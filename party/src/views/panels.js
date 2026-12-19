@@ -1,7 +1,7 @@
 // The mock-up's three colour cards under the stage, one per button column (RED / GREEN / BLUE):
 // a tab with the column's job, a viewfinder with crosshair where that button's judgement pops,
 // and a bottom row with a face and that column's number.
-import { el } from './fx.js';
+import { burst, el, shake } from './fx.js';
 
 const COLOR = ['RED', 'GREEN', 'BLUE'];
 const WORD_MS = 650;
@@ -26,7 +26,12 @@ export function panels(stage, defs, { tall = false } = {}) {
         w.innerHTML = `<span data-t="${text}">${text}</span>${sub ? `<small data-t="${sub}">${sub}</small>` : ''}`;
         clearTimeout(p._w);
         p._w = setTimeout(() => w.remove(), kind.includes('big') ? 900 : WORD_MS);
-        p.classList.remove('hit'); void p.offsetWidth; p.classList.add('hit');
+        p.classList.remove('hit', 'flashw', 'oops'); void p.offsetWidth; p.classList.add('hit');
+        // Juice: great hits flash the viewfinder white and burst; perfect ones also shake the scene.
+        const top = /perfect|great|good/.test(kind), bad = /miss|fail|wrong|slip|late|early/.test(kind);
+        if (top) burst(vf, 50, 46, getComputedStyle(p).getPropertyValue('--l') || '#ffe14a', /perfect|big/.test(kind) ? 12 : 8, /perfect|big/.test(kind));
+        if (/perfect|great/.test(kind)) { p.classList.add('flashw'); if (/perfect/.test(kind)) shake(stage); }
+        if (bad) p.classList.add('oops');
       },
       pulse() { p.classList.remove('hit'); void p.offsetWidth; p.classList.add('hit'); },
       set(value, times) {

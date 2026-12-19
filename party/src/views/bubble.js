@@ -1,6 +1,7 @@
 // 비눗방울 짝 view: an underwater stage; bubbles sink to the clap line in the middle column, Papadog's
 // paws clap from the red and blue columns. Cards: left paw timing / clap result / right paw timing.
-import { bee, bubble, dogHead, pawArt } from '../art.js';
+import { bee, bubble } from '../art.js';
+import { handArt, heroHead } from '../chars.js';
 import { grade } from '../games/common.js';
 import { progress } from '../games/bubble.js';
 import { burst, el, flash, minus } from './fx.js';
@@ -17,19 +18,19 @@ export function mount(ctx, g) {
   const play = el('div', 'play', '', stage);
   el('div', 'clapline', '', play).style.top = LINE + '%';
   el('div', 'clapring', '', play).style.top = LINE + '%';
-  const pawL = el('div', 'bigpaw l', pawArt(), play), pawR = el('div', 'bigpaw r', pawArt(), play);
+  const pawL = el('div', 'bigpaw l', handArt(), play), pawR = el('div', 'bigpaw r', handArt(), play);
   pawL.style.top = pawR.style.top = LINE + '%';
-  const face = el('div', 'face', `<svg viewBox="0 0 100 100">${dogHead('happy')}</svg><i class="nose"></i>`, play);
+  const face = el('div', 'face', `<svg viewBox="0 0 100 100"><g class="h-ok">${heroHead('happy')}</g><g class="h-ouch">${heroHead('ouch')}</g></svg><i class="nose"></i>`, play);
   const items = g.p.items.map((it) => {
     const e = el('div', it.bee ? 'item beeitem' : 'item', `<i>${it.bee ? bee() : bubble()}</i>`, play);
     e.style.display = 'none';
     return e;
   });
-  const pawCam = (r) => `<i class="ms"></i><i class="pc" style="transform:translate(-50%,-50%) rotate(${r}deg)">${pawArt()}</i>`;
+  const pawCam = (r) => `<i class="ms"></i><i class="pc" style="transform:translate(-50%,-50%) rotate(${r}deg)">${handArt()}</i>`;
   const cards = panels(stage, [
-    { tag: '왼발', face: pawArt(), label: 'HIT', cam: pawCam(90) },
-    { tag: '짝!', face: `<svg viewBox="0 0 100 100">${dogHead('happy')}</svg>`, label: 'SCORE', unit: ' pts', cam: `<i class="pc">${bubble()}</i>` },
-    { tag: '오른발', face: pawArt(), label: 'HIT', cam: pawCam(-90) },
+    { tag: '왼손', face: handArt(), label: 'HIT', cam: pawCam(90) },
+    { tag: '짝!', face: `<svg viewBox="0 0 100 100">${heroHead('happy')}</svg>`, label: 'SCORE', unit: ' pts', cam: `<i class="pc">${bubble()}</i>` },
+    { tag: '오른손', face: handArt(), label: 'HIT', cam: pawCam(-90) },
   ]);
   const msL = cards[0].cam.querySelector('.ms'), msR = cards[2].cam.querySelector('.ms');
   const hits = [0, 0, 0];
@@ -83,7 +84,7 @@ export function mount(ctx, g) {
     },
     pad: (t) => {
       const stiff = t < g.stiffUntil;
-      return [{ label: '왼발', icon: 'paw', stiff }, { off: true }, { label: '오른발', icon: 'paw', stiff }];
+      return [{ label: '왼손', icon: 'paw', stiff }, { off: true }, { label: '오른손', icon: 'paw', stiff }];
     },
     lcd: (t) => ({ time: Math.max(0, g.p.T - t) }),
     prog: () => g.popped,
