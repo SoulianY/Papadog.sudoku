@@ -47,8 +47,9 @@ function saveBest(score, stages) {
 
 // ── The three big buttons ──
 // def: { label, icon, cap, off, wait, locked (0–1), stiff }
-// Menu pads act on pointerup after a pointerdown on the same button. armedAt: a finger that went down before
-// the pad was set (game over lock, pause) never presses it (GDD §3.6).
+// Menu pads act on pointerup when the same finger (pointerId) that went down on a button lifts over that button
+// (GDD §5.2). armedAt: a finger that went down before the pad was set (game over lock, pause, a new screen)
+// never presses it (GDD §3.6).
 let padMode = 'menu', padHandler = null, armedAt = 0;
 function setPad(defs, handler, mode = 'menu') {
   padMode = mode;
@@ -73,61 +74,84 @@ function drawKey(i, d) {
     k.classList.toggle('wait', !!d.wait && !d.off);
     k.classList.toggle('stiff', !!d.stiff);
     k.classList.toggle('locked', !!d.locked);
+    if (d.off || d.wait) k.classList.remove('down'); // off and waiting buttons show no press look (UX §3.3)
   }
   if (d.locked) k.style.setProperty('--lock', d.locked);
 }
 const bounce = bounceFilter();
 const live = (k) => !k.classList.contains('off') && !k.classList.contains('wait');
-// Press look: the dome squashes and a ring ripples out (WAAPI, so a quick repeat restarts it without a layout).
+// Press look: the dome squashes and a ring ripples out (WAAPI, so a quick repeat restarts it without a layout);
+// the button stays down from the press until its finger or key lifts (GDD §5.1).
 const POP_DOME = [{ transform: 'translateY(4px) scale(.93, .88)', easing: 'ease-out' }, { transform: 'translateY(-1px) scale(1.05, 1.04)', offset: 0.45, easing: 'ease-out' }, { transform: 'none' }];
 const POP_RIP = [{ opacity: 0.95, transform: 'scale(.84)', easing: 'ease-out' }, { opacity: 0, transform: 'scale(1.34)' }];
 function keyDown(i, ts) {
   const k = keys[i];
   if (!live(k)) return; // off or waiting: no press look, no sound (UX §2.3 대기)
   k.classList.add('down');
-  clearTimeout(k.upTimer);
-  k.upTimer = setTimeout(() => k.classList.remove('down'), 90);
   k.dome.animate(POP_DOME, 300);
   k.rip.animate(POP_RIP, 380);
   if (padMode === 'game') padHandler?.(i, ts);
 }
+const fingers = new Map(); // pointerId → { i, at }: the button it went down on, and when
+const held = new Map(); // key code → button, while the key is down
+function release(i) {
+  if (![...fingers.values()].some((f) => f.i === i) && ![...held.values()].includes(i)) keys[i].classList.remove('down');
+}
 keys.forEach((k, i) => {
   k.dome = k.querySelector('.dome');
   k.rip = k.querySelector('.rip');
-  k.downAt = -1;
-  k.addEventListener('pointerdown', (e) => { e.preventDefault(); k.downAt = e.timeStamp; keyDown(i, e.timeStamp); });
-  k.addEventListener('pointerup', () => {
-    unlock();
-    const armed = k.downAt >= armedAt;
-    k.downAt = -1;
-    if (padMode === 'menu' && armed && live(k)) padHandler?.(i);
-  });
-  k.addEventListener('pointercancel', () => { k.downAt = -1; });
+  k.addEventListener('pointerdown', (e) => { e.preventDefault(); fingers.set(e.pointerId, { i, at: e.timeStamp }); keyDown(i, e.timeStamp); });
 });
+// Up and cancel are taken on the window: a touch keeps sending to the button it went down on, a mouse to what is
+// under it, so where the finger lifts is looked up here.
+function lift(e, up) {
+  const f = fingers.get(e.pointerId);
+  if (!f) return;
+  fingers.delete(e.pointerId);
+  release(f.i);
+  if (!up) return;
+  unlock();
+  const k = keys[f.i];
+  if (padMode === 'menu' && f.at >= armedAt && live(k) && !steps && document.elementFromPoint(e.clientX, e.clientY)?.closest('.key') === k) padHandler?.(f.i);
+}
+addEventListener('pointerup', (e) => lift(e, true));
+addEventListener('pointercancel', (e) => lift(e, false));
 $('.pad').addEventListener('touchstart', (e) => e.preventDefault(), { passive: false });
 for (const ev of ['contextmenu', 'selectstart']) app.addEventListener(ev, (e) => e.preventDefault());
 
 const KEYMAP = { KeyA: 0, ArrowLeft: 0, KeyS: 1, ArrowDown: 1, KeyD: 2, ArrowRight: 2 };
+function keyPress(i, e) {
+  held.set(e.code, i);
+  const menu = padMode === 'menu' && live(keys[i]);
+  keyDown(i, e.timeStamp);
+  if (menu && !steps) padHandler?.(i);
+}
 addEventListener('keydown', (e) => {
   if (e.repeat) return;
   unlock();
   if (e.code === 'Escape') return pause();
   if (e.code in KEYMAP) {
     e.preventDefault();
-    const i = KEYMAP[e.code], menu = padMode === 'menu' && live(keys[i]);
-    keyDown(i, e.timeStamp);
-    if (menu) padHandler?.(i);
+    keyPress(KEYMAP[e.code], e);
   }
   if (e.code === 'Space' || e.code === 'Enter') {
     const k = keys.indexOf(document.activeElement);
-    if (!R && k < 0) return; // title, list, rules: the focused control's own Enter/Space
+    // Title, list, rules, and [그만하기] on the pause card: the focused control's own Enter/Space.
+    if ((!R && k < 0) || document.activeElement === pz.querySelector('.quit')) return;
     // A focused big button presses itself; otherwise during a run Space/Enter only mean the primary button
     // and never reach a focused [II] or speaker (GDD §5.3).
     e.preventDefault();
     if (padMode !== 'menu') return;
-    if (k >= 0 && live(keys[k])) { keyDown(k, e.timeStamp); padHandler?.(k); } else primary?.();
+    if (k >= 0 && live(keys[k])) keyPress(k, e); else primary?.();
   }
 });
+addEventListener('keyup', (e) => {
+  if (!held.has(e.code)) return;
+  const i = held.get(e.code);
+  held.delete(e.code);
+  release(i);
+});
+addEventListener('blur', () => { held.clear(); keys.forEach((k, i) => release(i)); });
 let primary = null; // Space/Enter: [계속] on pause, [다시 하기] on game over once unlocked (GDD §5.3)
 
 // ── Frame pieces ──
@@ -209,9 +233,32 @@ function leaveRun() {
   setGoal('');
 }
 
+// ── History (UX §3.13): title (no hash) → #rules / #practice → #play ──
+// Going forward pushes an entry and draws the next screen at once. Every way back in the app ([닫기], [뒤로],
+// [그만하기], [처음으로]) draws where it goes at once and then steps back with history.back(), so the browser's
+// back retraces the same steps: title → hub, rules and practice list → title, game over → title. While a step of
+// ours is on its way (steps) the pad takes no presses, so two quick presses never step twice. Each entry keeps
+// its depth from the title's entry (history.state survives a reload).
+let cur = null, steps = 0; // the screen drawn: title, rules, list, play
+const SCREENS = { '': 'title', '#rules': 'rules', '#practice': 'list', '#play': 'play' };
+const depth = () => history.state?.depth ?? 0;
+function forward(hash) { history.pushState({ depth: depth() + 1 }, '', '#' + hash); }
+function step(n) { steps++; history.go(n); }
+function back(draw) { draw(); step(-1); }
+addEventListener('popstate', () => {
+  if (steps && --steps) return; // more of our own steps are coming: act on where they end
+  const want = SCREENS[location.hash] ?? 'title';
+  // During a run back pauses and stays in the run: forward to the run's entry again (back again does nothing).
+  if (R && R.phase !== 'over') { if (want !== 'play') { pause(); step(1); } return; }
+  if (want === cur) return;
+  if (want === 'play') return step(-1); // a run's entry with no run (forward after it ended): back off it
+  ({ title, rules, list: practiceList })[want]();
+});
+
 // ── Title ──
 function title() {
   leaveRun();
+  cur = 'title';
   app.dataset.screen = 'title';
   setBanner('빨초파 파티!', 'RGB BUTTON PARTY!', 'logo');
   const best = readBest();
@@ -240,11 +287,16 @@ function title() {
     { label: '연습', icon: 'dumbbell' },
     { label: 'START', icon: 'play', cap: 'PUSH!' },
     { label: '규칙', icon: 'book' },
-  ], (i) => (i === 1 ? startArcade() : (location.hash = i === 0 ? 'practice' : 'rules')));
+  ], (i) => {
+    if (i === 1) return startArcade();
+    forward(i === 0 ? 'practice' : 'rules');
+    (i === 0 ? practiceList : rules)();
+  });
 }
 
 function practiceList() {
   leaveRun();
+  cur = 'list';
   app.dataset.screen = 'list';
   setBanner('연습', 'PRACTICE', '');
   setTop({ lcdLabel: 'MODE', lcdText: 'PRAC', roundLabel: 'GAMES', round: '07' });
@@ -256,15 +308,16 @@ function practiceList() {
     const G = GAMES[id];
     const row = el('button', 'prow', `<i class="th">${THUMB[id]()}</i><span><b>${G.name}${G.bonus ? ' <em>보너스</em>' : ''}</b><small>${G.cmd}</small></span><i class="uses">${[0, 1, 2].map((b) => `<u class="u${b} ${G.uses.includes(b) ? 'on' : ''}"></u>`).join('')}</i>`, list);
     row.type = 'button';
-    row.addEventListener('click', () => { unlock(); startPractice(id); });
+    row.addEventListener('click', () => { if (!steps) { unlock(); startPractice(id); } });
   }
   filmTitle();
-  setPad([{ label: '뒤로', icon: 'back' }, { off: true }, { off: true }], () => history.back());
+  setPad([{ label: '뒤로', icon: 'back' }, { off: true }, { off: true }], () => back(title));
 }
 
 // Over the title (opened from it, or reached again with the browser's forward).
 function rules() {
   if (app.dataset.screen !== 'title') title();
+  cur = 'rules';
   overlay.className = 'overlay show rulesov';
   overlay.innerHTML = `<div class="card rules"><h2><span ${tx('RULES · 규칙')}>RULES · 규칙</span></h2>
     <p><span class="dots"><u class="u0 on"></u><u class="u1 on"></u><u class="u2 on"></u></span><i><b>버튼 세 개</b> 아래 빨·초·파 버튼만 눌러요. 게임마다 쓰는 버튼이 깜빡여요.</i></p>
@@ -272,25 +325,25 @@ function rules() {
     <p><span class="hearts">${HEART}${HEART}${HEART}</span><i><b>하트</b> 목표를 못 채우면 하트 하나가 깨져요. 셋 다 깨지면 끝.</i></p>
     <p><span class="chipx">BONUS</span><i><b>보너스</b> 세 게임마다 보너스. 마구 눌러 점수를 모아요. 하트는 안 깨져요.</i></p>
     <p><span class="chipx">×1.5</span><i><b>바퀴</b> 여덟 판이 한 바퀴. 바퀴마다 빨라지고 점수가 ×1.5, ×2…로 커져요.</i></p></div>`;
-  setPad([{ off: true }, { label: '닫기', icon: 'back', cap: 'OK!' }, { off: true }], () => history.back());
+  setPad([{ off: true }, { label: '닫기', icon: 'back', cap: 'OK!' }, { off: true }], () => back(title));
 }
 
 // ── A run (arcade or practice) ──
 let R = null;
 
 function startArcade() {
+  if (!R) forward('play'); // [다시 하기] on game over stays on the same entry
   allowBuzz();
   R = { mode: 'arcade', run: newRun((Math.random() * 2 ** 31) >>> 0) };
   R.run.marks = [];
-  app.dataset.screen = 'play';
-  if (location.hash !== '#play') location.hash = 'play'; // [다시 하기] stays on the same entry
+  cur = app.dataset.screen = 'play';
   nextStage();
 }
 function startPractice(id) {
+  forward('play');
   allowBuzz();
   R = { mode: 'practice', id, level: 1 };
-  app.dataset.screen = 'play';
-  location.hash = 'play';
+  cur = app.dataset.screen = 'play';
   nextStage();
 }
 
@@ -313,7 +366,7 @@ function nextStage() {
   stage.innerHTML = '';
   const ctx = {
     stage, sound,
-    buzz(ms) { want = Math.max(want, ms); },
+    buzz(ms) { want = Math.max(want, ms); }, // only from view.on inside drain(), which vibrates once after the batch
     photoFilm() {
       filmBox.className = 'film films';
       film.innerHTML = '<i class="frame blank"></i>'.repeat(5);
@@ -472,8 +525,10 @@ function tick() {
     if (g.over(t)) finishStage(t);
   } else if (R.phase === 'brief' || R.phase === 'ready') {
     showTop(0);
-  } else if (R.phase === 'result' && now >= R.until) {
-    afterResult();
+  } else if (R.phase === 'result') {
+    // The heart breaks 0.35 s into a failed result, on the result clock (a pause or quitting holds or drops it).
+    if (R.heartAt && now >= R.heartAt) { R.heartAt = 0; sound('heart'); buzz(60); }
+    if (now >= R.until) afterResult();
   }
 }
 requestAnimationFrame(tick);
@@ -492,7 +547,7 @@ function finishStage(t) {
     R.run.marks[slot] = res.pass === false ? 'fail' : 'pass';
     if (G.bonus) { stamp = 'BONUS!'; cls = 'bonus'; sound('bonus'); }
     else if (res.pass) { stamp = 'CLEAR!'; cls = 'clear'; sound('clear'); }
-    else { stamp = 'FAIL...'; cls = 'fail'; sound('fail'); setTimeout(() => { sound('heart'); buzz(60); }, 350); }
+    else { stamp = 'FAIL...'; cls = 'fail'; sound('fail'); R.heartAt = clock.now() + 0.35; }
     line = `<b class="cu" data-to="${rec.gained}">+0</b>${rec.mult > 1 ? `<small>${fmt(rec.raw)} × ${rec.mult}</small>` : ''}`;
     filmLap(R.run, slot);
   } else {
@@ -631,6 +686,7 @@ sndBtn.addEventListener('click', () => { unlock(); drawSnd(toggleSound()); });
 // once the app is back (R.held, no pause card; UX §3.10).
 const landscape = matchMedia('(orientation: landscape) and (pointer: coarse)');
 function away() {
+  if (R?.held) return; // already held (hidden and turned in either order): still only the result clock stops
   if (R?.phase === 'result' && !clock.paused) { clock.pause(); R.held = true; } else pause();
 }
 function comeBack() {
@@ -638,26 +694,15 @@ function comeBack() {
 }
 document.addEventListener('visibilitychange', () => (document.hidden ? away() : comeBack()));
 landscape.addEventListener('change', () => (landscape.matches ? away() : comeBack()));
-// History: title (no hash) → #rules / #practice → #play. Going forward pushes an entry; every way back in the
-// app ([닫기], [뒤로], [그만하기], [처음으로]) is history.back(), so the browser's back retraces the same steps:
-// title → hub, rules and practice list → title, game over → title (UX §3.13). During a run back pauses and
-// stays in the run: forward to the run's own entry again (back again does nothing).
+// [그만하기], [처음으로]: the arcade goes to the title, practice to its list (UX §3.7 Z3).
 function quit() {
-  leaveRun();
-  history.back();
+  back(R.mode === 'practice' ? practiceList : title);
 }
-addEventListener('hashchange', () => {
-  const h = location.hash.slice(1);
-  if (R) {
-    if (h === 'play') return;
-    if (R.phase === 'over') return title();
-    pause();
-    history.forward();
-  } else if (h === 'rules') rules();
-  else if (h === 'practice') practiceList();
-  else title();
-});
 
-// A reload or a link with a hash starts at the title, on an entry of its own.
-if (location.hash) history.replaceState(null, '', location.pathname + location.search);
+// A reload on an entry of ours steps back to the title's entry (the entries after it stay for forward); a link
+// with a hash starts at the title on an entry of its own. Either way one back from the title leaves the app.
 title();
+if (location.hash) {
+  if (depth()) step(-depth());
+  else history.replaceState(null, '', location.pathname + location.search);
+}

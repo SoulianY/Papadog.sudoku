@@ -4,7 +4,9 @@
 // record (`party-best`, nothing for 0 points), pause/resume in every situation, the sound switch kept
 // over a reload (`party-sound`), keyboard input, broken or blocked localStorage, no looping animation
 // while 마음 시계 hides its digits, no puzzle clue shown during briefing, the layout at three sizes, menus
-// by touch taps (a finger already down never presses), the back button's path, and the vibrations.
+// by touch taps (a finger already down never presses), the back button's path, and the vibrations; then edge
+// cases: a result hidden and turned in any order, reloads and forward onto an ended run, two fingers, sliding off
+// and cancelled touches, presses right after a screen change, 4× CPU slowdown, the held press look, flash().
 // Exit code 1 when anything fails. Screenshots go to $PARTY_SHOTS (default: <tmp>/party-e2e-shots).
 import { createServer } from 'node:http';
 import { readFile, mkdir } from 'node:fs/promises';
@@ -35,6 +37,8 @@ const AREAS = {
   1: '연습 7종 브리핑→플레이→결과', 2: '아케이드·게임 오버·기록', 3: '일시정지·재개', 4: '소리 설정 유지', 5: '키보드 입력',
   6: '깨진/막힌 localStorage', 7: '마음 시계 가림 중 반복 애니메이션 없음', 8: '브리핑 중 문제 숨김', 9: '세 크기 콘솔 오류·겹침·잘림',
   10: '터치 탭 메뉴 조작', 11: '뒤로 가기 경로', 12: '진동',
+  13: '결과 중 회전·가림 조합', 14: '화면 경계 뒤로·새로고침', 15: '멀티 터치·밀어 떼기·취소', 16: '화면 전환 직후 연타', 17: 'CPU 4배 감속',
+  18: '눌림 그림·효과 재시작·하트 소리',
 };
 const results = Object.fromEntries(Object.keys(AREAS).map((k) => [k, { pass: 0, fail: [] }]));
 function check(area, ok, what) {
@@ -312,7 +316,7 @@ for (const [idx, G] of GAMES.entries()) {
       expect = ['FAIL...', '다시 단계 1'];
     } else if (G.id === 'fruit') {
       await page.keyboard.press('KeyA'); // no fruit near at the start: the red lane locks
-      await sleep(60);
+      await page.waitForFunction(() => window.__keys()[0].locked, null, { timeout: 2000, polling: 'raf' }).catch(() => {});
       const kf = await keys(page);
       check(1, kf[0].locked && kf[0].cap === '잠김', `fruit: 빈 곳을 누르면 그 줄 잠김(${JSON.stringify(kf[0])})`);
       const v = await vib(page);
@@ -911,6 +915,572 @@ for (const size of Object.keys(SIZES)) {
     noErrors(page, 9, `${size} 전체 화면`);
   });
 }
+
+// ── 보강 (13–17) ──
+const PORTRAIT = SIZES['iPhone 13'].viewport;
+const LANDSCAPE = { width: PORTRAIT.height, height: PORTRAIT.width };
+// Practice 땅파기 (index 6): its result comes 10 s after play starts, no input needed.
+async function toResult(page, idx = 6) {
+  await enterPractice(page, idx);
+  await waitPhase(page, 'play', 6000);
+  await waitPhase(page, 'result', 20000);
+}
+// Time until the next briefing, timed in the page from when it is visible and upright (so a slow resize or a
+// busy test machine does not count), with the phases seen on the way (a 3·2·1 or a pause card shows up there).
+const untilBrief = (page, max = 4000) => page.evaluate((max) => new Promise((done) => {
+  const seen = new Set(), start = performance.now(), turned = matchMedia('(orientation: landscape) and (pointer: coarse)');
+  let from = null;
+  const loop = () => {
+    const ph = window.__phase(), now = performance.now();
+    seen.add(ph);
+    if (from == null && !document.hidden && !turned.matches) from = now;
+    if (ph === 'brief' || now - start > max) return done({ ms: Math.round(now - (from ?? start)), seen: [...seen] });
+    requestAnimationFrame(loop);
+  };
+  // Only in frames: media query changes (the app's own turn event) are reported in a frame before its callbacks.
+  requestAnimationFrame(loop);
+}), max);
+const pzShown = (page) => page.evaluate(() => document.querySelector('.pz').classList.contains('show'));
+// Screen and address agree: title ↔ no hash, list ↔ #practice, rules ↔ #rules, a run ↔ #play.
+async function hashAgrees(page) {
+  const [ph, h] = [await phase(page), await hash(page)];
+  const want = { title: '', list: '#practice', rules: '#rules' }[ph] ?? '#play';
+  return { ok: h === want && page.url().startsWith(URL0), ph, h };
+}
+
+// 15: two fingers on two menu buttons; slide off A onto B; pointercancel; a stale press on a mouse.
+async function touches(page) {
+  const cdp = await page.context().newCDPSession(page);
+  const at = async (sel) => { const b = await page.locator(sel).boundingBox(); return { x: b.x + b.width / 2, y: b.y + b.height / 2 }; };
+  const send = (type, pts) => cdp.send('Input.dispatchTouchEvent', { type, touchPoints: pts });
+  return { cdp, at, send };
+}
+// 13: a result turned to landscape stops with no card and runs out its time left once upright again.
+task('result-rotate', async () => {
+  const page = await open('iPhone 13');
+  check(13, await page.evaluate(() => matchMedia('(pointer: coarse)').matches), 'iPhone 13 에뮬레이션: pointer coarse');
+  await toResult(page);
+  await sleep(300);
+  await page.setViewportSize(LANDSCAPE);
+  await page.waitForFunction(() => matchMedia('(orientation: landscape)').matches, null, { timeout: 2000 });
+  await sleep(2000);
+  check(13, (await phase(page)) === 'result' && !(await pzShown(page)), `결과 중 가로 → 카드 없이 결과에 멈춤(${await phase(page)}, pz ${await pzShown(page)})`);
+  await shot(page, 'result-landscape');
+  await page.setViewportSize(PORTRAIT);
+  const r = await untilBrief(page);
+  check(13, r.seen.includes('result') && !r.seen.includes('count') && !r.seen.includes('pause'), `세로로 돌아오면 결과가 이어짐(${r.seen})`);
+  check(13, r.ms > 800 && r.ms < 1700, `세로 뒤 결과 남은 시간 ${r.ms}ms (약 1.2초)`);
+  // Turned, then Esc in landscape: the pause card; upright again: still paused; [계속] → time left, no 3·2·1.
+  await waitPhase(page, 'result', 20000);
+  await sleep(300);
+  await page.setViewportSize(LANDSCAPE);
+  await sleep(300);
+  await page.keyboard.press('Escape');
+  await waitPhase(page, 'pause', 1000);
+  check(13, true, '결과 가로 멈춤 중 Esc → 일시정지 카드');
+  await page.setViewportSize(PORTRAIT);
+  await sleep(1800);
+  check(13, (await phase(page)) === 'pause', `Esc 뒤 세로로 돌아와도 카드 유지(${await phase(page)})`);
+  await page.keyboard.press('Space');
+  const r2 = await untilBrief(page);
+  check(13, !r2.seen.includes('count') && r2.ms > 800 && r2.ms < 1700, `[계속] → 결과 남은 시간 ${r2.ms}ms (${r2.seen})`);
+  // Rotation during play → pause card; upright → card stays.
+  await waitPhase(page, 'play', 6000);
+  await page.setViewportSize(LANDSCAPE);
+  await waitPhase(page, 'pause', 1000);
+  await page.setViewportSize(PORTRAIT);
+  await sleep(500);
+  check(13, (await phase(page)) === 'pause', '플레이 중 가로 → 일시정지, 세로로 와도 카드 유지');
+  await page.locator('.pz .quit').click();
+  await waitPhase(page, 'list', 2000);
+  noErrors(page, 13, '결과 중 회전');
+});
+
+// After a failed check left a pause card (or a held result) up: upright, visible, [계속], so the next case can run.
+async function unstick(page) {
+  await page.setViewportSize(PORTRAIT);
+  await hide(page, false);
+  await sleep(100);
+  if ((await phase(page)) === 'pause') { await page.keyboard.press('Space'); await sleep(100); }
+  if ((await phase(page)) === 'result') await waitPhase(page, 'brief', 5000);
+}
+// 13: a hidden result (no card) and Esc, [II], back, rotation in every order.
+task('result-hidden-combos', async () => {
+  const page = await open('iPhone 13');
+  await toResult(page);
+  await sleep(200);
+  // hidden → Esc (while hidden) → visible: the card stays; [계속] → time left.
+  await hide(page, true);
+  await sleep(200);
+  check(13, (await phase(page)) === 'result' && !(await pzShown(page)), '결과 중 가림 → 카드 없이 멈춤');
+  await page.keyboard.press('Escape');
+  await waitPhase(page, 'pause', 1000);
+  await hide(page, false);
+  await sleep(1800);
+  check(13, (await phase(page)) === 'pause', `가림 중 Esc → 보여도 카드 유지(${await phase(page)})`);
+  await page.keyboard.press('Enter');
+  let r = await untilBrief(page);
+  check(13, !r.seen.includes('count') && r.ms > 900 && r.ms < 1800, `가림+Esc 뒤 [계속] → 결과 남은 시간 ${r.ms}ms (${r.seen})`);
+  // hidden → landscape → visible (still landscape): held; upright: runs out.
+  await unstick(page);
+  await waitPhase(page, 'result', 20000);
+  await sleep(200);
+  await hide(page, true);
+  await page.setViewportSize(LANDSCAPE);
+  await sleep(200);
+  await hide(page, false);
+  await sleep(1800);
+  check(13, (await phase(page)) === 'result' && !(await pzShown(page)), `가림→가로→보임: 아직 가로라 카드 없이 멈춤(${await phase(page)})`);
+  await page.setViewportSize(PORTRAIT);
+  r = await untilBrief(page);
+  check(13, r.seen.includes('result') && r.ms > 900 && r.ms < 1800, `세로로 오면 결과 남은 시간 ${r.ms}ms (${r.seen})`);
+  // landscape → hidden → upright while hidden → visible: runs out only once visible.
+  await unstick(page);
+  await waitPhase(page, 'result', 20000);
+  await sleep(200);
+  await page.setViewportSize(LANDSCAPE);
+  await sleep(100);
+  await hide(page, true);
+  await page.setViewportSize(PORTRAIT);
+  await sleep(1800);
+  check(13, (await phase(page)) === 'result', `가로→가림→(가린 채) 세로: 아직 멈춤(${await phase(page)})`);
+  await hide(page, false);
+  r = await untilBrief(page);
+  check(13, r.seen.includes('result') && r.ms > 900 && r.ms < 1800, `보이면 결과 남은 시간 ${r.ms}ms (${r.seen})`);
+  // hidden → [II] tap → visible → still the card; then back (hashchange) on the card → card, #play.
+  await unstick(page);
+  await waitPhase(page, 'result', 20000);
+  await sleep(200);
+  await hide(page, true);
+  await page.locator('.pause').click();
+  await waitPhase(page, 'pause', 1000);
+  await hide(page, false);
+  await sleep(300);
+  await page.goBack();
+  await page.waitForFunction(() => location.hash === '#play', null, { timeout: 2000 }).catch(() => {});
+  await sleep(300);
+  check(13, (await phase(page)) === 'pause' && (await hash(page)) === '#play', `가림+[II]+뒤로 → 카드, #play (${await phase(page)} ${await hash(page)})`);
+  await page.keyboard.press('Space');
+  r = await untilBrief(page);
+  check(13, !r.seen.includes('count') && r.ms > 900 && r.ms < 1800, `[계속] → 결과 남은 시간 ${r.ms}ms (${r.seen})`);
+  // Esc during a held result twice: one card; Space once → result, not a 3·2·1.
+  await unstick(page);
+  await waitPhase(page, 'result', 20000);
+  await sleep(200);
+  await hide(page, true);
+  await page.keyboard.press('Escape');
+  await page.keyboard.press('Escape');
+  await hide(page, false);
+  await sleep(200);
+  check(13, (await phase(page)) === 'pause' && (await page.locator('.pz .pausecard').count()) === 1, '가림 중 Esc 두 번 → 카드 하나');
+  if ((await phase(page)) !== 'pause') { await page.keyboard.press('Escape'); await waitPhase(page, 'pause', 2000); }
+  await page.locator('.pz .quit').click();
+  await waitPhase(page, 'list', 2000);
+  noErrors(page, 13, '결과 중 가림 조합');
+});
+
+// 14: back on the game over screen → title; then forward and back again stay sane.
+task('over-back', async () => {
+  const page = await open('Galaxy S9+');
+  await page.keyboard.press('KeyS');
+  await waitPhase(page, 'over', 120000);
+  await sleep(1200);
+  await page.goBack();
+  await waitPhase(page, 'title', 2000);
+  check(14, !page.url().includes('#') && page.url().startsWith(URL0), `게임 오버에서 뒤로 → 타이틀, # 없음(${page.url()})`);
+  check(14, (await keys(page))[1].label?.includes('START'), '타이틀 버튼으로 바뀜');
+  // Forward onto the ended run's entry steps back off it: still the title, no hash, and one back leaves the app.
+  await page.goForward();
+  await sleep(400);
+  const ag = await hashAgrees(page);
+  check(14, ag.ph === 'title' && ag.ok, `그 뒤 앞으로 → 끝난 판 기록에서 물러나 타이틀, # 없음(${ag.ph} ${ag.h})`);
+  await page.goBack();
+  check(14, page.url() === 'about:blank', `다음 뒤로 → 허브(${page.url()})`);
+  noErrors(page, 14, '게임 오버 뒤로');
+});
+
+// 16: [처음으로] pressed twice quickly on game over leaves the title, not the app.
+task('over-double-home', async () => {
+  const page = await open('Galaxy S9+');
+  await page.keyboard.press('KeyS');
+  await waitPhase(page, 'over', 120000);
+  await sleep(1300);
+  // Two keydowns in the same task: the second reaches the game over pad again (still showing) before the title.
+  await page.evaluate(() => { for (let n = 0; n < 2; n++) dispatchEvent(new KeyboardEvent('keydown', { code: 'KeyA', bubbles: true })); }).catch(() => {});
+  await sleep(800);
+  const inApp = page.url().startsWith(URL0);
+  check(16, inApp && (await phase(page)) === 'title' && !page.url().includes('#'), `게임 오버 [처음으로] 두 번(같은 순간) → 타이틀에 머묾(${page.url()})`);
+  if (!inApp) { await page.goto(URL0); await page.waitForFunction(() => window.__phase() === 'title'); }
+  // Two fingers: [처음으로] and [다시 하기] lifted together after the lock: one action only.
+  await page.keyboard.press('KeyS');
+  await waitPhase(page, 'over', 120000);
+  await sleep(1300);
+  const T = await touches(page);
+  const k0 = await T.at('.key.k0'), k1 = await T.at('.key.k1');
+  await T.send('touchStart', [{ ...k0, id: 1 }]);
+  await T.send('touchStart', [{ ...k0, id: 1 }, { ...k1, id: 2 }]);
+  await T.send('touchEnd', []);
+  await sleep(800);
+  const ph2 = page.url().startsWith(URL0) ? await phase(page) : page.url();
+  const ag2 = page.url().startsWith(URL0) ? await hashAgrees(page) : { ok: false, h: '' };
+  check(16, (ph2 === 'title' || ph2 === 'brief') && ag2.ok, `게임 오버 두 손가락([처음으로]+[다시 하기]) 동시에 떼기 → 한쪽만, 화면 '${ph2}'·주소 '${ag2.h}' 일치`);
+  await T.cdp.detach();
+  noErrors(page, 16, '[처음으로] 연타');
+});
+
+// 14: list → back → title; reload with a hash → title, no '#'.
+task('list-back-reload', async () => {
+  let page = await open('iPhone 13');
+  await page.keyboard.press('KeyA');
+  await waitPhase(page, 'list', 2000);
+  await page.goBack();
+  await waitPhase(page, 'title', 2000);
+  check(14, !page.url().includes('#'), `연습 목록에서 브라우저 뒤로 → 타이틀, # 없음(${page.url()})`);
+  await page.keyboard.press('KeyA');
+  await waitPhase(page, 'list', 2000);
+  await page.keyboard.press('KeyA'); // [뒤로]
+  await waitPhase(page, 'title', 2000);
+  check(14, !page.url().includes('#'), `목록 [뒤로] → 타이틀(${page.url()})`);
+  // Reload during a run (#play), on the list (#practice), on the rules (#rules).
+  for (const [key, want, h] of [['KeyS', 'brief', '#play'], ['KeyA', 'list', '#practice'], ['KeyD', 'rules', '#rules']]) {
+    await page.keyboard.press(key);
+    await waitPhase(page, want, 3000);
+    check(14, (await hash(page)) === h, `${want} 주소 ${h}`);
+    await page.reload();
+    await page.waitForURL(URL0, { timeout: 5000 }).catch(() => {});
+    await page.waitForFunction(() => window.__phase() === 'title', null, { timeout: 5000 });
+    check(14, !page.url().includes('#') && page.url() === URL0, `${h}에서 새로고침 → 타이틀, 주소 끝 # 없음(${page.url()})`);
+    check(14, (await keys(page))[1].label?.includes('START'), `${h} 새로고침 뒤 타이틀 버튼`);
+  }
+  noErrors(page, 14, '목록 뒤로·새로고침');
+  await page.context().close();
+  // After a reload on #practice, one back leaves the app (no dead step on a second copy of the title).
+  page = await open('iPhone 13');
+  await page.keyboard.press('KeyA');
+  await waitPhase(page, 'list', 2000);
+  await page.reload();
+  await page.waitForURL(URL0, { timeout: 5000 }).catch(() => {});
+  await page.waitForFunction(() => window.__phase() === 'title', null, { timeout: 5000 });
+  await page.goBack();
+  await sleep(500);
+  check(14, page.url() === 'about:blank', `#practice 새로고침 뒤 뒤로 한 번 → 허브(${page.url()})`);
+});
+
+task('multitouch', async () => {
+  const page = await open('Galaxy S9+');
+  const T = await touches(page);
+  const k0 = await T.at('.key.k0'), k1 = await T.at('.key.k1'), k2 = await T.at('.key.k2');
+  // Two fingers: 연습 then 규칙 down. CDP touchEnd lists the points that lift. Lift 연습 first (30 ms / next event)
+  // → the practice list only (규칙 is off there by the time its finger lifts).
+  const backToTitle = async () => {
+    for (let n = 0; n < 4 && page.url().startsWith(URL0) && (await phase(page)) !== 'title'; n++) { await page.goBack(); await sleep(300); }
+    if (!page.url().startsWith(URL0)) { await page.goto(URL0); }
+    await waitPhase(page, 'title', 5000);
+  };
+  for (const gap of [30, 0]) {
+    await T.send('touchStart', [{ ...k0, id: 1 }]);
+    await T.send('touchStart', [{ ...k0, id: 1 }, { ...k2, id: 2 }]);
+    await T.send('touchEnd', [{ ...k0, id: 1 }]);
+    if (gap) await sleep(gap);
+    await T.send('touchEnd', []);
+    await sleep(500);
+    const ag = await hashAgrees(page);
+    check(15, ag.ph === 'list' && ag.ok, `두 손가락(연습·규칙) 연습 먼저 ${gap}ms 뒤 규칙 떼기 → 연습 목록 하나만(${ag.ph} ${ag.h})`);
+    await backToTitle();
+  }
+  // Both fingers lift in the same event (two pointerups before any hashchange): one action only, so one back
+  // returns to the title.
+  {
+    await T.send('touchStart', [{ ...k0, id: 1 }]);
+    await T.send('touchStart', [{ ...k0, id: 1 }, { ...k2, id: 2 }]);
+    await T.send('touchEnd', []);
+    await sleep(500);
+    const ag = await hashAgrees(page);
+    await page.goBack();
+    await sleep(400);
+    const after = page.url().startsWith(URL0) ? await phase(page) : page.url();
+    check(15, ['list', 'rules'].includes(ag.ph) && after === 'title', `두 손가락 동시에 떼기 → 메뉴 하나만 눌림(뒤로 한 번에 타이틀): 뗀 뒤 '${ag.ph}' ${ag.h}, 뒤로 뒤 '${after}'`);
+    await backToTitle();
+  }
+  // Slide: down on 연습, move onto 규칙, lift there → nothing.
+  await T.send('touchStart', [{ ...k0, id: 1 }]);
+  await T.send('touchMove', [{ x: (k0.x + k2.x) / 2, y: k0.y, id: 1 }]);
+  await T.send('touchMove', [{ ...k2, id: 1 }]);
+  await T.send('touchEnd', []);
+  await sleep(500);
+  check(15, (await phase(page)) === 'title', `연습을 누르고 규칙 위로 밀어 떼기 → 아무것도 안 눌림(${await phase(page)})`);
+  await backToTitle();
+  // pointercancel (touchCancel) on START → no run.
+  await T.send('touchStart', [{ ...k1, id: 1 }]);
+  await T.send('touchCancel', []);
+  await sleep(500);
+  check(15, (await phase(page)) === 'title', `START 누르다 취소(touchcancel) → 시작 안 함(${await phase(page)})`);
+  // A pointerup on 규칙 from a press on 연습 must not leave 연습 armed: a later release on 연습 that began elsewhere does nothing.
+  await page.mouse.move(k0.x, k0.y);
+  await page.mouse.down();
+  await page.mouse.move(k2.x, k2.y, { steps: 3 });
+  await page.mouse.up();
+  await sleep(300);
+  check(15, (await phase(page)) === 'title', `마우스: 연습 눌러 규칙에서 떼기 → 아무것도(${await phase(page)})`);
+  const st = await page.locator('.stage').boundingBox();
+  await page.mouse.move(st.x + 20, st.y + 20);
+  await page.mouse.down();
+  await page.mouse.move(k0.x, k0.y, { steps: 3 });
+  await page.mouse.up();
+  await sleep(400);
+  check(15, (await phase(page)) === 'title', `마우스: 화면에서 눌러 연습 위에서 떼기 → 아무것도(남은 눌림 없음)(${await phase(page)})`);
+  await backToTitle();
+  await T.cdp.detach();
+  noErrors(page, 15, '멀티 터치');
+});
+
+// 16: quick presses right after each screen change: no exceptions, screen and address agree, never leaves the app.
+task('rapid-switch', async () => {
+  const page = await open('iPhone 13');
+  const home = async () => {
+    if (!page.url().startsWith(URL0)) { await page.goto(URL0); await page.waitForFunction(() => window.__phase() === 'title'); return; }
+    for (let n = 0; n < 5 && (await phase(page)) !== 'title'; n++) {
+      const ph = await phase(page);
+      if (['brief', 'ready', 'play', 'result', 'over', 'count'].includes(ph)) await page.keyboard.press('Escape');
+      if ((await phase(page)) === 'pause') await page.locator('.pz .quit').click();
+      else if (ph === 'rules') await page.keyboard.press('KeyS');
+      else if (ph === 'list') await page.keyboard.press('KeyA');
+      await sleep(400);
+    }
+  };
+  // Rules [닫기] twice, list [뒤로] twice: by key presses a few ms apart (the second may land on the new title, which
+  // is fine), and as two keydowns in the same task (both before the hashchange): never leaves the app, and the screen
+  // matches the address.
+  for (const [open1, want, close, label] of [['KeyD', 'rules', 'KeyS', '규칙 [닫기]'], ['KeyA', 'list', 'KeyA', '목록 [뒤로]']]) {
+    for (const how of ['20ms', '같은 순간']) {
+      await page.keyboard.press(open1);
+      await waitPhase(page, want, 2000);
+      if (how === '20ms') { await page.keyboard.press(close); await sleep(20); await page.keyboard.press(close); }
+      else await page.evaluate((c) => { for (let n = 0; n < 2; n++) dispatchEvent(new KeyboardEvent('keydown', { code: c, bubbles: true })); }, close).catch(() => {});
+      await sleep(700);
+      const inApp = page.url().startsWith(URL0);
+      const ag = inApp ? await hashAgrees(page) : { ok: false, ph: '-', h: page.url() };
+      check(16, inApp && ag.ok, `${label} 두 번(${how}) → 앱 안, 화면 '${ag.ph}'·주소 '${ag.h}' 일치`);
+      await home();
+    }
+  }
+  // Open and close in a row with no wait: A (list), A (back), D (rules), S (close) …
+  const seqs = [['KeyA', 'KeyD'], ['KeyD', 'KeyA'], ['KeyA', 'KeyA', 'KeyD', 'KeyS'], ['KeyD', 'KeyS', 'KeyA', 'KeyA'], ['KeyD', 'KeyS', 'KeyD', 'KeyS', 'KeyA']];
+  for (const sq of seqs) {
+    for (const k of sq) { await page.keyboard.press(k); await sleep(5); }
+    await sleep(600);
+    const ag = await hashAgrees(page);
+    check(16, ag.ok, `연타 ${sq.map((k) => k.slice(3)).join('')}: 화면 '${ag.ph}'과 주소 '${ag.h}' 일치, 앱 안(${page.url()})`);
+    await home();
+  }
+  // Random mashing over the title, list, rules and back buttons for a while (no arcade: S only on the rules).
+  let seed = 7;
+  const rnd = () => (seed = (seed * 1103515245 + 12345) % 2 ** 31) / 2 ** 31;
+  const trace = [];
+  for (let n = 0; n < 60; n++) {
+    const ph = await phase(page);
+    const k = ph === 'rules' ? (rnd() < 0.6 ? 'KeyS' : 'Escape') : ph === 'list' ? (rnd() < 0.7 ? 'KeyA' : 'KeyD') : rnd() < 0.5 ? 'KeyA' : 'KeyD';
+    const gap = Math.round(rnd() * 40);
+    trace.push(`${ph}:${k.replace('Key', '')}+${gap}`);
+    await page.keyboard.press(k);
+    await sleep(gap);
+    if (!page.url().startsWith(URL0)) break;
+  }
+  await sleep(600);
+  // Timing-dependent, so only noted here (the cases above pin the same flaw down deterministically).
+  if (!page.url().startsWith(URL0)) log(`  [16] 참고: 무작위 연타 중 앱을 벗어남, 마지막 누름 ${trace.slice(-6).join(' ')}`);
+  else if (!(await hashAgrees(page)).ok) log(`  [16] 참고: 무작위 연타 뒤 화면·주소 불일치 ${JSON.stringify(await hashAgrees(page))}`);
+  check(16, page.errors.length === 0, `무작위 연타 60번: 페이지 오류 ${page.errors.length}개`);
+  // Two menu presses in a row on the title before the first hashchange (연습, then 규칙): one screen, one entry.
+  await home();
+  await Promise.all([page.keyboard.press('KeyA'), page.keyboard.press('KeyD')]);
+  await sleep(500);
+  const agAD = await hashAgrees(page);
+  await page.goBack();
+  await sleep(400);
+  const afterAD = page.url().startsWith(URL0) ? await hashAgrees(page) : { ph: page.url(), h: '' };
+  check(16, agAD.ok && afterAD.ph === 'title', `타이틀에서 A·D 연달아 → 화면 하나만 열리고 뒤로 한 번에 타이틀(연 뒤 '${agAD.ph}' ${agAD.h}, 뒤로 뒤 '${afterAD.ph}' ${afterAD.h})`);
+  // Touch taps right after changes: tap 연습, tap a row at once, back to the list, [그만하기].
+  await home();
+  await page.tap('.key.k0');
+  await page.locator('.prow').nth(0).tap({ timeout: 2000 }).catch(() => {});
+  await waitPhase(page, ['brief', 'list'], 2000);
+  await page.tap('.pause').catch(() => {});
+  await page.locator('.pz .quit').tap({ timeout: 2000 }).catch(() => {});
+  await sleep(600);
+  const ag = await hashAgrees(page);
+  check(16, ag.ok, `탭 연타(연습→첫 줄→II→그만하기): 화면 '${ag.ph}'·주소 '${ag.h}' 일치`);
+  noErrors(page, 16, '화면 전환 연타');
+});
+
+// 17: one practice game at 4× CPU slowdown: no errors, it reaches its result and the next briefing; long tasks noted.
+task('cpu-throttle', async () => {
+  const page = await open('Galaxy S9+', { init: () => {
+    window.__lt = [];
+    try { new PerformanceObserver((l) => { for (const e of l.getEntries()) window.__lt.push([e.startTime, e.duration]); }).observe({ type: 'longtask', buffered: true }); } catch {}
+  } });
+  const cdp = await page.context().newCDPSession(page);
+  await cdp.send('Emulation.setCPUThrottlingRate', { rate: 4 });
+  for (const [idx, id, keysSeq] of [[4, 'fruit', ['KeyA', 'KeyS', 'KeyD']], [2, 'bubble', null]]) {
+    await enterPractice(page, idx);
+    await waitPhase(page, 'play', 8000);
+    const playAt = await page.evaluate(() => performance.now());
+    const pressAt = [];
+    const tEnd = Date.now() + 25000;
+    while ((await phase(page)) === 'play' && Date.now() < tEnd) {
+      pressAt.push(await page.evaluate(() => performance.now()));
+      if (keysSeq) await page.keyboard.press(keysSeq[pressAt.length % 3]);
+      else { await page.keyboard.down('KeyA'); await page.keyboard.down('KeyD'); await page.keyboard.up('KeyA'); await page.keyboard.up('KeyD'); }
+      await sleep(350);
+    }
+    await waitPhase(page, 'result', 30000);
+    const resAt = await page.evaluate(() => performance.now());
+    await waitPhase(page, 'brief', 8000);
+    const lt = await page.evaluate(() => window.__lt);
+    const inPlay = lt.filter(([s]) => s >= playAt && s < resAt);
+    const nearPress = inPlay.filter(([s, d]) => pressAt.some((p) => s <= p + 100 && s + d >= p - 50));
+    const nearRes = lt.filter(([s, d]) => s <= resAt + 50 && s + d >= resAt - 300);
+    log(`  [17] ${id} 4× 감속: 플레이 중 long task ${inPlay.length}개(최장 ${Math.round(Math.max(0, ...inPlay.map((x) => x[1])))}ms), 누름 ±100ms 안 ${nearPress.length}개/누름 ${pressAt.length}번, 결과 전환 ${nearRes.length}개(최장 ${Math.round(Math.max(0, ...nearRes.map((x) => x[1])))}ms)`);
+    check(17, true, `${id} 4× 감속 → 결과 → 다음 브리핑`);
+    await page.keyboard.press('Escape');
+    await waitPhase(page, 'pause', 3000);
+    await page.locator('.pz .quit').click();
+    await waitPhase(page, 'list', 3000);
+    await page.keyboard.press('KeyA');
+    await waitPhase(page, 'title', 3000);
+  }
+  await shot(page, 'cpu-throttle');
+  noErrors(page, 17, 'CPU 4배 감속');
+});
+
+// 14: after a run ends, its #play entry is no way back into a run: forward steps off it, and [그만하기] still
+// goes where the mode says (UX §3.7 Z3: arcade → title, practice → list).
+task('run-forward', async () => {
+  const page = await open('Galaxy S9+');
+  await enterPractice(page, 1);
+  await quitToList(page);
+  await page.goForward();
+  await sleep(400);
+  let ag = await hashAgrees(page);
+  check(14, ag.ph === 'list' && ag.ok, `연습 [그만하기] 뒤 앞으로 → 목록에 머묾(${ag.ph} ${ag.h})`);
+  await page.keyboard.press('KeyA');
+  await waitPhase(page, 'title', 2000);
+  await page.keyboard.press('KeyS');
+  await waitPhase(page, 'brief', 2000);
+  await page.keyboard.press('Escape');
+  await waitPhase(page, 'pause', 2000);
+  await page.locator('.pz .quit').click();
+  await waitPhase(page, ['title', 'list'], 2000);
+  await sleep(300);
+  ag = await hashAgrees(page);
+  check(14, ag.ph === 'title' && ag.ok, `그 뒤 아케이드 [그만하기] → 타이틀(${ag.ph} ${ag.h})`);
+  await page.goForward();
+  await sleep(400);
+  ag = await hashAgrees(page);
+  check(14, ag.ph === 'title' && ag.ok, `아케이드 [그만하기] 뒤 앞으로 → 타이틀에 머묾(${ag.ph} ${ag.h})`);
+  await page.keyboard.press('KeyS');
+  await waitPhase(page, 'brief', 2000);
+  check(14, (await hash(page)) === '#play', '다시 START → #play');
+  await page.keyboard.press('Escape');
+  await waitPhase(page, 'pause', 2000);
+  await page.locator('.pz .quit').click();
+  await waitPhase(page, 'title', 2000);
+  await sleep(300);
+  check(14, (await hashAgrees(page)).ok, '[그만하기] → 타이틀, 주소 일치');
+  await page.goBack();
+  check(14, page.url() === 'about:blank', `그 다음 뒤로 → 허브(${page.url()})`);
+  noErrors(page, 14, '끝난 판 앞으로');
+});
+
+// 15: two fingers lifted together on the title's [START] and [연습]: one action, and the address agrees.
+task('title-two-fingers', async () => {
+  const page = await open('Galaxy S9+');
+  const T = await touches(page);
+  const k0 = await T.at('.key.k0'), k1 = await T.at('.key.k1');
+  for (const [first, second, want] of [[k0, k1, 'list'], [k1, k0, 'brief']]) {
+    await T.send('touchStart', [{ ...first, id: 1 }]);
+    await T.send('touchStart', [{ ...first, id: 1 }, { ...second, id: 2 }]);
+    await T.send('touchEnd', []);
+    await sleep(500);
+    const ag = await hashAgrees(page);
+    check(15, ag.ph === want && ag.ok, `타이틀 두 손가락 동시에 떼기 → 먼저 뗀 쪽 하나만('${ag.ph}' ${ag.h}, 기대 ${want})`);
+    if (ag.ph === 'list') await page.keyboard.press('KeyA');
+    else { await page.keyboard.press('Escape'); await waitPhase(page, 'pause', 2000); await page.locator('.pz .quit').click(); }
+    await waitPhase(page, 'title', 2000);
+    await sleep(300);
+  }
+  await page.goBack();
+  check(15, page.url() === 'about:blank', `그 뒤 타이틀에서 뒤로 한 번 → 허브(${page.url()})`);
+  await T.cdp.detach();
+  noErrors(page, 15, '타이틀 두 손가락');
+});
+
+// 18: the press look lasts from down to up (GDD §5.1), never on a waiting button; Enter on a focused [그만하기]
+// is that button; the heart's sound and vibration run on the result clock; flash() restarts only its own animations.
+task('press-look', async () => {
+  const page = await open('Galaxy S9+', { init: VIB });
+  await enterPractice(page, 1); // 밧줄 오르기: 빨·파
+  await waitPhase(page, 'play', 6000);
+  const release = await touchHold(page, '.key.k0');
+  await sleep(250);
+  check(18, (await keys(page))[0].down, '손가락을 누르고 있는 동안 눌림 그림 유지(0.25초)');
+  await release();
+  check(18, !(await keys(page))[0].down, '떼면 눌림 그림이 풀림');
+  await page.keyboard.down('KeyD');
+  await sleep(250);
+  check(18, (await keys(page))[2].down, '키를 누르고 있는 동안 눌림 그림 유지');
+  await page.keyboard.up('KeyD');
+  check(18, !(await keys(page))[2].down, '키를 떼면 풀림');
+  const hold = await touchHold(page, '.key.k2');
+  await waitPhase(page, 'result', 15000);
+  check(18, !(await keys(page))[2].down && (await keys(page))[2].wait, '누른 채 결과(대기)가 되면 눌림 그림 없음');
+  await hold();
+  // Enter on a focused [그만하기]: that button (practice → list), not [계속].
+  await page.keyboard.press('Escape');
+  await waitPhase(page, 'pause', 2000);
+  await page.focus('.pz .quit');
+  await page.keyboard.press('Enter');
+  await waitPhase(page, ['list', 'count', 'brief'], 2000);
+  check(18, (await phase(page)) === 'list', `포커스된 [그만하기]에서 Enter → 연습 목록(${await phase(page)})`);
+  // flash(): a child's own animation that starts meanwhile is not restarted by a repeat; the class's own is.
+  const r = await page.evaluate(async () => {
+    const { flash } = await import('./src/views/fx.js');
+    const raf = () => new Promise((ok) => requestAnimationFrame(() => requestAnimationFrame(ok)));
+    const box = document.createElement('div'), play = document.createElement('div');
+    box.className = 'stage'; play.className = 'play';
+    box.append(play); document.body.append(box);
+    flash(box, 'shake', 240);
+    await raf();
+    const child = document.createElement('div');
+    child.className = 'sfx'; child.textContent = 'X';
+    const started = new Promise((ok) => child.addEventListener('animationstart', ok, { once: true }));
+    box.append(child);
+    await started;
+    await new Promise((ok) => setTimeout(ok, 80));
+    const a = child.getAnimations()[0], before = a.currentTime;
+    flash(box, 'shake', 240);
+    const out = { before, after: a.currentTime, own: play.getAnimations()[0]?.currentTime ?? null };
+    box.remove();
+    return out;
+  });
+  check(18, r.after >= r.before && r.before > 0, `flash 반복이 자식의 다른 애니메이션을 처음으로 돌리지 않음(${Math.round(r.before)} → ${Math.round(r.after)}ms)`);
+  check(18, r.own === 0, `flash 반복은 그 클래스의 애니메이션을 처음부터(${r.own})`);
+  // The heart breaks 0.35 s into a failed arcade result: paused or quit before that, it never sounds.
+  await page.keyboard.press('KeyA');
+  await waitPhase(page, 'title', 2000);
+  await page.keyboard.press('KeyS');
+  await waitPhase(page, 'result', 30000);
+  await page.keyboard.press('Escape');
+  await waitPhase(page, 'pause', 1000);
+  const v0 = (await vib(page)).length;
+  await sleep(600);
+  check(18, (await vib(page)).length === v0, `결과 0.35초 전에 멈추면 하트 진동 없음 ${JSON.stringify(await vib(page))}`);
+  await page.locator('.pz .quit').click();
+  await waitPhase(page, 'title', 2000);
+  await sleep(600);
+  check(18, (await vib(page)).length === v0, `그만두면 타이틀에서 하트 진동 없음 ${JSON.stringify(await vib(page))}`);
+  noErrors(page, 18, '눌림 그림·효과·하트');
+});
 
 // ── Run ──
 const todo = tasks.filter((t) => !ONLY || ONLY.test(t.name));

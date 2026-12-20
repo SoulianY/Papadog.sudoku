@@ -135,14 +135,32 @@ export function sfx(stage, text, x, y, rot = 0, ms = 520) {
   setTimeout(() => w.remove(), ms);
 }
 
+// The animations a class switches on, by name, read once from the style sheet's rules that name the class.
+const named = new Map();
+function namesOf(cls) {
+  let n = named.get(cls);
+  if (!n) {
+    const re = new RegExp(`\\.${cls}(?![\\w-])`);
+    n = new Set();
+    for (const sheet of document.styleSheets) for (const r of sheet.cssRules) if (r.style?.animationName && re.test(r.selectorText)) n.add(r.style.animationName);
+    named.set(cls, n);
+  }
+  return n;
+}
+
 // Short-lived class on an element (re-triggers its CSS animations). The animations the class starts are kept
 // by reference, taken at their animationstart (style is already computed then), so a quick repeat restarts
 // them without asking the element for its animations at the moment of a hit (that would force a style pass).
+// animationstart bubbles: only the class's own animations count (by name, under this element's class and not a
+// descendant's with the same class), never a child's word, −1 or loop that happens to start meanwhile.
 export function flash(e, cls, ms) {
   const f = (e['_f' + cls] ??= { anims: [], grab: null });
   if (f.grab) f.anims.forEach((a) => { a.currentTime = 0; a.play(); });
   else {
-    f.grab = (ev) => ev.target.getAnimations().forEach((a) => { if (a.animationName === ev.animationName && !f.anims.includes(a)) f.anims.push(a); });
+    f.grab = (ev) => {
+      if (!namesOf(cls).has(ev.animationName) || ev.target.closest('.' + cls) !== e) return;
+      ev.target.getAnimations().forEach((a) => { if (a.animationName === ev.animationName && !f.anims.includes(a)) f.anims.push(a); });
+    };
     e.addEventListener('animationstart', f.grab);
     e.classList.add(cls);
   }
