@@ -151,7 +151,7 @@ addEventListener('keyup', (e) => {
   held.delete(e.code);
   release(i);
 });
-addEventListener('blur', () => { held.clear(); keys.forEach((k, i) => release(i)); });
+addEventListener('blur', () => { held.clear(); fingers.clear(); keys.forEach((k, i) => release(i)); });
 let primary = null; // Space/Enter: [계속] on pause, [다시 하기] on game over once unlocked (GDD §5.3)
 
 // ── Frame pieces ──
@@ -696,6 +696,7 @@ document.addEventListener('visibilitychange', () => (document.hidden ? away() : 
 landscape.addEventListener('change', () => (landscape.matches ? away() : comeBack()));
 // [그만하기], [처음으로]: the arcade goes to the title, practice to its list (UX §3.7 Z3).
 function quit() {
+  if (steps) return; // a step of ours is on its way: [그만하기] waits like the pad does
   back(R.mode === 'practice' ? practiceList : title);
 }
 
