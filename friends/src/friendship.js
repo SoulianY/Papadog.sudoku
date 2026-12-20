@@ -1,5 +1,6 @@
 // One online round trip for my friend data. Changes `data` in place; the caller saves it.
-//   - upload my stats when they changed (the first time, claim a friend code with them)
+//   - upload my stats when they changed (the first time, claim a friend code with them; if my record
+//     was deleted, start over: new code, no friends)
 //   - the admin is everyone's friend: add the admin if I haven't yet
 //   - keep friendship mutual: leave a note on friends I added (data.linked = already told),
 //     and add players who left a note on me
@@ -12,8 +13,17 @@ export const ADMIN_CODE = '6MHDSL';
 export async function exchange(data) {
   const stats = await localStats();
   const snapshot = JSON.stringify(stats);
-  if (!data.code) data.code = (await cloud.register(data.name, stats)).code;
-  else if (snapshot !== data.publishedStats) await cloud.publish(data.code, data.name, stats);
+  const code = await cloud.myCode();
+  if (!code) {
+    if (data.code) {
+      Object.assign(data, { friends: [], players: {}, linked: [] });
+      delete data.adminUid;
+    }
+    data.code = await cloud.register(data.name, stats);
+  } else {
+    data.code = code;
+    if (snapshot !== data.publishedStats) await cloud.publish(code, data.name, stats);
+  }
   data.publishedStats = snapshot;
 
   data.linked ??= [];

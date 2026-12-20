@@ -37,12 +37,17 @@ export async function connect() {
 
 const randomCode = () => Array.from(crypto.getRandomValues(new Uint32Array(6)), (n) => CODE_CHARS[n % CODE_CHARS.length]).join('');
 
-// My code: the one already on the server, or a new one claimed together with my record.
-// The rules refuse a code someone already has, so a clash just means trying another.
-export async function register(name, stats) {
+// My code on the server, or null when I have no record (first visit, or it was deleted).
+export async function myCode() {
   const { fs, db, uid } = await connect();
   const mine = await limit(fs.getDoc(fs.doc(db, 'papadog_players', uid)));
-  if (mine.exists()) return { uid, code: mine.data().code };
+  return mine.exists() ? mine.data().code : null;
+}
+
+// Claim a new code together with my record. The rules refuse a code someone already has, so a clash
+// just means trying another.
+export async function register(name, stats) {
+  const { fs, db, uid } = await connect();
   for (let attempt = 0; attempt < 5; attempt++) {
     const code = randomCode();
     const batch = fs.writeBatch(db);
@@ -50,7 +55,7 @@ export async function register(name, stats) {
     batch.set(fs.doc(db, 'papadog_players', uid), { code, name, stats, updatedAt: fs.serverTimestamp() });
     try {
       await limit(batch.commit());
-      return { uid, code };
+      return code;
     } catch (e) {
       if (e.code !== 'permission-denied') throw e;
     }

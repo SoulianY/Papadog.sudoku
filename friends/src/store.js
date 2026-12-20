@@ -28,3 +28,13 @@ export function save(data) {
     localStorage.setItem(KEY, JSON.stringify(data));
   } catch {}
 }
+
+// Fresh records of these friends. A friend whose record is gone was deleted: they leave my list.
+export function updatePlayers(data, uids, players) {
+  for (const p of players) data.players[p.uid] = p;
+  const gone = new Set(uids.filter((uid) => !players.some((p) => p.uid === uid)));
+  if (!gone.size) return;
+  data.friends = data.friends.filter((uid) => !gone.has(uid));
+  data.linked = (data.linked ?? []).filter((uid) => !gone.has(uid));
+  for (const uid of gone) delete data.players[uid];
+}

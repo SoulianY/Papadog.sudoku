@@ -4,7 +4,7 @@
 // game's look. Shows the friend records fetched last time at once, then refreshes them when online.
 import { GAMES, ranking } from './records.js';
 import { localStats } from './local.js';
-import { load, save } from './store.js';
+import { load, save, updatePlayers } from './store.js';
 import * as cloud from './cloud.js';
 
 const STYLE = `
@@ -50,7 +50,7 @@ function refreshFriends() {
   if (refreshing || !cloud.configured() || !navigator.onLine || !data.code || !data.friends.length) return refreshing;
   refreshing = cloud.fetchPlayers(data.friends).then((players) => {
     const fresh = load();
-    for (const p of players) fresh.players[p.uid] = p;
+    updatePlayers(fresh, data.friends, players);
     fresh.syncedAt = Date.now();
     save(fresh);
     return true;

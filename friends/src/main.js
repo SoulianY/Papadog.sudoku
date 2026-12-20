@@ -1,6 +1,6 @@
 import { GAMES, ranking } from './records.js';
 import { localStats } from './local.js';
-import { load, save } from './store.js';
+import { load, save, updatePlayers } from './store.js';
 import * as cloud from './cloud.js';
 import { exchange } from './friendship.js';
 import { pager, PAGE } from './pager.js';
@@ -78,7 +78,8 @@ async function sync() {
   status('기록을 주고받는 중이에요…');
   try {
     const added = await exchange(data);
-    for (const p of await cloud.fetchPlayers(data.friends)) data.players[p.uid] = p;
+    const uids = [...data.friends];
+    updatePlayers(data, uids, await cloud.fetchPlayers(uids));
     data.syncedAt = Date.now();
     save(data);
     const names = added.map((uid) => data.players[uid]?.name).filter(Boolean);
