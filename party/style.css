@@ -627,8 +627,8 @@ button { font: inherit; color: inherit; }
 /* 마음 시계: nothing on screen may loop while counting (GDD §5.6), so no sparkle on the green button. */
 .app[data-game="clock"] .key .spk { display: none; }
 @keyframes spk { 50% { opacity: .35; transform: scale(.94) rotate(4deg); } }
-.key.down .dome, .key:active .dome { transform: translateY(3px) scale(.965); filter: brightness(1.2) saturate(1.1); }
-.key.down .btn::after, .key:active .btn::after { content: ''; position: absolute; inset: 8%; border-radius: 50%; box-shadow: 0 0 24px 6px color-mix(in srgb, var(--l) 70%, transparent); pointer-events: none; }
+.key.down .dome { transform: translateY(3px) scale(.965); filter: brightness(1.2) saturate(1.1); }
+.key.down .btn::after { content: ''; position: absolute; inset: 8%; border-radius: 50%; box-shadow: 0 0 24px 6px color-mix(in srgb, var(--l) 70%, transparent); pointer-events: none; }
 .key.off .btn { filter: grayscale(1) brightness(.42); }
 .key.off .lab { color: #555a64; text-shadow: none; }
 .key.off .cap { display: none; }
@@ -792,6 +792,7 @@ button { font: inherit; color: inherit; }
   .total { padding-left: 4px; }
   .tp { padding: 2px 4px; font-size: 11px; } .tp b { font-size: 13px; } .tp span { font-size: 11px; }
   .hp { padding: 1px 4px; gap: 3px; } .heart { width: 12px; height: 11px; }
+  .pn .tab { letter-spacing: -.4px; padding-right: 9px; } .pn .tab small { font-size: 10.5px; } /* GREEN [START], [CAM 2], [TRY 2] fit at 320 */
 }
 
 /* ── Depth, materials and juice ── */

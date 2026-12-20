@@ -8,7 +8,7 @@ const WORD_MS = 650;
 const LIGHT = ['#ff8a8a', '#9dff8a', '#9cc8ff'];
 
 // defs[i] = { tag, face (svg html), label, unit, off, cam (html inside the viewfinder) }
-// opts.tall: cards fill the whole stage (fruit lanes). opts.parent: where to put them (default stage).
+// opts.tall: cards fill the whole stage (fruit lanes).
 // opts.fxY: keep the white flash and the burst below this line (% of the viewfinder) and aim them down,
 // so they never cover what is still falling toward it (fruit lanes, GDD §8.3).
 export function panels(stage, defs, { tall = false, fxY = null } = {}) {

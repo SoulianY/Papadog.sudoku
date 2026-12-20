@@ -47,7 +47,8 @@ function saveBest(score, stages) {
 
 // ── The three big buttons ──
 // def: { label, icon, cap, off, wait, locked (0–1), stiff }
-// armedAt: a finger that went down before the pad was set (game over lock, pause) never clicks it (GDD §3.6).
+// Menu pads act on pointerup after a pointerdown on the same button. armedAt: a finger that went down before
+// the pad was set (game over lock, pause) never presses it (GDD §3.6).
 let padMode = 'menu', padHandler = null, armedAt = 0;
 function setPad(defs, handler, mode = 'menu') {
   padMode = mode;
@@ -93,9 +94,15 @@ function keyDown(i, ts) {
 keys.forEach((k, i) => {
   k.dome = k.querySelector('.dome');
   k.rip = k.querySelector('.rip');
+  k.downAt = -1;
   k.addEventListener('pointerdown', (e) => { e.preventDefault(); k.downAt = e.timeStamp; keyDown(i, e.timeStamp); });
-  k.addEventListener('click', () => { unlock(); if (padMode === 'menu' && k.downAt >= armedAt && live(k)) padHandler?.(i); });
-  k.addEventListener('pointerup', () => unlock());
+  k.addEventListener('pointerup', () => {
+    unlock();
+    const armed = k.downAt >= armedAt;
+    k.downAt = -1;
+    if (padMode === 'menu' && armed && live(k)) padHandler?.(i);
+  });
+  k.addEventListener('pointercancel', () => { k.downAt = -1; });
 });
 $('.pad').addEventListener('touchstart', (e) => e.preventDefault(), { passive: false });
 for (const ev of ['contextmenu', 'selectstart']) app.addEventListener(ev, (e) => e.preventDefault());
@@ -111,7 +118,15 @@ addEventListener('keydown', (e) => {
     keyDown(i, e.timeStamp);
     if (menu) padHandler?.(i);
   }
-  if ((e.code === 'Space' || e.code === 'Enter') && padMode === 'menu' && primary) { e.preventDefault(); primary(); }
+  if (e.code === 'Space' || e.code === 'Enter') {
+    const k = keys.indexOf(document.activeElement);
+    if (!R && k < 0) return; // title, list, rules: the focused control's own Enter/Space
+    // A focused big button presses itself; otherwise during a run Space/Enter only mean the primary button
+    // and never reach a focused [II] or speaker (GDD §5.3).
+    e.preventDefault();
+    if (padMode !== 'menu') return;
+    if (k >= 0 && live(keys[k])) { keyDown(k, e.timeStamp); padHandler?.(k); } else primary?.();
+  }
 });
 let primary = null; // Space/Enter: [계속] on pause, [다시 하기] on game over once unlocked (GDD §5.3)
 
@@ -225,8 +240,7 @@ function title() {
     { label: '연습', icon: 'dumbbell' },
     { label: 'START', icon: 'play', cap: 'PUSH!' },
     { label: '규칙', icon: 'book' },
-  ], (i) => (i === 1 ? startArcade() : i === 0 ? practiceList() : rules()));
-  location.hash = '';
+  ], (i) => (i === 1 ? startArcade() : (location.hash = i === 0 ? 'practice' : 'rules')));
 }
 
 function practiceList() {
@@ -245,11 +259,12 @@ function practiceList() {
     row.addEventListener('click', () => { unlock(); startPractice(id); });
   }
   filmTitle();
-  setPad([{ label: '뒤로', icon: 'back' }, { off: true }, { off: true }], () => title());
-  location.hash = 'practice';
+  setPad([{ label: '뒤로', icon: 'back' }, { off: true }, { off: true }], () => history.back());
 }
 
+// Over the title (opened from it, or reached again with the browser's forward).
 function rules() {
+  if (app.dataset.screen !== 'title') title();
   overlay.className = 'overlay show rulesov';
   overlay.innerHTML = `<div class="card rules"><h2><span ${tx('RULES · 규칙')}>RULES · 규칙</span></h2>
     <p><span class="dots"><u class="u0 on"></u><u class="u1 on"></u><u class="u2 on"></u></span><i><b>버튼 세 개</b> 아래 빨·초·파 버튼만 눌러요. 게임마다 쓰는 버튼이 깜빡여요.</i></p>
@@ -257,8 +272,7 @@ function rules() {
     <p><span class="hearts">${HEART}${HEART}${HEART}</span><i><b>하트</b> 목표를 못 채우면 하트 하나가 깨져요. 셋 다 깨지면 끝.</i></p>
     <p><span class="chipx">BONUS</span><i><b>보너스</b> 세 게임마다 보너스. 마구 눌러 점수를 모아요. 하트는 안 깨져요.</i></p>
     <p><span class="chipx">×1.5</span><i><b>바퀴</b> 여덟 판이 한 바퀴. 바퀴마다 빨라지고 점수가 ×1.5, ×2…로 커져요.</i></p></div>`;
-  setPad([{ off: true }, { label: '닫기', icon: 'back', cap: 'OK!' }, { off: true }], () => title());
-  location.hash = 'rules';
+  setPad([{ off: true }, { label: '닫기', icon: 'back', cap: 'OK!' }, { off: true }], () => history.back());
 }
 
 // ── A run (arcade or practice) ──
@@ -269,7 +283,7 @@ function startArcade() {
   R = { mode: 'arcade', run: newRun((Math.random() * 2 ** 31) >>> 0) };
   R.run.marks = [];
   app.dataset.screen = 'play';
-  location.hash = 'play';
+  if (location.hash !== '#play') location.hash = 'play'; // [다시 하기] stays on the same entry
   nextStage();
 }
 function startPractice(id) {
@@ -298,7 +312,8 @@ function nextStage() {
   const g = G.create(p);
   stage.innerHTML = '';
   const ctx = {
-    stage, sound, buzz,
+    stage, sound,
+    buzz(ms) { want = Math.max(want, ms); },
     photoFilm() {
       filmBox.className = 'film films';
       film.innerHTML = '<i class="frame blank"></i>'.repeat(5);
@@ -398,13 +413,17 @@ function press(i, ts) {
   g.press(i, t);
   // Flowing play says 톡; a blocked press (bubble stiff, fruit lane locked) says 툭 (GDD §4.1).
   sound(g.ev.some((e, k) => k >= from && e.k === 'blocked') ? 'thud' : 'tap');
-  buzz(20);
-  drain(t);
+  drain(t, 20);
 }
 
-function drain(t) {
+// Events go to the view; it may ask for a vibration (ctx.buzz). One vibration is chosen after the whole batch,
+// so a costly failure (60 ms) is not swallowed by the press's own 20 ms (GDD §5.5, 30 ms gap).
+let want = 0;
+function drain(t, press = 0) {
   const { g, view } = R;
+  want = press;
   while (g.ev.length) view.on(g.ev.shift(), t);
+  if (want) buzz(want);
   showGoal();
 }
 
@@ -433,7 +452,7 @@ function tick() {
       // The buttons the game uses light up on GO! with a pop, so they are ready the moment play starts.
       R.view.pad(0).forEach((d, i) => {
         drawKey(i, d);
-        if (!d.off) keys[i].animate([{ transform: 'scale(1)', filter: 'brightness(1)' }, { transform: 'scale(1.12)', filter: 'brightness(1.5)', offset: 0.35 }, { transform: 'scale(1)', filter: 'brightness(1)' }], { duration: 260, easing: EASE });
+        if (!d.off && !d.wait) keys[i].animate([{ transform: 'scale(1)', filter: 'brightness(1)' }, { transform: 'scale(1.12)', filter: 'brightness(1.5)', offset: 0.35 }, { transform: 'scale(1)', filter: 'brightness(1)' }], { duration: 260, easing: EASE });
       });
     }
     if (now >= R.until) {
@@ -516,12 +535,12 @@ function afterResult() {
 
 // ── Game over: 1.0 s input lock so a mashing finger does not start a new run before the total is seen. ──
 const OVER_PAD = [{ label: '처음으로', icon: 'home', cap: 'HOME!' }, { label: '다시 하기', icon: 'retry', cap: 'RETRY!' }, { off: true }];
-const overPick = (i) => (i === 1 ? startArcade() : title());
+const overPick = (i) => (i === 1 ? startArcade() : quit());
 function gameOver() {
   const run = R.run;
   R.phase = 'over';
   const isNew = saveBest(run.total, run.cleared);
-  const where = `${run.lap}바퀴 ${run.slot === 0 ? 8 : run.slot}번째 · ${GAMES[ORDER[(run.slot + 7) % 8]].name}`;
+  const where = `${run.lap}바퀴 ${run.slot}번째 · ${GAMES[ORDER[run.slot - 1]].name}`; // a heart is never lost on slot 8 (bonus)
   overlay.className = 'overlay show over';
   overlay.innerHTML = `<div class="card overcard"><h2><span ${tx('GAME OVER')}>GAME OVER</span></h2><p class="ovlab">판 끝 · TOTAL</p><p class="ovscore tx" ${tx(fmt(run.total))}>${fmt(run.total)}</p>${isNew ? '<p class="newrec">NEW RECORD! 최고 기록</p>' : ''}
     <dl><dt>도달</dt><dd>${where}</dd><dt>통과한 스테이지</dt><dd>${run.cleared}개</dd><dt>최고 점수</dt><dd>${fmt(readBest()?.score ?? run.total)}점</dd></dl></div>`;
@@ -545,6 +564,7 @@ function lockOver() {
 }
 
 // ── Pause: the game clock stops and the screen stays; [계속] → 3·2·1 → on from the same moment (GDD §5.7). ──
+// [II], Esc and back show the pause card in a result too; [계속] then runs out the result's time left, no 3·2·1.
 // The pause card and 3·2·1 sit on their own layer (pz) over whatever the stage overlay was showing.
 let countdown = null;
 function stopCountdown() { clearInterval(countdown); countdown = null; }
@@ -552,11 +572,13 @@ function pause() {
   if (!R) return;
   if (R.phase === 'over') { if (R.locked) lockOver(); return; }
   if (countdown) stopCountdown(); // paused again during 3·2·1: back to the pause card, 3·2·1 starts over
-  else if (clock.paused) return;
+  else if (clock.paused && !R.held) return;
+  R.held = false;
   clock.pause();
+  app.dataset.blink = ''; // paused in the briefing: the pause pad does not blink (the briefing starts again on 계속)
   pz.className = 'overlay pz show pause';
   pz.innerHTML = `<div class="card pausecard"><h2><span ${tx('PAUSE')}>PAUSE</span></h2><p>${pauseWhere()}</p></div><button class="quit" type="button">그만하기 <small>${R.mode === 'arcade' ? '· 점수 기록 안 함' : '· 연습 목록으로'}</small></button>`;
-  pz.querySelector('.quit').addEventListener('click', () => (R?.mode === 'arcade' ? title() : practiceList()));
+  pz.querySelector('.quit').addEventListener('click', quit);
   setPad([{ off: true }, { label: '계속', icon: 'play', cap: 'GO!' }, { off: true }], resume);
   primary = resume;
 }
@@ -571,11 +593,12 @@ function pauseWhere() {
 function resume() {
   if (!R || !clock.paused || countdown) return;
   primary = null;
-  if (R.phase === 'brief' || R.phase === 'ready') {
-    // Paused before play: straight back to the start of the briefing, no 3·2·1 (UX §3.10).
+  if (R.phase !== 'play') {
+    // Paused before play: straight back to the start of the briefing; in a result: its time left. No 3·2·1 (UX §3.10).
     pz.className = 'overlay pz';
     pz.innerHTML = '';
     clock.resume();
+    if (R.phase === 'result') return setPad(R.view.pad(clock.now() - R.playStart).map((d) => ({ ...d, wait: true })), null, 'game');
     return brief();
   }
   let n = 3;
@@ -590,9 +613,8 @@ function resume() {
     pz.innerHTML = '';
     clock.resume();
     const t = clock.now() - R.playStart;
-    if (R.phase === 'result') return setPad(R.view.pad(t).map((d) => ({ ...d, wait: true })), null, 'game'); // the result runs out its time left
+    R.g.voidTry?.(t); // 마음 시계: a try paused while hidden starts again with a new target (buttons wait, so first)
     setPad(R.view.pad(t), press, 'game');
-    R.g.voidTry?.(t); // 마음 시계: a try paused while hidden starts again with a new target
   }, 500);
 }
 
@@ -605,19 +627,37 @@ function drawSnd(on) {
 }
 drawSnd(soundOn());
 sndBtn.addEventListener('click', () => { unlock(); drawSnd(toggleSound()); });
-document.addEventListener('visibilitychange', () => { if (document.hidden) pause(); });
+// Hidden or turned: the run pauses, except a result, where only its clock stops and it runs out its time left
+// once the app is back (R.held, no pause card; UX §3.10).
 const landscape = matchMedia('(orientation: landscape) and (pointer: coarse)');
-landscape.addEventListener('change', () => { if (landscape.matches) pause(); });
-// Back (Android back, browser back): during a run it pauses and stays in the run (back again does nothing);
-// from game over, rules or the practice list it goes to the title (UX §3.13).
+function away() {
+  if (R?.phase === 'result' && !clock.paused) { clock.pause(); R.held = true; } else pause();
+}
+function comeBack() {
+  if (R?.held && !document.hidden && !landscape.matches) { R.held = false; clock.resume(); }
+}
+document.addEventListener('visibilitychange', () => (document.hidden ? away() : comeBack()));
+landscape.addEventListener('change', () => (landscape.matches ? away() : comeBack()));
+// History: title (no hash) → #rules / #practice → #play. Going forward pushes an entry; every way back in the
+// app ([닫기], [뒤로], [그만하기], [처음으로]) is history.back(), so the browser's back retraces the same steps:
+// title → hub, rules and practice list → title, game over → title (UX §3.13). During a run back pauses and
+// stays in the run: forward to the run's own entry again (back again does nothing).
+function quit() {
+  leaveRun();
+  history.back();
+}
 addEventListener('hashchange', () => {
   const h = location.hash.slice(1);
   if (R) {
     if (h === 'play') return;
     if (R.phase === 'over') return title();
     pause();
-    location.hash = 'play';
-  } else if (h === '' && (app.dataset.screen !== 'title' || overlay.classList.contains('rulesov'))) title();
+    history.forward();
+  } else if (h === 'rules') rules();
+  else if (h === 'practice') practiceList();
+  else title();
 });
 
+// A reload or a link with a hash starts at the title, on an entry of its own.
+if (location.hash) history.replaceState(null, '', location.pathname + location.search);
 title();

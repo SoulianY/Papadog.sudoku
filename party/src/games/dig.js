@@ -1,7 +1,7 @@
 // [Bonus] 땅파기: mash any button; 10 points a press; 66 ms limit across buttons (GDD §4.8).
 import { MASH, core } from './common.js';
 
-export const T = 10;
+const T = 10;
 
 export function make() {
   return { T };

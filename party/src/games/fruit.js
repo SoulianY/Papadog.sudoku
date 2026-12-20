@@ -3,7 +3,7 @@
 import { GOOD, at, core, grade } from './common.js';
 import { shuffle, timetable } from '../rand.js';
 
-export const T = 15;
+const T = 15;
 const FALL = [1.6, 1.45, 1.3, 1.15, 1.0];
 const BEATS = [14, 15, 16, 17, 18];
 const DOUBLE = [0, 0.1, 0.15, 0.2, 0.25];

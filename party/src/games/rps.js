@@ -3,7 +3,7 @@
 import { PAIR, at, core } from './common.js';
 import { pick } from '../rand.js';
 
-export const T = 15;
+const T = 15;
 const LIMIT = [1.6, 1.4, 1.2, 1.05, 0.9];
 const ORDERS = [['win'], ['win', 'draw'], ['win', 'draw', 'lose'], ['win', 'draw', 'lose'], ['win', 'draw', 'lose']];
 const GOAL = [7, 8, 9, 9, 10];

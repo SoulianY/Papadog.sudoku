@@ -1,7 +1,7 @@
 // [P2] 밧줄 오르기: red/blue in turn climbs; the same side twice slips one step (GDD §4.3).
 import { MASH, at, core } from './common.js';
 
-export const T = 10;
+const T = 10;
 const GOAL = [30, 38, 46, 55, 65];
 
 export function make(level) {

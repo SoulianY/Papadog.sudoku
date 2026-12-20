@@ -3,14 +3,14 @@
 import { at, core } from './common.js';
 import { between, pick, shuffle, timetable } from '../rand.js';
 
-export const T = 15;
+const T = 15;
 const L = [0.4, 0.36, 0.32, 0.28, 0.25];
 const M = [0.1, 0.09, 0.08, 0.07, 0.06];
 const S = [0.4, 0.35, 0.3, 0.3, 0.25];
 const N = [5, 5, 6, 6, 6];
 const DECOYS = [0, 0, 1, 2, 3];
 const FILMS = 5;
-export const GOAL = 4;
+const GOAL = 4;
 const COOL = 0.6;
 export const IDLE = ['blink', 'yawn', 'look', 'tongue'];
 

@@ -112,11 +112,11 @@ export function shake(stage, strong = false) {
 }
 
 // Number that counts up to its value (results, game over). Writes data-t too, for the two-layer lettering.
-export function countUp(e, to, ms = 600, pre = '', post = '') {
+export function countUp(e, to, ms = 600, pre = '') {
   const t0 = performance.now(), fmt = (n) => n.toLocaleString('en-US');
   const step = (now) => {
     const k = Math.min(1, (now - t0) / ms), v = Math.round(to * (1 - (1 - k) ** 3));
-    const s = pre + fmt(v) + post;
+    const s = pre + fmt(v);
     e.textContent = s;
     e.dataset.t = s;
     if (k < 1 && e.isConnected) requestAnimationFrame(step);
@@ -135,13 +135,22 @@ export function sfx(stage, text, x, y, rot = 0, ms = 520) {
   setTimeout(() => w.remove(), ms);
 }
 
-// Short-lived class on an element (re-triggers its CSS animation).
+// Short-lived class on an element (re-triggers its CSS animations). The animations the class starts are kept
+// by reference, taken at their animationstart (style is already computed then), so a quick repeat restarts
+// them without asking the element for its animations at the moment of a hit (that would force a style pass).
 export function flash(e, cls, ms) {
-  if (e.classList.contains(cls)) {
-    // Restart the class's CSS animations without forcing a layout.
+  const f = (e['_f' + cls] ??= { anims: [], grab: null });
+  if (f.grab) f.anims.forEach((a) => { a.currentTime = 0; a.play(); });
+  else {
+    f.grab = (ev) => ev.target.getAnimations().forEach((a) => { if (a.animationName === ev.animationName && !f.anims.includes(a)) f.anims.push(a); });
+    e.addEventListener('animationstart', f.grab);
     e.classList.add(cls);
-    e.getAnimations({ subtree: true }).forEach((a) => { if (a.animationName) { a.currentTime = 0; a.play(); } });
-  } else e.classList.add(cls);
-  clearTimeout(e['_t' + cls]);
-  e['_t' + cls] = setTimeout(() => e.classList.remove(cls), ms);
+  }
+  clearTimeout(f.t);
+  f.t = setTimeout(() => {
+    e.classList.remove(cls);
+    e.removeEventListener('animationstart', f.grab);
+    f.grab = null;
+    f.anims = [];
+  }, ms);
 }

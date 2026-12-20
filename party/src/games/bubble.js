@@ -3,7 +3,7 @@
 import { GOOD, PAIR, at, core, grade } from './common.js';
 import { between, shuffle, timetable } from '../rand.js';
 
-export const T = 15;
+const T = 15;
 const FALL = [1.8, 1.6, 1.4, 1.2, 1.0];
 const BUBBLES = [10, 12, 12, 12, 13];
 const BEES = [0, 0, 1, 2, 3];

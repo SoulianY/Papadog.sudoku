@@ -8,7 +8,7 @@ import { scene } from './scene.js';
 
 const ORDER = { win: '이겨라!', draw: '비겨라!', lose: '져라!' };
 const ORDER_EN = { win: 'WIN!', draw: 'DRAW!', lose: 'LOSE!' };
-const PAW = '#ffe3d1'; // 레오's hands, in the cards
+const SKIN = '#ffe3d1'; // 레오's hands, in the cards
 
 export function mount(ctx, g) {
   const { stage } = ctx;
@@ -21,11 +21,11 @@ export function mount(ctx, g) {
   const slot = ringBox.querySelector('.handslot'), left = ringBox.querySelector('.left');
   const mark = el('div', 'mark', '', play);
   const cards = panels(stage, ['가위', '바위', '보'].map((tag, h) => ({
-    tag, face: hero('happy'), label: 'SCORE', unit: ' pts', cam: `<i class="hc">${hand(h, PAW)}</i>`,
+    tag, face: hero('happy'), label: 'SCORE', unit: ' pts', cam: `<i class="hc">${hand(h, SKIN)}</i>`,
   })));
   const right = [0, 0, 0];
   cards.forEach((c) => c.set('0', 0));
-  let shownQ = -1, lastF = -1, lastHurry = null, lastDim = null;
+  let shownQ = -1, lastF = -1, lastHurry = null, lastDim = null, tease = 0;
 
   return {
     draw(t) {
@@ -65,7 +65,8 @@ export function mount(ctx, g) {
         minus(play, 80, 40);
         cards[e.b].judge('wrong', 'MISS!');
         host.innerHTML = hostArt('tease');
-        setTimeout(() => { host.innerHTML = hostArt(); }, 600);
+        clearTimeout(tease); // a second miss keeps the teasing face for its full 0.6 s
+        tease = setTimeout(() => { host.innerHTML = hostArt(); }, 600);
       }
       if (e.k === 'timeout') { mark.className = 'mark late'; mark.textContent = 'TIME!'; ctx.sound('miss'); }
     },

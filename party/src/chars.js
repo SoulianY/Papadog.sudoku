@@ -415,9 +415,9 @@ export const heroMic = () => svg(VB, figure('hero', {
 
 // An open hand on its sleeve (bubble clap, rope grip cards, digging, card faces), pointing up.
 // arm: the forearm runs on far past the bottom edge (bubble: the player's own arms from off screen).
-export const handArt = (skin = SKIN, cuff = CAST.hero.outfit[0], { kind = 'open', arm = false } = {}) => svg('0 0 64 64', `
-  ${arm ? limb([[32, 58], [32, 420]], 9, skin) + limb([[32, 76], [32, 420]], 11.5, cuff) : cel(R(19, 50, 26, 13, 4), cuff, { w: 2.4, s: 2 })}
-  <g transform="translate(32 54) rotate(180)">${handG(kind, skin, 2.7, 2.6, 180)}</g>`, 'handsvg');
+export const handArt = ({ arm = false } = {}) => svg('0 0 64 64', `
+  ${arm ? limb([[32, 58], [32, 420]], 9, SKIN) + limb([[32, 76], [32, 420]], 11.5, CAST.hero.outfit[0]) : cel(R(19, 50, 26, 13, 4), CAST.hero.outfit[0], { w: 2.4, s: 2 })}
+  <g transform="translate(32 54) rotate(180)">${handG('open', SKIN, 2.7, 2.6, 180)}</g>`, 'handsvg');
 
 // 하루 behind a pro camera, both hands on its sides, a finger on the shutter (.finger presses on a shot).
 export const heroCamera = () => svg('0 -22 140 154', `
