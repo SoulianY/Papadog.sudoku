@@ -3,10 +3,10 @@
 import { ORDER } from './games/index.js';
 
 export const HEARTS = 3;
-export const levelOf = (lap) => Math.min(5, lap);
-export const multOf = (lap) => 1 + 0.5 * (lap - 1);
-export const briefFirst = 2.5;
-export const briefAgain = 1.2;
+const levelOf = (lap) => Math.min(5, lap);
+const multOf = (lap) => 1 + 0.5 * (lap - 1);
+const briefFirst = 2.5;
+const briefAgain = 1.2;
 
 export function newRun(seed) {
   return { seed, lap: 1, slot: 0, hearts: HEARTS, total: 0, cleared: 0, seen: [] };

@@ -2,12 +2,14 @@
 // The AudioContext is made/resumed on a click or pointerup: a touch pointerdown is not a user activation.
 let ac = null;
 
-// Sound on/off (top bar speaker button), kept in localStorage `party-sound`.
-let on = localStorage.getItem('party-sound') !== 'off';
+// Sound on/off (top bar speaker button), kept in localStorage `party-sound` (on unless it says 'off';
+// blocked storage just means the choice is not kept).
+let on = true;
+try { on = localStorage.getItem('party-sound') !== 'off'; } catch {}
 export const soundOn = () => on;
 export function toggleSound() {
   on = !on;
-  localStorage.setItem('party-sound', on ? 'on' : 'off');
+  try { localStorage.setItem('party-sound', on ? 'on' : 'off'); } catch {}
   return on;
 }
 

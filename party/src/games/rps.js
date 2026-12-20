@@ -7,8 +7,8 @@ export const T = 15;
 const LIMIT = [1.6, 1.4, 1.2, 1.05, 0.9];
 const ORDERS = [['win'], ['win', 'draw'], ['win', 'draw', 'lose'], ['win', 'draw', 'lose'], ['win', 'draw', 'lose']];
 const GOAL = [7, 8, 9, 9, 10];
-export const RIGHT_GAP = 0.25;
-export const WRONG_GAP = 0.6;
+const RIGHT_GAP = 0.25;
+const WRONG_GAP = 0.6;
 
 // Hands = buttons: 0 scissors (red), 1 rock (green), 2 paper (blue). Rock beats scissors, paper rock, scissors paper.
 export const answer = (order, hand) => (order === 'win' ? (hand + 1) % 3 : order === 'lose' ? (hand + 2) % 3 : hand);

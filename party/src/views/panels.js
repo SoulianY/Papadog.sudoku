@@ -20,7 +20,7 @@ export function panels(stage, defs, { tall = false, fxY = null } = {}) {
       <div class="info"><i class="face">${d.face ?? ''}</i><p><small>${d.label ?? 'SCORE'}:</small><span><b class="v">0</b><em>${d.unit ?? ''}</em></span><i class="x"></i></p></div>`, box);
     const vf = p.querySelector('.vf'), v = p.querySelector('.v'), x = p.querySelector('.x'), cam = p.querySelector('.cam');
     if (fxY != null) vf.style.setProperty('--fy', fxY + '%');
-    let lastV = null, lastX = null;
+    let lastV = null, lastX = null, punch = null;
     return {
       el: p, vf, cam,
       // Judgement word inside this card's viewfinder (lower part, away from the crosshair centre).
@@ -40,12 +40,12 @@ export function panels(stage, defs, { tall = false, fxY = null } = {}) {
           burst(vf, 50, fxY ?? 46, LIGHT[i], big ? 12 : 8, big, { down: fxY != null, delay: perfect ? 60 : 0 });
         }
         flash(p, 'hit', 260);
-        p.getAnimations().forEach((a) => { if (!a.animationName) a.cancel(); });
-        p.animate(perfect ? [{ transform: 'scale(1.06)' }, { transform: 'scale(1.06)', offset: 0.24 }, { transform: 'scale(1)' }] : [{ transform: 'scale(1.04)' }, { transform: 'scale(1)' }], { duration: perfect ? 250 : 180, easing: EASE });
+        punch?.cancel();
+        punch = p.animate(perfect ? [{ transform: 'scale(1.06)' }, { transform: 'scale(1.06)', offset: 0.24 }, { transform: 'scale(1)' }] : [{ transform: 'scale(1.04)' }, { transform: 'scale(1)' }], { duration: perfect ? 250 : 180, easing: EASE });
         if (/perfect|great/.test(kind) && !bad) { flashOnce(vf, fxY); if (/perfect/.test(kind)) setTimeout(() => shake(stage), 60); }
         if (bad) vf.animate([{ transform: 'translateX(0)' }, { transform: 'translateX(-4px)' }, { transform: 'translateX(4px)' }, { transform: 'translateX(-2px)' }, { transform: 'translateX(0)' }], { duration: 300, easing: EASE }), p.classList.add('oops'), setTimeout(() => p.classList.remove('oops'), 320);
       },
-      pulse() { p.animate([{ transform: 'scale(1.035)' }, { transform: 'scale(1)' }], { duration: 220, easing: EASE }); },
+      pulse() { punch?.cancel(); punch = p.animate([{ transform: 'scale(1.035)' }, { transform: 'scale(1)' }], { duration: 220, easing: EASE }); },
       set(value, times) {
         if (value !== lastV) { lastV = value; v.textContent = value; }
         const xs = times == null || times === 0 ? '' : typeof times === 'string' ? times : 'x' + times;

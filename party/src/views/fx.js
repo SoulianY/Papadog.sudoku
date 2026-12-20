@@ -24,12 +24,10 @@ export function size(stage) {
   return s;
 }
 
-// A comic word (PERFECT!, GOOD! …) at x%, y% of the stage that pops and fades.
+// A comic word (TOP!) at x%, y% of the stage that pops and fades; 'best' gets a starburst behind it.
 // Drawn in two layers: the element itself is the dark outline, ::after (data-t) the gradient fill.
-const WORD = { perfect: 'PERFECT!', good: 'GOOD!', miss: 'MISS', best: 'BEST SHOT!', fail: 'OOPS!', empty: 'MISS', bee: 'OUCH!', right: 'O', wrong: 'X', timeout: 'TIME!', close: 'CLOSE!', far: 'FAR...', lock: '' };
-const BIG = new Set(['perfect', 'best']);
-export function word(stage, kind, x, y, text = WORD[kind] ?? kind, ms = 600) {
-  const w = el('div', `word w-${kind}`, BIG.has(kind) ? `<b class="wb">${starburst('#fff27a', '#ff9a1a', 16)}</b>` : '', stage);
+export function word(stage, kind, x, y, text, ms = 600) {
+  const w = el('div', `word w-${kind}`, kind === 'best' ? `<b class="wb">${starburst('#fff27a', '#ff9a1a', 16)}</b>` : '', stage);
   w.append(text);
   w.dataset.t = text;
   w.style.left = x + '%';
@@ -60,7 +58,7 @@ function pooled(parent) {
     if (pool.length >= 4) b = pool.reduce((a, x) => (x.at < a.at ? x : a));
     else {
       const e = el('div', 'burst', '<b class="ring"></b><b class="ring r2"></b>' + '<i></i>'.repeat(12) + '<u></u>'.repeat(10), parent);
-      b = { e, busy: false, at: 0 };
+      b = { e, busy: false, at: 0, anims: [] };
       pool.push(b);
     }
   }
@@ -69,28 +67,31 @@ function pooled(parent) {
 export function burst(stage, x, y, color = '#ffe14a', n = 8, big = false, { down = false, delay = 0 } = {}) {
   const b = pooled(stage), e = b.e;
   b.busy = true; b.at = performance.now();
-  e.getAnimations({ subtree: true }).forEach((a) => a.cancel());
+  // Cancel this burst's previous run by reference (asking the element for its animations would force a style pass).
+  b.anims.forEach((a) => a.cancel());
+  const anims = (b.anims = []);
+  const go = (s, kf, opt) => anims.push(s.animate(kf, opt));
   e.className = 'burst' + (big ? ' big' : '') + (down ? ' down' : '');
   e.style.left = x + '%';
   e.style.top = y + '%';
   e.style.color = color;
   const o = { duration: 500, delay, easing: 'cubic-bezier(.15,.8,.3,1)', fill: 'both' };
   const rings = e.querySelectorAll('.ring');
-  rings[0].animate([{ transform: 'scale(.5)', opacity: 1 }, { transform: 'scale(4)', opacity: 0 }], { ...o, duration: 450 });
+  go(rings[0], [{ transform: 'scale(.5)', opacity: 1 }, { transform: 'scale(4)', opacity: 0 }], { ...o, duration: 450 });
   rings[1].style.display = big ? '' : 'none';
-  if (big) rings[1].animate([{ transform: 'scale(.5)', opacity: 1 }, { transform: 'scale(4.6)', opacity: 0 }], { ...o, duration: 550, delay: delay + 80 });
+  if (big) go(rings[1], [{ transform: 'scale(.5)', opacity: 1 }, { transform: 'scale(4.6)', opacity: 0 }], { ...o, duration: 550, delay: delay + 80 });
   const span = down ? 150 : 360, from = down ? 15 : 0;
   e.querySelectorAll('i').forEach((s, i) => {
     if (i >= n) { s.style.display = 'none'; return; }
     s.style.display = '';
     s.className = i % 2 ? 'dot' : '';
     const a = from + (span / (down ? Math.max(1, n - 1) : n)) * i + (i % 2 ? 8 : 0), d = (i % 2 ? 34 : 50) * (big ? 1.35 : 1);
-    s.animate([{ transform: `rotate(${a}deg) translateX(0) scale(1)`, opacity: 1 }, { transform: `rotate(${a}deg) translateX(${d}px) scale(.3)`, opacity: 0 }], o);
+    go(s, [{ transform: `rotate(${a}deg) translateX(0) scale(1)`, opacity: 1 }, { transform: `rotate(${a}deg) translateX(${d}px) scale(.3)`, opacity: 0 }], o);
   });
   e.querySelectorAll('u').forEach((s, i) => {
     const a = down ? 20 + i * 15.5 : i * 36 + 18;
     s.style.display = big ? '' : 'none';
-    if (big) s.animate([{ transform: `rotate(${a}deg) translateX(12px) scaleX(.2)`, opacity: 1 }, { transform: `rotate(${a}deg) translateX(30px) scaleX(1)`, opacity: 0 }], { ...o, duration: 420 });
+    if (big) go(s, [{ transform: `rotate(${a}deg) translateX(12px) scaleX(.2)`, opacity: 1 }, { transform: `rotate(${a}deg) translateX(30px) scaleX(1)`, opacity: 0 }], { ...o, duration: 420 });
   });
   clearTimeout(b.t);
   b.t = setTimeout(() => { b.busy = false; }, 620 + delay);
@@ -101,8 +102,8 @@ export function flashOnce(vf, fromY = null) {
   let f = vf.querySelector(':scope > .wf');
   if (!f) f = el('i', 'wf', '', vf);
   f.style.top = fromY != null ? fromY + '%' : '0';
-  f.getAnimations().forEach((a) => a.cancel());
-  f.animate([{ opacity: 0.9 }, { opacity: 0 }], { duration: 240, easing: 'ease-out' });
+  f.anim?.cancel();
+  f.anim = f.animate([{ opacity: 0.9 }, { opacity: 0 }], { duration: 240, easing: 'ease-out' });
 }
 
 // Camera shake on the scene (backdrop + play layer only; cards and buttons stay put).

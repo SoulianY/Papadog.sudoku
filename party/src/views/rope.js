@@ -1,5 +1,5 @@
 // 밧줄 오르기 view: a circus-tent gym; the rope, the climbing wall and the cheering floor scroll down as
-// Papadog climbs; goal flag on the rope, bell at the top. Cards: left paw / height / right paw.
+// 하루 climbs; goal flag on the rope, bell at the top. Cards: left hand / height / right hand.
 // Per-frame motion is transform only.
 import { bell as bellArt, crowd, flagArt } from '../art.js';
 import { handArt, hero, heroClimber } from '../chars.js';
@@ -32,11 +32,11 @@ export function mount(ctx, g) {
   const bar = el('div', 'minibar', `<i class="fill"></i><i class="goal"></i><b>${bellArt()}</b>`, play);
   const fill = bar.querySelector('.fill');
   bar.querySelector('.goal').style.bottom = (g.p.goal / g.p.top) * 100 + '%';
-  const pawCam = (r) => `<i class="ropecam"></i><i class="pawcam" style="--r:${r}deg">${handArt()}</i>`;
+  const handCam = (r) => `<i class="ropecam"></i><i class="handcam" style="--r:${r}deg">${handArt()}</i>`;
   const cards = panels(stage, [
-    { tag: '왼손', face: handArt(), label: 'GRAB', cam: pawCam(-12) },
+    { tag: '왼손', face: handArt(), label: 'GRAB', cam: handCam(-12) },
     { tag: '높이', face: hero('happy'), label: 'HEIGHT', unit: ` / ${g.p.goal}`, off: false, cam: `<i class="meter"><i></i><b style="bottom:${(g.p.goal / g.p.top) * 100}%"></b></i>` },
-    { tag: '오른손', face: handArt(), label: 'GRAB', cam: pawCam(12) },
+    { tag: '오른손', face: handArt(), label: 'GRAB', cam: handCam(12) },
   ]);
   cards[1].state('info', true);
   const meter = cards[1].cam.querySelector('.meter i');
@@ -93,7 +93,7 @@ export function mount(ctx, g) {
       }
       if (e.k === 'top') { ctx.sound('bell'); bell.classList.add('ring'); burst(play, 50, 30, '#ffe14a', 12); word(play, 'best', 50, 22, 'TOP!', 800); }
     },
-    pad: () => [{ label: '왼손', icon: 'paw' }, { off: true }, { label: '오른손', icon: 'paw' }],
+    pad: () => [{ label: '왼손', icon: 'hand' }, { off: true }, { label: '오른손', icon: 'hand' }],
     lcd: (t) => ({ time: Math.max(0, g.p.T - t) }),
     prog: () => g.h,
   };

@@ -10,8 +10,8 @@ const BEES = [0, 0, 1, 2, 3];
 const HESITATE = [0, 0, 0, 0.15, 0.25];
 const GOAL = [6, 8, 9, 10, 11];
 const PTS = [[100, 50], [75, 38], [67, 34], [60, 30], [55, 28]];
-export const STIFF = 0.5;
-export const STOP = 0.35;
+const STIFF = 0.5;
+const STOP = 0.35;
 
 export function make(level, r) {
   const fall = at(FALL, level);
@@ -80,7 +80,7 @@ export function create(p) {
     }
     if (t > T) return;
     g.pending = { b, t };
-    g.emit('paw', { b, t });
+    g.emit('hand', { b, t });
   };
   g.advance = (now) => {
     const pd = g.pending;

@@ -168,6 +168,23 @@ test('clock: score formula and timeout', () => {
   assert.equal(g.phase, 'show');
 });
 
+// GDD §5.7: paused after the digits hid → that try is void and starts again with a new target (any number of times).
+test('clock: a try paused while hidden starts again, however often', () => {
+  const p = GAMES.clock.make(5, rng(9));
+  const g = GAMES.clock.create(p);
+  let t = 0;
+  for (let k = 0; k < 40; k++) {
+    t += 0.8; g.advance(t);
+    assert.equal(g.phase, 'run');
+    g.voidTry(t + p.hide - 0.01); // not hidden yet: the try goes on
+    assert.equal(g.phase, 'run');
+    t += p.hide + 0.01; g.voidTry(t);
+    assert.equal(g.phase, 'show');
+    assert.ok(Number.isFinite(g.target), `target after ${k + 1} voids`);
+  }
+  assert.equal(g.tries.length, 0);
+});
+
 test('mashing does not clear the goal (rough check, fixed seeds)', () => {
   let pass = 0, n = 0;
   for (let level = 1; level <= 5; level++) for (let s = 0; s < 100; s++) {

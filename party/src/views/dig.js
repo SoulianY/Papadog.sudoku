@@ -1,4 +1,4 @@
-// 땅파기 view: Papadog tunnels down from the back garden; soil, bones, toys and gems scroll up, a depth
+// 땅파기 view: 하루 tunnels down from the back garden; soil, bones, toys and gems scroll up, a depth
 // scale runs down the right edge, a dust swirl when fast. Cards: how many digs each button made.
 import { bone, coin, gem, rock, toy } from '../art.js';
 import { handArt, hero, heroDigger } from '../chars.js';
@@ -60,7 +60,7 @@ export function mount(ctx, g) {
       flash(cards[e.b].el, 'hit', 220);
       if (g.count % 3 === 0) burst(play, 50 + (e.b - 1) * 14, 62, '#c8884c', 6);
     },
-    pad: () => [0, 1, 2].map(() => ({ label: '파기', icon: 'paw' })),
+    pad: () => [0, 1, 2].map(() => ({ label: '파기', icon: 'hand' })),
     lcd: (t) => ({ time: Math.max(0, g.p.T - t) }),
     prog: () => g.count,
   };

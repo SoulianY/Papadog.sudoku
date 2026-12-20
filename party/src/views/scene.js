@@ -35,7 +35,7 @@ const THEMES = {
 };
 
 // still: no looping motion (마음 시계 must show nothing that repeats while the digits are hidden).
-export function scene(stage, theme, { still = false, seed = 11, crowdKind } = {}) {
+export function scene(stage, theme, { still = false, seed = 11 } = {}) {
   const T = THEMES[theme];
   let h = '<i class="bd-wall"></i>';
   if (T.tent) h += '<i class="bd-tent"></i>';
@@ -52,9 +52,8 @@ export function scene(stage, theme, { still = false, seed = 11, crowdKind } = {}
   h += LAMPS.map(([x, a, c], i) => `<i class="bd-beam" style="left:${x}%;--bc:${c};--a0:${a - 4}deg;--a1:${a + 4}deg;animation-duration:${(3.6 + (i % 4) * 0.7).toFixed(1)}s;animation-delay:${(-i * 1.1).toFixed(1)}s"></i>`).join('');
   if (T.canopy) h += `<i class="bd-canopy">${canopy()}</i>`;
   h += '<i class="bd-truss"></i>';
-  if (T.words) h += ['FLASH!', 'FLASH!', 'CLICK!', 'CLICK!'].map((t, i) => `<i class="bd-word w${i + 1}" data-t="${t}">${t}</i>`).join('');
   if (T.sides) h += `<i class="bd-crowd side l">${crowd(T.crowd, seed, 'slice')}</i><i class="bd-crowd side r">${crowd(T.crowd, seed + 6, 'slice')}</i>`;
-  else if (T.crowd) h += `<i class="bd-crowd">${crowd(crowdKind ?? T.crowd, seed)}</i>`;
+  else if (T.crowd) h += `<i class="bd-crowd">${crowd(T.crowd, seed)}</i>`;
   h += sparkles(9, seed + 2, [4, 12, 96, 60]);
   const bd = el('div', `bd bd-${theme}${still ? ' still' : ''}`, h);
   stage.prepend(bd);

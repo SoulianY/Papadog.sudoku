@@ -8,13 +8,9 @@ const svg = (vb, body, cls = '') => `<svg class="${cls}" viewBox="${vb}" aria-hi
 // Anime eyes: dark iris + two highlights.
 const eye = (x, y, r = 7) =>
   `<ellipse cx="${x}" cy="${y}" rx="${r * 0.8}" ry="${r}" fill="${O}"/><circle cx="${x + r * 0.25}" cy="${y - r * 0.4}" r="${r * 0.32}" fill="#fff"/><circle cx="${x - r * 0.3}" cy="${y + r * 0.35}" r="${r * 0.15}" fill="#fff"/>`;
-const shut = (x, y, w = 7) => `<path d="M${x - w} ${y}q${w} ${-w * 0.8} ${w * 2} 0" fill="none" stroke="${O}" stroke-width="3" stroke-linecap="round"/>`;
-const line = (x, y, w = 7) => `<path d="M${x - w} ${y}h${w * 2}" stroke="${O}" stroke-width="3" stroke-linecap="round"/>`;
-const blush = (x, y) => `<ellipse cx="${x}" cy="${y}" rx="6" ry="3.4" fill="#ff7fa8" opacity=".65"/>`;
 
 // ── Effects ────────────────────────────────────────────────
-export const sparkle = (x, y, r, c = '#fff') => `<path d="M${x} ${y - r}q${r * 0.18} ${r * 0.82} ${r} ${r}q${-r * 0.82} ${r * 0.18} ${-r} ${r}q${-r * 0.18} ${-r * 0.82} ${-r} ${-r}q${r * 0.82} ${-r * 0.18} ${r} ${-r}z" fill="${c}"/>`;
-export const star = (c = '#ffe14a') => svg('0 0 40 40', `<path d="M20 2l5 12 13 1-10 8 3 13-11-7-11 7 3-13L2 15l13-1z" fill="${c}" stroke="${O}" stroke-width="2.4" stroke-linejoin="round"/>`);
+const sparkle = (x, y, r, c = '#fff') => `<path d="M${x} ${y - r}q${r * 0.18} ${r * 0.82} ${r} ${r}q${-r * 0.82} ${r * 0.18} ${-r} ${r}q${-r * 0.18} ${-r * 0.82} ${-r} ${-r}q${r * 0.82} ${-r * 0.18} ${r} ${-r}z" fill="${c}"/>`;
 
 // ── Props ──────────────────────────────────────────────────
 export const bubble = () => svg('0 0 60 60', `
@@ -78,7 +74,7 @@ export const stopwatch = () => {
 // Icons on the three big buttons (white glyphs).
 export const ICONS = {
   shutter: `<svg viewBox="0 0 48 48"><circle cx="24" cy="24" r="19" fill="none" stroke="currentColor" stroke-width="4"/><path d="M24 5l7 13M43 24l-14 1M33 40l-7-12M14 41l7-13M5 22l14 1M15 7l7 12" stroke="currentColor" stroke-width="4" stroke-linecap="round"/></svg>`,
-  paw: `<svg viewBox="0 0 48 48" fill="currentColor"><rect x="13" y="6" width="6" height="20" rx="3"/><rect x="20.5" y="3" width="6" height="22" rx="3"/><rect x="28" y="5" width="6" height="21" rx="3"/><rect x="35" y="10" width="5.6" height="17" rx="2.8"/><rect x="12" y="20" width="29" height="22" rx="10"/><rect x="5" y="21" width="6" height="16" rx="3" transform="rotate(-34 8 33)"/></svg>`,
+  hand: `<svg viewBox="0 0 48 48" fill="currentColor"><rect x="13" y="6" width="6" height="20" rx="3"/><rect x="20.5" y="3" width="6" height="22" rx="3"/><rect x="28" y="5" width="6" height="21" rx="3"/><rect x="35" y="10" width="5.6" height="17" rx="2.8"/><rect x="12" y="20" width="29" height="22" rx="10"/><rect x="5" y="21" width="6" height="16" rx="3" transform="rotate(-34 8 33)"/></svg>`,
   scissors: `<svg viewBox="0 0 48 48" fill="currentColor"><rect x="13" y="4" width="8" height="22" rx="4" transform="rotate(-12 17 26)"/><rect x="25" y="4" width="8" height="22" rx="4" transform="rotate(12 29 26)"/><rect x="11" y="24" width="26" height="20" rx="8"/></svg>`,
   rock: `<svg viewBox="0 0 48 48" fill="currentColor"><rect x="9" y="14" width="30" height="26" rx="10"/><rect x="5" y="22" width="10" height="12" rx="5"/></svg>`,
   paper: `<svg viewBox="0 0 48 48" fill="currentColor"><rect x="8" y="10" width="6" height="20" rx="3" transform="rotate(-14 11 30)"/><rect x="16" y="4" width="6" height="24" rx="3"/><rect x="25" y="4" width="6" height="24" rx="3"/><rect x="33" y="9" width="6" height="21" rx="3" transform="rotate(14 36 30)"/><rect x="9" y="22" width="30" height="22" rx="9"/></svg>`,
@@ -86,7 +82,6 @@ export const ICONS = {
   pear: `<svg viewBox="0 0 48 48" fill="currentColor"><path d="M24 6c-5 0-6 6-7 10-5 3-9 8-9 16 0 8 7 13 16 13s16-5 16-13c0-8-4-13-9-16-1-4-2-10-7-10z"/></svg>`,
   berry: `<svg viewBox="0 0 48 48" fill="currentColor"><circle cx="16" cy="31" r="10"/><circle cx="32" cy="31" r="10"/><circle cx="24" cy="16" r="10"/></svg>`,
   tap: `<svg viewBox="0 0 48 48" fill="currentColor"><rect x="19" y="4" width="10" height="26" rx="5"/><path d="M12 26c0-3 3-5 6-4l2 1h14c4 0 6 3 6 6v6c0 7-5 11-12 11h-4c-5 0-8-2-10-6z"/></svg>`,
-  dash: `<svg viewBox="0 0 48 48"><path d="M14 24h20" stroke="currentColor" stroke-width="5" stroke-linecap="round"/></svg>`,
   play: `<svg viewBox="0 0 48 48" fill="currentColor"><path d="M15 8l26 16-26 16z"/></svg>`,
   home: `<svg viewBox="0 0 48 48" fill="currentColor"><path d="M24 6L4 24h6v18h11V31h6v11h11V24h6z"/></svg>`,
   book: `<svg viewBox="0 0 48 48" fill="currentColor"><path d="M6 9c7-2 13-1 17 3v29c-4-4-10-5-17-3zM42 9c-7-2-13-1-17 3v29c4-4 10-5 17-3z"/></svg>`,
@@ -108,7 +103,7 @@ export const THUMB = {
 
 // ── Stage pieces (backdrops, effects) ──────────────────────
 // Spiky burst outline (n points) centred in a 100×100 box.
-export function spiky(n = 12, r1 = 48, r2 = 32, cx = 50, cy = 50) {
+function spiky(n = 12, r1 = 48, r2 = 32, cx = 50, cy = 50) {
   let d = '';
   for (let k = 0; k < n * 2; k++) {
     const a = (k / (n * 2)) * Math.PI * 2 - Math.PI / 2, r = k % 2 ? r2 : r1;
@@ -125,14 +120,6 @@ export const CROSS = `<svg viewBox="0 0 24 24" class="glyph" aria-hidden="true">
 // Big O / X marks (rock paper order).
 export const markOk = () => svg('0 0 100 100', `<circle cx="50" cy="50" r="34" fill="none" stroke="${O}" stroke-width="24"/><circle cx="50" cy="50" r="34" fill="none" stroke="#36e06a" stroke-width="14"/><path d="M30 34a26 26 0 0 1 20-10" fill="none" stroke="#c8ffd6" stroke-width="5" stroke-linecap="round"/>`, 'mk');
 export const markNo = () => svg('0 0 100 100', `<path d="M22 22l56 56M78 22L22 78" stroke="${O}" stroke-width="28" stroke-linecap="round"/><path d="M22 22l56 56M78 22L22 78" stroke="#ff3a4e" stroke-width="16" stroke-linecap="round"/><path d="M26 24l10 10" stroke="#ffc2c8" stroke-width="5" stroke-linecap="round"/>`, 'mk');
-
-// Spotlight head hanging from the truss.
-export const lamp = (c = '#fff3c4') => svg('0 0 40 46', `
-  <rect x="15" y="0" width="10" height="9" rx="2" fill="#5a5f6b" stroke="#121318" stroke-width="2"/>
-  <path d="M7 8h26l4 24H3z" fill="#3a3e4a" stroke="#121318" stroke-width="2.4" stroke-linejoin="round"/>
-  <path d="M10 11h8l-2 18H7z" fill="#5d6372"/>
-  <ellipse cx="20" cy="33" rx="17" ry="7" fill="${c}" stroke="#121318" stroke-width="2"/>
-  <ellipse cx="20" cy="33" rx="10" ry="3.6" fill="#fff"/>`, 'lampsvg');
 
 // Audience seen from behind (no faces): hair, shirts, raised arms with cameras (flashing) or light sticks.
 // Two rows; the back row is darker. kind: stick, cam, mix.

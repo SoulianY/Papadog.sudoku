@@ -9,9 +9,9 @@ const M = [0.1, 0.09, 0.08, 0.07, 0.06];
 const S = [0.4, 0.35, 0.3, 0.3, 0.25];
 const N = [5, 5, 6, 6, 6];
 const DECOYS = [0, 0, 1, 2, 3];
-export const FILMS = 5;
+const FILMS = 5;
 export const GOAL = 4;
-export const COOL = 0.6;
+const COOL = 0.6;
 export const IDLE = ['blink', 'yawn', 'look', 'tongue'];
 
 export function make(level, r) {
@@ -63,7 +63,7 @@ export function pose(p, f, t) {
   return kind;
 }
 
-export function judgeShot(p, t) {
+function judgeShot(p, t) {
   for (const { w } of p.windows) {
     if (t >= w && t <= w + p.l) return 'best';
     if ((t >= w - p.m && t < w) || (t > w + p.l && t <= w + p.l + p.m)) return 'good';

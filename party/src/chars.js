@@ -207,7 +207,7 @@ const LEO_BANGS = locks('M15 62C12 42 21 26 33 20C30 10 40 -2 58 -1C73 0 83 8 86
 
 const CAST = {
   hero: {
-    name: '하루', hair: '#c9763a', dark: '#6a3214', light: '#ffe0b8', iris: 'a', face: 'round', eyes: 'bright',
+    hair: '#c9763a', dark: '#6a3214', light: '#ffe0b8', iris: 'a', face: 'round', eyes: 'bright',
     outfit: ['#ff8a1f', '#fff1dc'], bangs: HERO_BANGS,
     back() { return hair('M12 74C4 44 20 10 50 10C80 10 96 44 88 74L80 78C78 62 72 52 64 48H36C28 52 22 62 20 78z', this); },
     front() {
@@ -219,7 +219,7 @@ const CAST = {
     },
   },
   mina: {
-    name: '미나', hair: '#ff5c94', dark: '#a8204e', light: '#ffe2ee', iris: 'p', face: 'round', eyes: 'round',
+    hair: '#ff5c94', dark: '#a8204e', light: '#ffe2ee', iris: 'p', face: 'round', eyes: 'round',
     outfit: ['#ff3346', '#ffd6dc'], bangs: MINA_BANGS,
     back() {
       return hair('M2 102C-6 74 4 44 18 36C14 60 16 84 26 104z', this) + hair('M98 102C106 74 96 44 82 36C86 60 84 84 74 104z', this)
@@ -235,7 +235,7 @@ const CAST = {
     },
   },
   jun: {
-    name: '준', hair: '#2c5a6e', dark: '#0e2232', light: '#a6ecf2', iris: 'g', face: 'long', eyes: 'sharp',
+    hair: '#2c5a6e', dark: '#0e2232', light: '#a6ecf2', iris: 'g', face: 'long', eyes: 'sharp',
     outfit: ['#22b84a', '#d4ffd8'], bangs: JUN_BANGS,
     back() { return hair('M12 72C4 40 22 10 50 10C78 10 96 40 88 72L82 78C80 62 72 50 64 46H36C28 50 20 62 18 78z', this); },
     front() {
@@ -246,7 +246,7 @@ const CAST = {
     },
   },
   sora: {
-    name: '소라', hair: '#a9c6ff', dark: '#4a62a8', light: '#ffffff', iris: 'b', face: 'soft', eyes: 'droopy',
+    hair: '#a9c6ff', dark: '#4a62a8', light: '#ffffff', iris: 'b', face: 'soft', eyes: 'droopy',
     outfit: ['#2f7bff', '#d6e8ff'], bangs: SORA_BANGS,
     back() { return hair('M10 90C3 54 20 11 50 11C80 11 97 54 90 90Q81 97 73 87L73 60H27L27 87Q19 97 10 90z', this); },
     front() {
@@ -258,7 +258,7 @@ const CAST = {
     },
   },
   leo: {
-    name: '레오', hair: '#ffcf3a', dark: '#9a5e00', light: '#fffbe0', iris: 'v', face: 'sharp', eyes: 'sharp',
+    hair: '#ffcf3a', dark: '#9a5e00', light: '#fffbe0', iris: 'v', face: 'sharp', eyes: 'sharp',
     outfit: ['#7b3fe0', '#e6d6ff'], bangs: LEO_BANGS,
     back() { return hair('M15 68C9 42 24 14 50 14C76 14 91 42 85 68L79 72C77 58 71 50 63 47H37C29 50 23 58 21 72z', this); },
     front() {
@@ -270,7 +270,6 @@ const CAST = {
 };
 for (const P of Object.values(CAST)) P.shade = dk(P.hair, 0.3);
 const ORDER = ['mina', 'jun', 'sora'];
-export const friendName = (i) => CAST[ORDER[i]].name;
 
 // ── Bodies ────────────────────────────────────────────────
 // Figure space 120×200, ground at y 194. Head 80 wide (scale .8), chin at 76; neck to the shoulders at y 92.
@@ -418,7 +417,7 @@ export const heroMic = () => svg(VB, figure('hero', {
 // arm: the forearm runs on far past the bottom edge (bubble: the player's own arms from off screen).
 export const handArt = (skin = SKIN, cuff = CAST.hero.outfit[0], { kind = 'open', arm = false } = {}) => svg('0 0 64 64', `
   ${arm ? limb([[32, 58], [32, 420]], 9, skin) + limb([[32, 76], [32, 420]], 11.5, cuff) : cel(R(19, 50, 26, 13, 4), cuff, { w: 2.4, s: 2 })}
-  <g transform="translate(32 54) rotate(180)">${handG(kind, skin, 2.7, 2.6, 180)}</g>`, `pawsvg${arm ? ' armsvg' : ''}`);
+  <g transform="translate(32 54) rotate(180)">${handG(kind, skin, 2.7, 2.6, 180)}</g>`, 'handsvg');
 
 // 하루 behind a pro camera, both hands on its sides, a finger on the shutter (.finger presses on a shot).
 export const heroCamera = () => svg('0 -22 140 154', `

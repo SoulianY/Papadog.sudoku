@@ -1,13 +1,12 @@
 // 마음 시계 view: a theatre stage with a big chrome stopwatch whose digits hide under a cloud.
 // Cards = the three tries (each shows its stopped time, judgement and points). Nothing on this stage
 // loops or blinks (the backdrop is still), so no rhythm can be read off the screen while counting.
-import { stopwatch } from '../art.js';
+import { cloudArt, stopwatch } from '../art.js';
 import { hero, heroWatch } from '../chars.js';
 import { LATE, TRIES } from '../games/clock.js';
 import { el, flash } from './fx.js';
 import { panels } from './panels.js';
 import { scene } from './scene.js';
-import { cloudArt } from '../art.js';
 
 const fmt = (x, d) => (d === 0 ? String(Math.round(x)) : x.toFixed(d));
 const LABEL = { perfect: 'PERFECT!', good: 'GOOD!', close: 'CLOSE!', far: 'FAR...', timeout: 'TIME UP!' };
@@ -21,7 +20,7 @@ export function mount(ctx, g) {
   const target = el('div', 'target', '', play);
   const watch = el('div', 'watchbox', stopwatch() + `<div class="digits"></div><div class="cloud">${cloudArt()}</div><div class="err"></div>`, play);
   const digits = watch.querySelector('.digits'), err = watch.querySelector('.err');
-  const holder = el('div', 'clockdog', heroWatch(), play);
+  const holder = el('div', 'clockhero', heroWatch(), play);
   const cards = panels(stage, [0, 1, 2].map((k) => ({
     tag: `TRY ${k + 1}`, face: hero('happy'), label: 'SCORE', unit: ' pts', cam: `<i class="wait">READY</i>`,
   })));

@@ -8,12 +8,12 @@ import { bounceFilter } from './input-filter.js';
 import { CHECK, CROSS, HEART, ICONS, THUMB, segFrame, segKind, SEG_ON } from './art.js';
 import { friend, hero, heroMic } from './chars.js';
 import { allowBuzz, buzz, play as sound, soundOn, toggleSound, unlock } from './sound.js';
-import { EASE, burst, countUp, el, word } from './views/fx.js';
+import { EASE, burst, countUp, el } from './views/fx.js';
 import { panels } from './views/panels.js';
 import { scene } from './views/scene.js';
 
 const $ = (s) => document.querySelector(s);
-const app = $('#app'), stage = $('.stage'), filmBox = $('.film'), film = $('.reel'), banner = $('.banner'), overlay = $('.overlay');
+const app = $('#app'), stage = $('.stage'), filmBox = $('.film'), film = $('.reel'), banner = $('.banner'), overlay = $('.overlay'), pz = $('.pz');
 const lcd = $('.lcd'), roundBox = $('.round'), totalBox = $('.total');
 const keys = [...document.querySelectorAll('.key')];
 const DEBUG = new URLSearchParams(location.search).has('debug');
@@ -30,22 +30,29 @@ const clock = {
   resume() { if (this.paused) { this.offset += performance.now() - this.at; this.paused = false; } },
 };
 
-// ── Records (localStorage `party-best`) ──
-const readBest = () => { try { return JSON.parse(localStorage.getItem('party-best')) ?? null; } catch { return null; } };
+// ── Records (localStorage `party-best`): a broken or blocked value reads as no record. ──
+function readBest() {
+  try {
+    const b = JSON.parse(localStorage.getItem('party-best'));
+    return Number.isFinite(b?.score) && b.score > 0 ? b : null;
+  } catch { return null; }
+}
 function saveBest(score, stages) {
   const best = readBest();
   if (score <= 0 || (best && best.score >= score)) return false;
   const d = new Date();
-  localStorage.setItem('party-best', JSON.stringify({ score, stages, at: `${d.getFullYear()}-${pad2(d.getMonth() + 1)}-${pad2(d.getDate())}` }));
+  try { localStorage.setItem('party-best', JSON.stringify({ score, stages, at: `${d.getFullYear()}-${pad2(d.getMonth() + 1)}-${pad2(d.getDate())}` })); } catch { return false; }
   return true;
 }
 
 // ── The three big buttons ──
-// def: { label, icon, cap, off, wait, locked (0–1), stiff, primary }
-let padMode = 'menu', padHandler = null;
+// def: { label, icon, cap, off, wait, locked (0–1), stiff }
+// armedAt: a finger that went down before the pad was set (game over lock, pause) never clicks it (GDD §3.6).
+let padMode = 'menu', padHandler = null, armedAt = 0;
 function setPad(defs, handler, mode = 'menu') {
   padMode = mode;
   padHandler = handler;
+  armedAt = performance.now();
   defs.forEach((d, i) => drawKey(i, d ?? { off: true }));
 }
 function drawKey(i, d) {
@@ -68,17 +75,26 @@ function drawKey(i, d) {
   }
   if (d.locked) k.style.setProperty('--lock', d.locked);
 }
-const filters = { bounce: bounceFilter() };
+const bounce = bounceFilter();
+const live = (k) => !k.classList.contains('off') && !k.classList.contains('wait');
+// Press look: the dome squashes and a ring ripples out (WAAPI, so a quick repeat restarts it without a layout).
+const POP_DOME = [{ transform: 'translateY(4px) scale(.93, .88)', easing: 'ease-out' }, { transform: 'translateY(-1px) scale(1.05, 1.04)', offset: 0.45, easing: 'ease-out' }, { transform: 'none' }];
+const POP_RIP = [{ opacity: 0.95, transform: 'scale(.84)', easing: 'ease-out' }, { opacity: 0, transform: 'scale(1.34)' }];
 function keyDown(i, ts) {
   const k = keys[i];
+  if (!live(k)) return; // off or waiting: no press look, no sound (UX §2.3 대기)
   k.classList.add('down');
-  setTimeout(() => k.classList.remove('down'), 90);
-  if (!k.classList.contains('off')) { k.classList.remove('pop'); void k.offsetWidth; k.classList.add('pop'); }
+  clearTimeout(k.upTimer);
+  k.upTimer = setTimeout(() => k.classList.remove('down'), 90);
+  k.dome.animate(POP_DOME, 300);
+  k.rip.animate(POP_RIP, 380);
   if (padMode === 'game') padHandler?.(i, ts);
 }
 keys.forEach((k, i) => {
-  k.addEventListener('pointerdown', (e) => { e.preventDefault(); keyDown(i, e.timeStamp); });
-  k.addEventListener('click', () => { unlock(); if (padMode === 'menu' && !k.classList.contains('off') && !k.classList.contains('wait')) padHandler?.(i); });
+  k.dome = k.querySelector('.dome');
+  k.rip = k.querySelector('.rip');
+  k.addEventListener('pointerdown', (e) => { e.preventDefault(); k.downAt = e.timeStamp; keyDown(i, e.timeStamp); });
+  k.addEventListener('click', () => { unlock(); if (padMode === 'menu' && k.downAt >= armedAt && live(k)) padHandler?.(i); });
   k.addEventListener('pointerup', () => unlock());
 });
 $('.pad').addEventListener('touchstart', (e) => e.preventDefault(), { passive: false });
@@ -88,16 +104,16 @@ const KEYMAP = { KeyA: 0, ArrowLeft: 0, KeyS: 1, ArrowDown: 1, KeyD: 2, ArrowRig
 addEventListener('keydown', (e) => {
   if (e.repeat) return;
   unlock();
-  if (e.code === 'Escape') return R && R.phase !== 'over' && pause();
+  if (e.code === 'Escape') return pause();
   if (e.code in KEYMAP) {
     e.preventDefault();
-    const i = KEYMAP[e.code];
+    const i = KEYMAP[e.code], menu = padMode === 'menu' && live(keys[i]);
     keyDown(i, e.timeStamp);
-    if (padMode === 'menu' && !keys[i].classList.contains('off') && !keys[i].classList.contains('wait')) padHandler?.(i);
+    if (menu) padHandler?.(i);
   }
-  if ((e.code === 'Space' || e.code === 'Enter') && padMode === 'menu' && primary && !keys[1].classList.contains('wait')) { e.preventDefault(); primary(); }
+  if ((e.code === 'Space' || e.code === 'Enter') && padMode === 'menu' && primary) { e.preventDefault(); primary(); }
 });
-let primary = null; // Space/Enter on game over and pause
+let primary = null; // Space/Enter: [계속] on pause, [다시 하기] on game over once unlocked (GDD §5.3)
 
 // ── Frame pieces ──
 function setBanner(title, sub, cls = '') {
@@ -162,24 +178,34 @@ function filmPractice(level) {
   film.innerHTML = [1, 2, 3, 4, 5].map((l) => `<i class="frame lv ${l === level ? 'now' : l < level ? 'pass' : ''}"><b>${l}</b><em>단계</em>${l < level ? CHECK : ''}</i>`).join('');
 }
 
-// ── Title ──
-function title() {
+// Leaving a run (title, practice list): stop its timers, clear the overlays.
+function leaveRun() {
+  clearTimeout(R?.lockTimer);
+  stopCountdown();
   R = null;
   clock.resume();
-  app.dataset.screen = 'title';
+  primary = null;
   app.dataset.blink = '';
   delete app.dataset.game;
-  overlay.innerHTML = '';
   overlay.className = 'overlay';
-  setBanner('빨초파 파티!', 'RGB BUTTON PARTY!', 'logo');
+  overlay.innerHTML = '';
+  pz.className = 'overlay pz';
+  pz.innerHTML = '';
   setGoal('');
+}
+
+// ── Title ──
+function title() {
+  leaveRun();
+  app.dataset.screen = 'title';
+  setBanner('빨초파 파티!', 'RGB BUTTON PARTY!', 'logo');
   const best = readBest();
   setTop({ lcdLabel: 'BEST', lcdText: best ? String(best.score) : '0', roundLabel: 'GAMES', round: '07', total: null });
   stage.className = 'stage bg-title';
   stage.innerHTML = '';
   scene(stage, 'concert', { seed: 41 });
   const play = el('div', 'play', '', stage);
-  el('div', 'crew', `<div class="c f0">${friend(0, 'smile', true)}</div><div class="c f2">${friend(2, 'smile', true)}</div><div class="c dogc">${heroMic()}</div>`, play);
+  el('div', 'crew', `<div class="c f0">${friend(0, 'smile', true)}</div><div class="c f2">${friend(2, 'smile', true)}</div><div class="c heroc">${heroMic()}</div>`, play);
   el('div', 'hiscore', best ? `<small>최고 점수</small><b>${fmt(best.score)}</b><small>점</small>` : '<small>세 버튼만으로 하는 미니게임 7종</small>', play);
   const pod = el('div', 'podbox', '', play);
   pod.append(document.createElement('papadog-podium'));
@@ -195,7 +221,6 @@ function title() {
   cards[2].set('3', null);
   cards[1].state('now', true);
   filmTitle();
-  primary = null;
   setPad([
     { label: '연습', icon: 'dumbbell' },
     { label: 'START', icon: 'play', cap: 'PUSH!' },
@@ -205,14 +230,8 @@ function title() {
 }
 
 function practiceList() {
-  R = null;
-  clock.resume();
+  leaveRun();
   app.dataset.screen = 'list';
-  app.dataset.blink = '';
-  delete app.dataset.game;
-  overlay.className = 'overlay';
-  overlay.innerHTML = '';
-  setGoal('');
   setBanner('연습', 'PRACTICE', '');
   setTop({ lcdLabel: 'MODE', lcdText: 'PRAC', roundLabel: 'GAMES', round: '07' });
   stage.className = 'stage bg-list nopanels';
@@ -238,7 +257,8 @@ function rules() {
     <p><span class="hearts">${HEART}${HEART}${HEART}</span><i><b>하트</b> 목표를 못 채우면 하트 하나가 깨져요. 셋 다 깨지면 끝.</i></p>
     <p><span class="chipx">BONUS</span><i><b>보너스</b> 세 게임마다 보너스. 마구 눌러 점수를 모아요. 하트는 안 깨져요.</i></p>
     <p><span class="chipx">×1.5</span><i><b>바퀴</b> 여덟 판이 한 바퀴. 바퀴마다 빨라지고 점수가 ×1.5, ×2…로 커져요.</i></p></div>`;
-  setPad([{ off: true }, { label: '닫기', icon: 'back', cap: 'OK!' }, { off: true }], () => { overlay.className = 'overlay'; overlay.innerHTML = ''; title(); });
+  setPad([{ off: true }, { label: '닫기', icon: 'back', cap: 'OK!' }, { off: true }], () => title());
+  location.hash = 'rules';
 }
 
 // ── A run (arcade or practice) ──
@@ -260,6 +280,8 @@ function startPractice(id) {
   nextStage();
 }
 
+let shotFrom = null, shotTo = [];
+
 // A quick white wipe between one result and the next briefing.
 function wipe() {
   const w = el('div', 'wipe', '', stage.parentElement);
@@ -268,8 +290,6 @@ function wipe() {
 
 function nextStage() {
   if (R.phase === 'result') wipe();
-  overlay.className = 'overlay';
-  overlay.innerHTML = '';
   let spec;
   if (R.mode === 'arcade') spec = stageOf(R.run);
   else spec = { id: R.id, level: GAMES[R.id].bonus ? 1 : R.level, mult: 1, brief: 2.5, seed: (Math.random() * 2 ** 31) >>> 0 };
@@ -279,46 +299,58 @@ function nextStage() {
   stage.innerHTML = '';
   const ctx = {
     stage, sound, buzz,
-    filmMode(kind) { if (kind === 'photo') { filmBox.className = 'film films'; film.innerHTML = Array.from({ length: 5 }, () => '<i class="frame blank"></i>').join(''); } },
+    photoFilm() {
+      filmBox.className = 'film films';
+      film.innerHTML = '<i class="frame blank"></i>'.repeat(5);
+      // Where a BEST polaroid flies from (the shutter card) and to (each film frame): measured once on the
+      // first frame of the stage, never at the moment of a shot.
+      requestAnimationFrame(() => { shotFrom = stage.querySelector('.pn1')?.getBoundingClientRect(); shotTo = [...film.children].map((f) => f.getBoundingClientRect()); });
+    },
     addShot(e) {
       const f = film.querySelector('.frame.blank');
       if (!f) return;
+      const pic = e.faces.map((ps, i) => friend(i, ps)).join('');
+      const from = e.k === 'best' && shotFrom, to = shotTo[[...film.children].indexOf(f)];
       f.className = `frame shot ${e.k}`;
-      f.innerHTML = `<span class="pic">${e.faces.map((ps, i) => friend(i, ps)).join('')}</span><em>${e.k === 'best' ? 'BEST' : e.k === 'good' ? 'GOOD' : 'OOPS'}</em>`;
+      f.innerHTML = `<span class="pic">${pic}</span><em>${e.k === 'best' ? 'BEST' : e.k === 'good' ? 'GOOD' : 'OOPS'}</em>`;
+      if (!from || !to) return;
       // BEST: a polaroid pops up over the shutter card and flies down into its film frame.
-      if (e.k === 'best') {
-        const from = stage.querySelector('.pn1')?.getBoundingClientRect(), to = f.getBoundingClientRect();
-        if (from) {
-          const pol = el('div', 'polaroid', `<span class="pic">${f.querySelector('.pic').innerHTML}</span><em>BEST!</em>`, document.body);
-          const x0 = from.left + from.width / 2, y0 = from.top + from.height * 0.3;
-          pol.style.left = x0 + 'px'; pol.style.top = y0 + 'px';
-          const dx = to.left + to.width / 2 - x0, dy = to.top + to.height / 2 - y0;
-          pol.animate([
-            { transform: 'translate(-50%, -50%) scale(.5) rotate(-10deg)', opacity: 0 },
-            { transform: 'translate(-50%, -95%) scale(1.15) rotate(5deg)', opacity: 1, offset: 0.25 },
-            { transform: 'translate(-50%, -95%) scale(1.08) rotate(4deg)', opacity: 1, offset: 0.55 },
-            { transform: `translate(calc(-50% + ${dx}px), calc(-50% + ${dy}px)) scale(.3) rotate(0deg)`, opacity: 0.85 },
-          ], { duration: 900, easing: 'cubic-bezier(.45, 0, .3, 1)' }).finished.then(() => pol.remove());
-        }
-      }
+      const pol = el('div', 'polaroid', `<span class="pic">${pic}</span><em>BEST!</em>`, document.body);
+      const x0 = from.left + from.width / 2, y0 = from.top + from.height * 0.3;
+      pol.style.left = x0 + 'px'; pol.style.top = y0 + 'px';
+      const dx = to.left + to.width / 2 - x0, dy = to.top + to.height / 2 - y0;
+      pol.animate([
+        { transform: 'translate(-50%, -50%) scale(.5) rotate(-10deg)', opacity: 0 },
+        { transform: 'translate(-50%, -95%) scale(1.15) rotate(5deg)', opacity: 1, offset: 0.25 },
+        { transform: 'translate(-50%, -95%) scale(1.08) rotate(4deg)', opacity: 1, offset: 0.55 },
+        { transform: `translate(calc(-50% + ${dx}px), calc(-50% + ${dy}px)) scale(.3) rotate(0deg)`, opacity: 0.85 },
+      ], { duration: 900, easing: 'cubic-bezier(.45, 0, .3, 1)' }).finished.then(() => pol.remove());
     },
   };
   const view = VIEWS[spec.id].mount(ctx, g);
   if (spec.id !== 'photo') R.mode === 'arcade' ? filmLap(R.run, spec.slot) : filmPractice(G.bonus ? 0 : spec.level);
   app.dataset.game = spec.id;
-  setBanner(G.name + (G.bonus ? '' : ''), G.en, G.bonus ? 'bonus' : '');
-  Object.assign(R, { briefOut: false, spec, G, g, view, phase: 'brief', until: clock.now() + spec.brief, playStart: 0, lastProg: 0, lastTick: 99 });
+  setBanner(G.name, G.en, G.bonus ? 'bonus' : '');
+  Object.assign(R, { spec, G, g, view, playStart: 0, lastProg: 0, lastTick: 99, minusUntil: 0 });
+  brief();
   showGoal();
   showTop(0);
-  briefCard();
-  setPad(view.pad(0).map((d) => ({ ...d, wait: !d.off })), (i, ts) => press(i, ts), 'game');
-  app.dataset.blink = spec.id;
   view.draw(-0.001);
+}
+
+// Briefing (also where a run paused during briefing or READY starts again, UX §3.10).
+function brief() {
+  R.phase = 'brief';
+  R.briefOut = false;
+  R.until = clock.now() + R.spec.brief;
+  briefCard();
+  setPad(R.view.pad(0).map((d) => ({ ...d, wait: !d.off })), press, 'game');
+  app.dataset.blink = R.spec.id;
 }
 
 function briefCard() {
   const { G, g } = R;
-  const goalText = G.bonus ? '마구 눌러 점수 모으기' : `목표 <b>${g.p.goal}</b>${G.unit === '점' ? '점' : G.unit}`;
+  const goalText = G.bonus ? '마구 눌러 점수 모으기' : `목표 <b>${g.p.goal}</b>${G.unit}`;
   // A short looping demo of the game's input rhythm: three mini buttons light the way the real ones are pressed.
   let demo = `<i class="demo-art">${THUMB[G.id]()}</i><i class="demo-keys dk-${G.id}"><u class="u0"></u><u class="u1"></u><u class="u2"></u></i>`;
   if (G.id === 'photo') demo = `<i class="demo-photo">${[0, 1, 2].map((f) => `<span class="d${f}"><b class="a">${friend(f, 'look')}</b><b class="b">${friend(f, 'smile')}</b></span>`).join('')}</i>`;
@@ -334,7 +366,7 @@ function showGoal() {
   const goalN = g.p.goal;
   const done = n >= goalN;
   if (n < R.lastProg) R.minusUntil = clock.now() + 0.4; // the red chip stays long enough to be seen
-  const minus = clock.now() < (R.minusUntil ?? 0);
+  const minus = clock.now() < R.minusUntil;
   R.lastProg = n;
   setGoal(`${G.prog} <b>${fmt(n)}</b>/${fmt(goalN)}${G.unit === '점' ? '' : G.unit}${done ? ' ' + CHECK : ''}`, (done ? 'done' : '') + (minus ? ' drop' : ''));
 }
@@ -355,34 +387,30 @@ function showTop(t) {
   }
 }
 
+// A press from the pad during a stage (only reaches here when the button is live, keyDown).
 function press(i, ts) {
-  if (!R || clock.paused) return;
-  const { G, g, view } = R;
-  const key = keys[i];
-  if (R.phase !== 'play' || key.classList.contains('off') || key.classList.contains('wait')) return;
-  if (!filters.bounce(i, clock.now(ts))) return;
-  const t = clock.now(ts) - R.playStart;
-  const blocked = key.classList.contains('stiff') || key.classList.contains('locked');
-  sound(blocked ? 'thud' : 'tap');
-  buzz(20);
+  if (!R || clock.paused || R.phase !== 'play') return;
+  const at = clock.now(ts);
+  if (!bounce(i, at)) return;
+  const t = at - R.playStart, { g } = R;
   g.advance(t);
+  const from = g.ev.length;
   g.press(i, t);
+  // Flowing play says 톡; a blocked press (bubble stiff, fruit lane locked) says 툭 (GDD §4.1).
+  sound(g.ev.some((e, k) => k >= from && e.k === 'blocked') ? 'thud' : 'tap');
+  buzz(20);
   drain(t);
 }
 
 function drain(t) {
   const { g, view } = R;
-  while (g.ev.length) {
-    const e = g.ev.shift();
-    view.on(e, t);
-    if (e.k === 'blocked') sound('thud');
-  }
+  while (g.ev.length) view.on(g.ev.shift(), t);
   showGoal();
 }
 
 function tick() {
   requestAnimationFrame(tick);
-  if (!R || clock.paused) return;
+  if (!R || clock.paused || R.phase === 'over') return;
   const now = clock.now();
   const { g, view } = R;
   if (R.phase === 'brief' && now >= R.until - 0.15 && !R.briefOut) {
@@ -393,12 +421,14 @@ function tick() {
   if (R.phase === 'brief' && now >= R.until) {
     R.phase = 'ready';
     R.until = now + 0.6;
+    R.go = false;
     overlay.className = 'overlay show ready';
     overlay.innerHTML = '<div class="readyword tx" data-t="READY?">READY?</div>';
     sound('ready');
     app.dataset.blink = '';
   } else if (R.phase === 'ready') {
-    if (now >= R.until - 0.2 && !overlay.querySelector('.go')) {
+    if (now >= R.until - 0.2 && !R.go) {
+      R.go = true;
       overlay.innerHTML = '<div class="readyword tx go" data-t="GO!">GO!</div>'; sound('go');
       // The buttons the game uses light up on GO! with a pop, so they are ready the moment play starts.
       R.view.pad(0).forEach((d, i) => {
@@ -434,7 +464,7 @@ function finishStage(t) {
   const res = g.result();
   R.phase = 'result';
   R.until = clock.now() + 1.5;
-  setPad([0, 1, 2].map((i) => ({ ...view.pad(t)[i], wait: true })), null, 'game');
+  setPad(view.pad(t).map((d) => ({ ...d, wait: true })), null, 'game');
   let stamp, line, cls;
   if (R.mode === 'arcade') {
     const slot = R.spec.slot;
@@ -448,9 +478,12 @@ function finishStage(t) {
     filmLap(R.run, slot);
   } else {
     R.rec = res;
+    // Practice: the next step first, then the plain score, never recorded (UX §3.12).
+    const pts = `<small>${fmt(res.score)}점 · 기록 안 함</small>`;
+    const next = R.level + 1;
     if (G.bonus) { stamp = 'BONUS!'; cls = 'bonus'; line = `<b>${fmt(res.score)}점</b><small>연습 · 기록 안 함</small>`; sound('bonus'); }
-    else if (res.pass) { cls = 'clear'; stamp = 'CLEAR!'; line = R.level < 5 ? `<small>통과! 단계 ${R.level + 1}로</small>` : '<small>단계 5 통과! 한 번 더</small>'; sound('clear'); }
-    else { cls = 'fail'; stamp = 'FAIL...'; line = `<small>다시 단계 ${R.level}</small>`; sound('fail'); }
+    else if (res.pass) { cls = 'clear'; stamp = 'CLEAR!'; line = (R.level < 5 ? `<small>통과! 단계 ${next}${next === 3 ? '으로' : '로'}</small>` : '<small>단계 5 통과! 한 번 더</small>') + pts; sound('clear'); }
+    else { cls = 'fail'; stamp = 'FAIL...'; line = `<small>다시 단계 ${R.level}</small>${pts}`; sound('fail'); }
   }
   const dbg = DEBUG ? `<p class="debug">${debugLine(G.id, g)}</p>` : '';
   // Clear what the play left on screen (judgement words, sound words, TIME!, −1) so the stamp stands alone.
@@ -481,6 +514,9 @@ function afterResult() {
   nextStage();
 }
 
+// ── Game over: 1.0 s input lock so a mashing finger does not start a new run before the total is seen. ──
+const OVER_PAD = [{ label: '처음으로', icon: 'home', cap: 'HOME!' }, { label: '다시 하기', icon: 'retry', cap: 'RETRY!' }, { off: true }];
+const overPick = (i) => (i === 1 ? startArcade() : title());
 function gameOver() {
   const run = R.run;
   R.phase = 'over';
@@ -491,61 +527,73 @@ function gameOver() {
     <dl><dt>도달</dt><dd>${where}</dd><dt>통과한 스테이지</dt><dd>${run.cleared}개</dd><dt>최고 점수</dt><dd>${fmt(readBest()?.score ?? run.total)}점</dd></dl></div>`;
   countUp(overlay.querySelector('.ovscore'), run.total, 900);
   sound(isNew ? 'bonus' : 'fail');
-  // 1.0 s lock so a mashing finger does not start a new run before the total is seen.
-  setPad([{ label: '처음으로', icon: 'home', cap: 'HOME!', wait: true }, { label: '다시 하기', icon: 'retry', cap: 'RETRY!', wait: true }, { off: true }], (i) => (i === 1 ? startArcade() : title()), 'menu');
+  lockOver();
+}
+// Also called when the app is hidden or turned during the lock: the lock starts again (UX §3.10).
+function lockOver() {
   primary = null;
-  setTimeout(() => {
-    if (R?.phase !== 'over') return;
-    setPad([{ label: '처음으로', icon: 'home', cap: 'HOME!' }, { label: '다시 하기', icon: 'retry', cap: 'RETRY!' }, { off: true }], (i) => (i === 1 ? startArcade() : title()), 'menu');
+  setPad(OVER_PAD.map((d) => ({ ...d, wait: !d.off })), overPick);
+  clearTimeout(R.lockTimer);
+  R.locked = true;
+  R.lockTimer = setTimeout(() => {
+    R.locked = false;
+    setPad(OVER_PAD, overPick);
     keys[1].classList.add('breathe');
     setTimeout(() => keys[1].classList.remove('breathe'), 700);
     primary = startArcade;
   }, 1000);
 }
 
-// ── Pause ──
+// ── Pause: the game clock stops and the screen stays; [계속] → 3·2·1 → on from the same moment (GDD §5.7). ──
+// The pause card and 3·2·1 sit on their own layer (pz) over whatever the stage overlay was showing.
+let countdown = null;
+function stopCountdown() { clearInterval(countdown); countdown = null; }
 function pause() {
-  if (!R || clock.paused || R.phase === 'over') return;
+  if (!R) return;
+  if (R.phase === 'over') { if (R.locked) lockOver(); return; }
+  if (countdown) stopCountdown(); // paused again during 3·2·1: back to the pause card, 3·2·1 starts over
+  else if (clock.paused) return;
   clock.pause();
-  const saved = { cls: overlay.className, html: overlay.innerHTML, pad: keys.map((k) => k.dataset.sig) };
-  R.saved = saved;
-  const where = R.mode === 'arcade' ? `${R.spec.lap}바퀴 · ${R.G.name}` : `연습 · ${R.G.name}`;
-  overlay.className = 'overlay show pause';
-  overlay.innerHTML = `<div class="card pausecard"><h2><span ${tx('PAUSE')}>PAUSE</span></h2><p>${where}</p></div><button class="quit" type="button">그만하기 <small>${R.mode === 'arcade' ? '· 점수 기록 안 함' : '· 연습 목록으로'}</small></button>`;
-  overlay.querySelector('.quit').addEventListener('click', () => (R.mode === 'arcade' ? title() : practiceList()));
-  setPad([{ off: true }, { label: '계속', icon: 'play', cap: 'GO!' }, { off: true }], () => resume(), 'menu');
+  pz.className = 'overlay pz show pause';
+  pz.innerHTML = `<div class="card pausecard"><h2><span ${tx('PAUSE')}>PAUSE</span></h2><p>${pauseWhere()}</p></div><button class="quit" type="button">그만하기 <small>${R.mode === 'arcade' ? '· 점수 기록 안 함' : '· 연습 목록으로'}</small></button>`;
+  pz.querySelector('.quit').addEventListener('click', () => (R?.mode === 'arcade' ? title() : practiceList()));
+  setPad([{ off: true }, { label: '계속', icon: 'play', cap: 'GO!' }, { off: true }], resume);
   primary = resume;
 }
+// Where the run stands: lap (or practice level), game, and time left (마음 시계: the try).
+function pauseWhere() {
+  const { G, spec, view } = R;
+  const head = R.mode === 'arcade' ? `${spec.lap}바퀴` : G.bonus ? '연습' : `연습 · 단계 ${spec.level}`;
+  if (R.phase !== 'play') return `${head} · ${G.name}`;
+  const L = view.lcd(clock.now() - R.playStart);
+  return `${head} · ${G.name} · ${L.text ? `시도 ${L.text}` : `남은 ${L.time.toFixed(1)}초`}`;
+}
 function resume() {
-  if (!R || !clock.paused) return;
+  if (!R || !clock.paused || countdown) return;
   primary = null;
-  overlay.className = 'overlay show count';
-  let n = 3;
-  overlay.innerHTML = `<div class="readyword tx" data-t="${n}">${n}</div>`;
-  setPad([0, 1, 2].map(() => ({ off: true })), null, 'game');
-  const step = setInterval(() => {
-    n--;
-    if (n > 0) { overlay.innerHTML = `<div class="readyword tx" data-t="${n}">${n}</div>`; sound('ready'); return; }
-    clearInterval(step);
-    if (!R) return;
-    const was = R.phase;
+  if (R.phase === 'brief' || R.phase === 'ready') {
+    // Paused before play: straight back to the start of the briefing, no 3·2·1 (UX §3.10).
+    pz.className = 'overlay pz';
+    pz.innerHTML = '';
     clock.resume();
-    const now = clock.now();
-    if (was === 'brief' || was === 'ready') {
-      // Back to the start of the briefing.
-      R.phase = 'brief';
-      R.until = now + R.spec.brief;
-      briefCard();
-      setPad(R.view.pad(0).map((d) => ({ ...d, wait: !d.off })), (i, ts) => press(i, ts), 'game');
-      app.dataset.blink = R.spec.id;
-    } else {
-      overlay.className = R.saved.cls;
-      overlay.innerHTML = R.saved.html;
-      setPad(R.view.pad(now - R.playStart), (i, ts) => press(i, ts), 'game');
-      if (was === 'play') R.g.voidTry?.(now - R.playStart);
-    }
+    return brief();
+  }
+  let n = 3;
+  const show = () => { pz.innerHTML = `<div class="readyword tx" data-t="${n}">${n}</div>`; sound('ready'); };
+  pz.className = 'overlay pz show count';
+  show();
+  setPad([{ off: true }, { off: true }, { off: true }], null, 'game');
+  countdown = setInterval(() => {
+    if (--n > 0) return show();
+    stopCountdown();
+    pz.className = 'overlay pz';
+    pz.innerHTML = '';
+    clock.resume();
+    const t = clock.now() - R.playStart;
+    if (R.phase === 'result') return setPad(R.view.pad(t).map((d) => ({ ...d, wait: true })), null, 'game'); // the result runs out its time left
+    setPad(R.view.pad(t), press, 'game');
+    R.g.voidTry?.(t); // 마음 시계: a try paused while hidden starts again with a new target
   }, 500);
-  sound('ready');
 }
 
 $('.pause').addEventListener('click', () => pause());
@@ -560,9 +608,16 @@ sndBtn.addEventListener('click', () => { unlock(); drawSnd(toggleSound()); });
 document.addEventListener('visibilitychange', () => { if (document.hidden) pause(); });
 const landscape = matchMedia('(orientation: landscape) and (pointer: coarse)');
 landscape.addEventListener('change', () => { if (landscape.matches) pause(); });
+// Back (Android back, browser back): during a run it pauses and stays in the run (back again does nothing);
+// from game over, rules or the practice list it goes to the title (UX §3.13).
 addEventListener('hashchange', () => {
-  if (location.hash === '' && R) { if (R.phase === 'over') title(); else pause(); }
-  else if (location.hash === '' && app.dataset.screen === 'list') title();
+  const h = location.hash.slice(1);
+  if (R) {
+    if (h === 'play') return;
+    if (R.phase === 'over') return title();
+    pause();
+    location.hash = 'play';
+  } else if (h === '' && (app.dataset.screen !== 'title' || overlay.classList.contains('rulesov'))) title();
 });
 
 title();

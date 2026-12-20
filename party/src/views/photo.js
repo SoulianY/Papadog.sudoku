@@ -1,11 +1,21 @@
 // 단체 사진 view (the mock-up's own scene): three friends posing on a lit runway between photographers,
-// Papadog's camera at the runway end, and three colour cards = three cameras, one per friend.
+// 하루's camera at the runway end, and three colour cards = three cameras, one per friend.
 // The shot's one verdict pops in the GREEN (shutter) card; the friends on the runway stay uncovered (UX §2.7).
 import { friend, hero, heroCamera } from '../chars.js';
-import { pose } from '../games/photo.js';
+import { IDLE, pose } from '../games/photo.js';
 import { el, flash, sfx } from './fx.js';
 import { panels } from './panels.js';
 import { scene } from './scene.js';
+
+const POSES = ['smile', 'turn', 'doze', ...IDLE];
+// Every pose of a friend is drawn once at mount; a pose change only swaps which one shows (.on), so the
+// smile beats right before a shot never stall on building a fresh figure.
+function posed(box, f, body) {
+  box.innerHTML = POSES.map((ps) => friend(f, ps, body)).join('');
+  const by = Object.fromEntries(POSES.map((ps, k) => [ps, box.children[k]]));
+  let cur = null;
+  return (ps) => { cur?.classList.remove('on'); cur = by[ps]; cur.classList.add('on'); };
+}
 
 const SPARKS = '<i class="sp" style="left:12%;top:16%"></i><i class="sp" style="right:14%;top:30%;width:8px;height:8px"></i><i class="sp" style="left:20%;bottom:22%;width:7px;height:7px"></i>';
 
@@ -15,11 +25,7 @@ export function mount(ctx, g) {
   const bd = scene(stage, 'photo', { seed: 23 });
   const play = el('div', 'play', '', stage);
   const row = el('div', 'friends', '', play);
-  const seats = [0, 1, 2].map(() => {
-    const s = el('div', 'seat', '', row);
-    s.dataset.pose = '';
-    return s;
-  });
+  const seats = [0, 1, 2].map((f) => posed(el('div', 'seat', '', row), f, true));
   const cam = el('div', 'camera', heroCamera(), play);
   const white = el('div', 'flashlight', '', stage);
   const cards = panels(stage, [0, 1, 2].map((f) => ({
@@ -27,21 +33,18 @@ export function mount(ctx, g) {
     cam: `<i class="spot"></i>${SPARKS}<i class="fc"></i>`,
   })));
   cards[1].el.querySelector('.face').innerHTML = hero('focus');
-  const closeups = cards.map((c) => c.cam.querySelector('.fc'));
+  const closeups = cards.map((c, f) => posed(c.cam.querySelector('.fc'), f, false));
+  const shown = [];
   const smiles = [0, 0, 0];
   cards.forEach((c) => c.set('0', null));
-  ctx.filmMode('photo', g.p);
+  ctx.photoFilm();
 
   return {
     draw(t) {
-      seats.forEach((s, f) => {
+      for (let f = 0; f < 3; f++) {
         const ps = pose(g.p, f, Math.max(0, t));
-        if (s.dataset.pose !== ps) {
-          s.dataset.pose = ps;
-          s.innerHTML = friend(f, ps, true);
-          closeups[f].innerHTML = friend(f, ps);
-        }
-      });
+        if (shown[f] !== ps) { shown[f] = ps; seats[f](ps); closeups[f](ps); }
+      }
     },
     on(e) {
       if (!['best', 'good', 'fail'].includes(e.k)) return;

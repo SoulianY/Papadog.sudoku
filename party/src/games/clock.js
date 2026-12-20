@@ -7,13 +7,13 @@ const HIDE = [2.0, 1.8, 1.5, 1.2, 1.0];
 const TOL = [0.26, 0.24, 0.22, 0.19, 0.16];
 export const TRIES = 3;
 export const GOAL = 600;
-export const SHOW = 0.8;
-export const REVEAL = 1.0;
+const SHOW = 0.8;
+const REVEAL = 1.0;
 export const LATE = 3;
 
 const range = (lo, hi, step) => Array.from({ length: Math.round((hi - lo) / step) + 1 }, (_, i) => +(lo + i * step).toFixed(2));
 const TARGETS = [[3, 4, 5], range(3, 6, 0.5), range(4, 7, 0.1), range(5, 8, 0.01), range(6, 9.99, 0.01)];
-export const DIGITS = [0, 1, 1, 2, 2];
+const DIGITS = [0, 1, 1, 2, 2];
 
 export const points = (err, target, tol) => Math.round(400 * Math.max(0, 1 - Math.abs(err) / (target * tol)));
 export const label = (pts) => (pts >= 360 ? 'perfect' : pts >= 240 ? 'good' : pts >= 120 ? 'close' : 'far');
@@ -24,12 +24,12 @@ export function make(level, r) {
 }
 
 export function create(p) {
-  const g = core({ p, tries: [], next: 0, phase: 'show', from: 0, target: p.targets[0], start: null, total: 0, done: false });
-  g.next = 1;
+  const g = core({ p, tries: [], next: 1, phase: 'show', from: 0, target: p.targets[0], start: null, total: 0, done: false });
+  // Voided tries (paused while hidden) also take a new target; the drawn list repeats rather than running out.
   const newTry = (t) => {
     g.phase = 'show';
     g.from = t;
-    g.target = p.targets[g.next++];
+    g.target = p.targets[g.next++ % p.targets.length];
     g.start = null;
   };
   const finish = (t, err, timeout) => {
