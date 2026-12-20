@@ -21,7 +21,7 @@
   `firestore.rules`에 그대로 넣고 `rules-test/papadog.test.js`를 맞춘 뒤 기본 브랜치(`ccr-9521b46d-nb2fqa`)에 푸시한다.
   GitHub Actions `deploy.yml`이 규칙 테스트 후 게시한다(`gh api repos/SoulianY/FoodFighter/commits/<sha>/check-runs`로 확인). 사용자에게 콘솔 게시를 부탁하지 않는다.
   게임 코드는 규칙 게시를 확인한 뒤 배포한다.
-- 관리자 코드 `6MHDSL`(`friends/src/friendship.js`의 `ADMIN_CODE`)은 모두와 자동 친구. 첫 방문 때 무작위 이름으로 코드가 자동 발급된다. 친구 삭제 기능은 없다.
+- 관리자 코드 `6MHDSL`(`friends/src/store.js`의 `ADMIN_CODE`)은 모두와 자동 친구. 첫 방문 때 무작위 이름으로 코드가 자동 발급된다. 친구 삭제 기능은 없다.
 
 ## 새 게임을 넣을 때
 

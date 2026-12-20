@@ -7,8 +7,7 @@
 // Returns the uids added because they added me.
 import { localStats } from './local.js';
 import * as cloud from './cloud.js';
-
-export const ADMIN_CODE = '6MHDSL';
+import { ADMIN_CODE } from './store.js';
 
 export async function exchange(data) {
   const stats = await localStats();

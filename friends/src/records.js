@@ -20,7 +20,7 @@ export const GAMES = [
   { id: 'stars', name: '별 놓기', unit: '단계' },
   { id: 'jump', name: '우주 점프', unit: '층' },
   { id: 'brain', name: '두뇌 스트레칭', unit: '°C' },
-  { id: 'party', name: '빨초파 파티', unit: '점' },
+  { id: 'party', name: '빨초파 파티', unit: '점', owner: true },
 ];
 
 const count = (o) => (o && typeof o === 'object' ? Object.keys(o).length : 0);

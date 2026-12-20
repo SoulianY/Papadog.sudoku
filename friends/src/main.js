@@ -1,6 +1,6 @@
 import { GAMES, ranking } from './records.js';
 import { localStats } from './local.js';
-import { load, save, updatePlayers } from './store.js';
+import { load, save, updatePlayers, isAdmin } from './store.js';
 import * as cloud from './cloud.js';
 import { exchange } from './friendship.js';
 import { pager, PAGE } from './pager.js';
@@ -31,7 +31,7 @@ async function render() {
   $('.code').textContent = data.code ?? '······';
   $('.copy').disabled = !data.code;
   const all = await everyone();
-  $('.games').replaceChildren(...GAMES.map((game) => {
+  $('.games').replaceChildren(...GAMES.filter((g) => !g.owner || isAdmin()).map((game) => {
     const rows = ranking(all, game.id);
     const mine = rows.find((r) => r.isMe);
     const top = rows[0];
@@ -182,7 +182,7 @@ async function openFriend(uid) {
   $('.friend-title').textContent = friend.name;
   $('.friend-sub').textContent = friend.code;
   $('.vs-them').textContent = friend.name;
-  $('.versus').replaceChildren(...GAMES.map((game) => {
+  $('.versus').replaceChildren(...GAMES.filter((g) => !g.owner || isAdmin()).map((game) => {
     const rows = ranking(all, game.id);
     const them = rows.find((r) => r.uid === uid);
     const me = rows.find((r) => r.isMe);

@@ -207,7 +207,7 @@
         <span class="name">두뇌 스트레칭</span>
         <span class="desc">미니게임 20종 · 매일 3분 두뇌 온도</span>
       </a>
-      <a class="card" href="party/">
+      <a class="card" href="party/" hidden>
         <svg viewBox="0 0 48 48" aria-hidden="true">
           <rect x="4" y="4" width="40" height="40" rx="8" fill="#2a1449"/>
           <path d="M4 12V12a8 8 0 0 1 8-8h24a8 8 0 0 1 8 8z" fill="#ff4f93"/>
@@ -258,6 +258,8 @@
   </main>
   <script type="module">
     navigator.serviceWorker?.register('sw.js').catch(() => {});
+    // 빨초파 파티 is shown only on the admin's device for now (user decision).
+    import('./friends/src/store.js').then((m) => { if (m.isAdmin()) document.querySelector('a[href="party/"]').hidden = false; }).catch(() => {});
     // Keep my records on the friend rankings up to date (only once a friend code exists, only when online).
     import('./friends/src/sync.js').then((m) => m.publishInBackground()).catch(() => {});
   </script>

@@ -51,6 +51,7 @@ h1 { margin: 0; font-size: 28px; letter-spacing: -0.03em; }
 .card:active { transform: scale(0.98); }
 /* A game played with other people online (오이 다섯 개). */
 .card { position: relative; }
+.card[hidden] { display: none; }
 .online { position: absolute; top: 14px; right: 12px; display: inline-flex; align-items: center; gap: 5px; padding: 3px 8px 3px 7px;
   border: 1px solid var(--line); border-radius: 999px; font-size: 11px; font-weight: 700; background: var(--surface); }
 .online::before { content: ''; width: 6px; height: 6px; border-radius: 50%; background: #2fa24e; }
