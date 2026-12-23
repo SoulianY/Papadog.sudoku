@@ -1,27 +1,31 @@
 /* 빨간 공 파란 공 */
-.pour { position: relative; flex: 1; min-height: 0; width: 100%; max-height: 440px; }
-.pour .rig { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
-.pour .rig text { text-shadow: none; }
-.pour .rig .cover { opacity: 0; transform: translateY(-34px); transition: transform 0.32s cubic-bezier(0.3, 1.6, 0.6, 1), opacity 0.16s ease-out; }
-.pour .rig.shut .cover { opacity: 1; transform: none; }
-.pour .rig.open .cover { opacity: 0; transform: translateY(-28px); transition: transform 0.22s ease-in, opacity 0.22s ease-in; }
-.pour .rig .chip { transform-box: fill-box; transform-origin: center; animation: balls-chip 0.36s cubic-bezier(0.3, 1.7, 0.6, 1) both; }
-.pour .rig .chip + .chip { animation-delay: 0.06s; }
-.pour .rig .chip.win { animation-name: balls-chip, balls-win; animation-duration: 0.36s, 0.5s; animation-delay: 0s, 0.36s; }
+.play[data-game="balls"] .pour { position: relative; flex: 1; min-height: 0; width: 100%; max-height: 440px; }
+.play[data-game="balls"] .pour .rig { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
+.play[data-game="balls"] .pour .rig text { text-shadow: none; }
+.play[data-game="balls"] .pour .rig .balls .in { filter: url(#balls-frost); }
+.play[data-game="balls"] .pour .rig.open .balls .in { filter: none; }
+.play[data-game="balls"] .pour .rig .frost { transition: opacity 0.25s ease-out; }
+.play[data-game="balls"] .pour .rig.open .frost { opacity: 0; }
+.play[data-game="balls"] .pour .rig .cover { opacity: 0; transform: translateY(-34px); transition: transform 0.32s cubic-bezier(0.3, 1.6, 0.6, 1), opacity 0.16s ease-out; }
+.play[data-game="balls"] .pour .rig.shut .cover { opacity: 1; transform: none; }
+.play[data-game="balls"] .pour .rig.open .cover { opacity: 0; transform: translateY(-28px); transition: transform 0.22s ease-in, opacity 0.22s ease-in; }
+.play[data-game="balls"] .pour .rig .chip { transform-box: fill-box; transform-origin: center; animation: balls-chip 0.36s cubic-bezier(0.3, 1.7, 0.6, 1) both; }
+.play[data-game="balls"] .pour .rig .chip + .chip { animation-delay: 0.06s; }
+.play[data-game="balls"] .pour .rig .chip.win { animation-name: balls-chip, balls-win; animation-duration: 0.36s, 0.5s; animation-delay: 0s, 0.36s; }
 @keyframes balls-chip { from { transform: scale(0); } }
 @keyframes balls-win { 50% { transform: scale(1.14); } }
-.pour.shake .rig { animation: balls-shake 0.38s ease-in-out; }
+.play[data-game="balls"] .pour.shake .rig { animation: balls-shake 0.38s ease-in-out; }
 @keyframes balls-shake { 20%, 60% { transform: translateX(-7px); } 40%, 80% { transform: translateX(7px); } }
 
-.pad .btn.ans-r { --face: #e0402f; --edge: #7a1f14; text-shadow: 2px 2px 0 #7a1f14; }
-.pad .btn.ans-b { --face: #3a6fe0; --edge: #1d3f8f; text-shadow: 2px 2px 0 #1d3f8f; }
-.pad .btn.ans-eq { --face: #e4ddc9; --edge: #a89c7c; color: #2a2140; text-shadow: none; }
-.pad .btn[class*='ans-'] { display: flex; justify-content: center; align-items: center; gap: 6px; }
-.pad .btn .dot { flex-shrink: 0; width: 20px; height: 20px; border-radius: 50%; border: 2.5px solid #2a1d48;
+.play[data-game="balls"] .pad .btn.ans-r { --face: #e0402f; --edge: #7a1f14; text-shadow: 2px 2px 0 #7a1f14; }
+.play[data-game="balls"] .pad .btn.ans-b { --face: #3a6fe0; --edge: #1d3f8f; text-shadow: 2px 2px 0 #1d3f8f; }
+.play[data-game="balls"] .pad .btn.ans-eq { --face: #e4ddc9; --edge: #a89c7c; color: #2a2140; text-shadow: none; }
+.play[data-game="balls"] .pad .btn[class*='ans-'] { display: flex; justify-content: center; align-items: center; gap: 6px; }
+.play[data-game="balls"] .pad .btn .dot { flex-shrink: 0; width: 20px; height: 20px; border-radius: 50%; border: 2.5px solid #2a1d48;
   background: radial-gradient(circle at 34% 30%, rgba(255, 255, 255, 0.85) 0 16%, transparent 22%), var(--ball); }
-.pad .btn .dot.r { --ball: #ff6a4f; }
-.pad .btn .dot.b { --ball: #7aa2ff; }
-.pad .btn.wake { animation: balls-wake 0.32s cubic-bezier(0.3, 1.6, 0.6, 1); }
+.play[data-game="balls"] .pad .btn .dot.r { --ball: #ff6a4f; }
+.play[data-game="balls"] .pad .btn .dot.b { --ball: #7aa2ff; }
+.play[data-game="balls"] .pad .btn.wake { animation: balls-wake 0.32s cubic-bezier(0.3, 1.6, 0.6, 1); }
 @keyframes balls-wake { from { transform: scale(0.9); } }
-.pad .btn.hit { opacity: 1; animation: balls-hit 0.45s cubic-bezier(0.3, 1.6, 0.6, 1); outline: 3px solid var(--gold); outline-offset: -6px; }
+.play[data-game="balls"] .pad .btn.hit { opacity: 1; animation: balls-hit 0.45s cubic-bezier(0.3, 1.6, 0.6, 1); outline: 3px solid var(--gold); outline-offset: -6px; }
 @keyframes balls-hit { 40% { transform: scale(1.08); } }

@@ -1,6 +1,7 @@
 // 숫자 · 빨간 공 파란 공: balls burst out of a funnel, run down a glass tube and pile up in a clear jar.
+// The jar is frosted glass: inside it a ball is only a grey blur, so colours can be counted only in the tube.
 // When the last one lands a cover drops over the jar: which colour went in more often (or as many)?
-// After the answer the cover lifts and both counts show, so the gap can be checked.
+// After the answer the cover lifts, the frost clears and both counts show, so the gap can be checked.
 import { h, btn } from '../ui.js';
 import { int, pick } from '../rand.js';
 
@@ -36,9 +37,12 @@ const ball = (c, x = 0, y = 0, r = R) => `<g transform="translate(${x} ${y})"><c
 
 const JAR = 'M22 190q0-18 18-18h120q18 0 18 18v78q0 18-18 18H40q-18 0-18-18z';
 const SCENE = `<svg class="rig" viewBox="0 0 200 300">
+  <defs><filter id="balls-frost" x="-60%" y="-60%" width="220%" height="220%"><feFlood flood-color="#4b4677"/>
+    <feComposite in2="SourceAlpha" operator="in"/><feGaussianBlur stdDeviation="2.6"/></filter></defs>
   <path d="${JAR}" fill="#fff" opacity=".09"/>
   <path d="M34 196v70" stroke="#fff" stroke-width="5" stroke-linecap="round" opacity=".18"/>
   <g class="balls"></g>
+  <path class="frost" d="${JAR}" fill="#dfe6ff" opacity=".22"/>
   <path d="${JAR}" fill="none" stroke="${O}" stroke-width="4"/>
   <path d="M164 200v40" stroke="#fff" stroke-width="4" stroke-linecap="round" opacity=".35"/>
   <rect x="16" y="164" width="168" height="14" rx="7" fill="#c9c2e3" stroke="${O}" stroke-width="4"/>
@@ -66,7 +70,7 @@ export default {
     <rect x="12" y="50" width="76" height="9" rx="4.5" fill="#c9c2e3" stroke="${O}" stroke-width="4"/>
     <path d="M24 6h52q6 0 2 5L60 26H40L22 11q-4-5 2-5z" fill="#e9e4f7" stroke="${O}" stroke-width="4" stroke-linejoin="round"/></svg>`,
   desc: '쏟아지는 공을 세어 어느 색이 많은지 맞히기',
-  line: '빨간 공과 파란 공,<br>어느 쪽이 더 많을까?', hint: '다 들어가면 통이 덮여요',
+  line: '빨간 공과 파란 공,<br>어느 쪽이 더 많을까?', hint: '통 안은 흐려요. 관을 지날 때 세요',
   round(r) {
     const m = make(r.level, r.rng);
     const stage = h('div.pour', { html: SCENE });
@@ -91,6 +95,7 @@ export default {
         { transform: `translate(${x}px, ${y - 4}px)`, offset: 0.93, easing: 'ease-in' },
         { transform: `translate(${x}px, ${y}px)` },
       ], { duration: t, fill: 'forwards' });
+      r.after(t * 0.6, () => el.classList.add('in')); // past the tube: behind the frosted glass
       if (++i < m.seq.length) r.after(m.gap, drop);
       else r.after(t + 60, ask);
     };
@@ -104,8 +109,8 @@ export default {
       pads[keys.findIndex(([key]) => key === m.answer)].classList.add('hit');
       svg.querySelector('.tally').innerHTML = chip('r', m.red, 10, m.answer !== 'b') + chip('b', m.blue, 118, m.answer !== 'r');
       svg.classList.add('open');
-      if (k === m.answer) r.right();
-      else { stage.classList.add('shake'); r.wrong(); }
+      if (k !== m.answer) stage.classList.add('shake');
+      r.after(800, () => (k === m.answer ? r.right() : r.wrong())); // let the counts be seen first
     };
     r.after(300, drop);
   },
