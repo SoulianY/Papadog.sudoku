@@ -513,7 +513,30 @@ papadog-podium { color: #fff; }
 .sign { display: grid; place-items: center; }
 .sign img { width: 96%; height: 96%; object-fit: contain; filter: drop-shadow(0 2px 0 rgba(0, 0, 0, 0.3)); }
 .btn.rp { min-height: 66px; --face: #3a2a1a; --frame: #c99055; }
-.btn.rp img { width: 50px; height: 50px; border-radius: 6px; }
+.btn.rp img { width: 100%; max-width: 50px; height: auto; aspect-ratio: 1; border-radius: 6px; }
+.play[data-game="rail"] .btn.rp { touch-action: none; }
+.play[data-game="rail"] .btn.rp.lifted img { opacity: 0.25; }
+.play[data-game="rail"] .btn.rp:disabled { opacity: 0.3; }
+.play[data-game="rail"] .btn.rp.shake { animation: rail-shake 0.36s ease-in-out; }
+.rail { position: relative; }
+/* the board takes taps a little past its edge so a gap on the rim still gets 48px (rail.js picks the nearest gap) */
+.rails { position: relative; isolation: isolate; }
+.rails::before { content: ''; position: absolute; inset: -24px; z-index: -1; }
+.rail.gap.over { background: rgba(255, 201, 60, 0.35); outline-style: solid; }
+.rail.snap svg { animation: rail-snap 0.3s cubic-bezier(0.3, 1.6, 0.5, 1); }
+@keyframes rail-snap { from { transform: scale(1.25); } }
+.rail.bad { animation: rail-shake 0.36s ease-in-out; }
+.rail.bad::after { content: ''; position: absolute; inset: 0; background: rgba(255, 70, 70, 0.55); box-shadow: 0 0 12px #ff4646; }
+@keyframes rail-shake { 20%, 60% { translate: -6px 0; } 40%, 80% { translate: 6px 0; } }
+.rail-ghost { position: fixed; left: 0; top: 0; z-index: 9; pointer-events: none; opacity: 0.9; filter: drop-shadow(0 10px 10px rgba(0, 0, 0, 0.45)); }
+.rail-ghost img { display: block; width: 100%; height: 100%; border-radius: 6px; box-shadow: 0 0 0 2px var(--gold); }
+/* six tray pieces on a 320px phone: widen the row a little past the page margin, tighten gaps and shrink the picture so all six fit at 48px+ */
+@media (max-width: 359px) {
+  .play[data-game="rail"] .pad:has(> .btn.rp:nth-child(6)) { margin-inline: -10px; gap: 4px; grid-auto-columns: minmax(0, 1fr); }
+  .play[data-game="rail"] .pad:has(> .btn.rp:nth-child(6)) .btn.rp img { max-width: 42px; }
+}
+.pad.rail-nudge { animation: rail-nudge 0.4s ease-out; }
+@keyframes rail-nudge { 30% { translate: 0 -8px; } 60% { translate: 0 2px; } }
 
 /* 틀린 곳 찾기 */
 .scene { border-radius: 14px; display: grid; padding: 4px; background: #cfe9a8; box-shadow: inset 0 0 0 3px #7fae5a; }
