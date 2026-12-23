@@ -74,13 +74,48 @@ test('조각 퍼즐: the pieces can fill the shape exactly', () => each(pieces, 
   assert.ok(solve(0, new Set()));
 }));
 
-test('새장 셔플: following the swaps by hand finds the same cage', () => {
-  assert.equal(cage.follow({ bird: 0, swaps: [[0, 1], [1, 2], [0, 3]] }), 2);
-  each(cage, (m) => {
+test('새장 셔플: following the moves by hand finds the same cage', () => {
+  assert.equal(cage.follow({ bird: 0, moves: [[0, 1], [1, 2, 3], [0, 3]] }), 2);
+  each(cage, (m, level) => {
+    assert.equal(m.ms, Math.max(340, 700 - 40 * level));
     const slots = Array.from({ length: m.n }, (_, i) => i); // slots[s] = cage standing in slot s
-    for (const [a, b] of m.swaps) { assert.notEqual(a, b); [slots[a], slots[b]] = [slots[b], slots[a]]; }
+    for (const mv of m.moves) {
+      assert.ok(mv.length === 2 || (mv.length === 3 && level >= 3 && Math.max(...mv) - Math.min(...mv) === 2));
+      assert.equal(new Set(mv).size, mv.length);
+      assert.ok(mv.every((s) => s >= 0 && s < m.n));
+      const was = [...slots];
+      mv.forEach((s, i) => { slots[mv[(i + 1) % mv.length]] = was[s]; });
+    }
     assert.equal(slots.indexOf(m.bird), cage.follow(m));
   });
+});
+
+test('새장 셔플: three turning cages stand as a triangle, every path stays in the box and ends on its slot', () => {
+  for (const [W, H] of [[288, 300], [330, 340], [250, 280], [340, 420]]) for (let n = 3; n <= 6; n++) {
+    const L = cage.layout(n, W, H), { slots, lo, hi } = L;
+    assert.ok(L.size >= 48, `${n} cages in ${W}x${H}: ${L.size}`);
+    slots.forEach(([x, y]) => [x, y].forEach((v, d) => assert.ok(v >= lo[d] - 1e-9 && v <= hi[d] + 1e-9)));
+    const moves = [];
+    for (let a = 0; a < n; a++) for (let b = 0; b < n; b++) if (a !== b) moves.push([a, b]);
+    for (let s = 0; n > 3 && s + 2 < n; s++) moves.push([s, s + 1, s + 2], [s + 2, s + 1, s]);
+    for (const mv of moves) for (const k of [1, 2]) {
+      if (mv.length === 3) { // not on one line
+        const [p, q, r] = mv.map((i) => slots[i]);
+        assert.ok(Math.abs((q[0] - p[0]) * (r[1] - p[1]) - (q[1] - p[1]) * (r[0] - p[0])) > 1);
+      }
+      const { go, pos } = cage.route(mv, L, k);
+      for (const g of go) {
+        for (let i = 0; i <= 50; i++) pos(g, i / 50).forEach((v, d) => assert.ok(v >= lo[d] - 1e-6 && v <= hi[d] + 1e-6, `${mv} ${i}`));
+        pos(g, 0).forEach((v, d) => assert.ok(Math.abs(v - slots[g.from][d]) < 1e-6));
+        pos(g, 1).forEach((v, d) => assert.ok(Math.abs(v - slots[g.to][d]) < 1e-6));
+      }
+      if (mv.length === 2) { // the two cages go round on opposite sides of the line between them
+        const [A, B] = go.map((g) => pos(g, 0.5)), [S, E] = mv.map((i) => slots[i]);
+        const side = (p) => (E[0] - S[0]) * (p[1] - S[1]) - (E[1] - S[1]) * (p[0] - S[0]);
+        assert.ok(side(A) * side(B) <= 1e-6);
+      }
+    }
+  }
 });
 
 test('거꾸로 따라쟁이: the answer is the sequence reversed, no picture twice in a row', () => each(reverse, (m) => {
