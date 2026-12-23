@@ -1,4 +1,4 @@
-// 직감 · 손전등 숲: animals wander a dark forest as faint silhouettes; drag the torch to light them up,
+// 직감 · 손전등 숲: animals wander a dark forest as shining eyes; drag the torch to light them up,
 // then pick the kind there is most of. Answering lights the whole forest and shows the counts.
 import { h, btn } from '../ui.js';
 import { sprite, ANIMALS } from '../art.js';
@@ -54,6 +54,9 @@ const TORCH = `<svg viewBox="0 0 40 84"><g stroke="${O}" stroke-width="3" stroke
   <circle cx="20" cy="52" r="3.5" fill="#ff5b4d" stroke-width="2"/>
   <path d="M5 8h30l-5 24H10z" fill="#8fa3d8"/><path d="M9 12l4 18" stroke="#c8d4f2" stroke-width="3" stroke-linecap="round" fill="none"/>
   <ellipse cx="20" cy="8" rx="15" ry="4.5" fill="#fff6c8"/></g></svg>`;
+// Outside the light every animal is the same dark blob with a pair of shining eyes: it moves, but what is it?
+const EYES = `<svg viewBox="0 0 100 100"><ellipse cx="50" cy="56" rx="36" ry="32" fill="#050a16" opacity=".75"/>
+  <g class="eyes" fill="#ffe9a0"><ellipse cx="38" cy="52" rx="6" ry="7"/><ellipse cx="62" cy="52" rx="6" ry="7"/></g></svg>`;
 const LENS = 76, LIFT = 52; // on touch the light sits above the fingertip so the finger does not hide it
 
 const thumbOwl = sprite('owl').replace(/^<svg[^>]*>|<\/svg>$/g, '');
@@ -88,7 +91,7 @@ export default {
     const answer = (k, b) => {
       if (!r.live) return;
       box.classList.add('reveal');
-      box.style.setProperty('--r', `${Math.hypot(W, H)}px`);
+      box.style.setProperty('--dark-r', `${Math.hypot(W, H)}px`);
       m.kinds.forEach((kind, i) => buttons[kind].append(h('i.cnt', {}, `×${m.counts[i]}`)));
       buttons[m.answer].classList.add('ans');
       if (k === m.answer) r.right();
@@ -98,7 +101,7 @@ export default {
     const W = box.clientWidth, H = box.clientHeight, S = 38, R = m.light; // measured once the answer pad takes its room
 
     const walkers = shuffle(r.rng, m.kinds.flatMap((k, i) => Array(m.counts[i]).fill(k))).map((k) => {
-      const shadow = h('div.walker', { html: sprite(k, S) }), body = h('div.walker', { html: sprite(k, S) });
+      const shadow = h('div.walker', { html: EYES, style: { '--blink': `${-r.rng() * 4}s` } }), body = h('div.walker', { html: sprite(k, S) });
       night.append(shadow); lit.append(body);
       const a = r.rng() * Math.PI * 2;
       return { els: [shadow, body], x: r.rng() * (W - S), y: r.rng() * (H - S), vx: Math.cos(a) * m.speed, vy: Math.sin(a) * m.speed, ph: r.rng() * 6 };
@@ -117,7 +120,7 @@ export default {
       ring.classList.remove('on'); void ring.offsetWidth; ring.classList.add('on');
     });
     box.addEventListener('pointermove', (e) => touched && aim(e));
-    box.style.setProperty('--r', `${R}px`);
+    box.style.setProperty('--dark-r', `${R}px`);
 
     r.frame((dt, t) => {
       for (const w of walkers) {

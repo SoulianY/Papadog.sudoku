@@ -1,32 +1,35 @@
-/* 손전등 숲: a dark forest layer with silhouettes, the lit layer cut out by the torch circle on top */
-@property --r { syntax: '<length>'; inherits: true; initial-value: 60px; }
+/* 손전등 숲: a dark forest layer with shining eyes, the lit layer cut out by the torch circle on top */
+@property --dark-r { syntax: '<length>'; inherits: true; initial-value: 60px; }
 .play[data-game="dark"] .panel { background: #0a1226; }
-.dark { align-self: stretch; flex: 1; min-height: 0; position: relative; overflow: hidden; touch-action: none; border-radius: 18px;
+.play[data-game="dark"] .dark { align-self: stretch; flex: 1; min-height: 0; position: relative; overflow: hidden; touch-action: none; border-radius: 18px;
   background: #0f1a36; box-shadow: 0 0 0 3px #2a1d48, 0 0 0 6px #1d3a5a; --lx: 50%; --ly: 45%; }
-.dark .layer { position: absolute; inset: 0; pointer-events: none; }
-.dark .layer > svg { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
-.dark .walker { position: absolute; left: 0; top: 0; will-change: transform; }
-.dark .walker svg { display: block; }
-.night .walker { filter: brightness(0) blur(2px); opacity: 0.6; }
-.dark .lit {
-  -webkit-mask-image: radial-gradient(circle at var(--lx) var(--ly), #000 calc(var(--r) * 0.78), transparent var(--r));
-  mask-image: radial-gradient(circle at var(--lx) var(--ly), #000 calc(var(--r) * 0.78), transparent var(--r)); }
-.dark .lit::after { content: ''; position: absolute; inset: 0;
-  background: radial-gradient(circle at var(--lx) var(--ly), rgba(255, 236, 160, 0.38), rgba(255, 214, 120, 0.08) var(--r)); }
-.dark .ring { position: absolute; left: 0; top: 0; width: calc(var(--r) * 2); height: calc(var(--r) * 2); border-radius: 50%; pointer-events: none;
-  transform: translate(calc(var(--lx) - var(--r)), calc(var(--ly) - var(--r)));
+.play[data-game="dark"] .dark .layer { position: absolute; inset: 0; pointer-events: none; }
+.play[data-game="dark"] .dark .layer > svg { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+.play[data-game="dark"] .dark .walker { position: absolute; left: 0; top: 0; will-change: transform; }
+.play[data-game="dark"] .dark .walker svg { display: block; }
+.play[data-game="dark"] .dark .night .walker svg { width: 100%; height: 100%; }
+.play[data-game="dark"] .dark .night .walker { width: 38px; height: 38px; filter: blur(0.6px); }
+.play[data-game="dark"] .dark .eyes { transform-box: fill-box; transform-origin: center; animation: dark-blink 4s var(--blink, 0s) infinite; }
+@keyframes dark-blink { 0%, 93%, 100% { transform: none; } 96% { transform: scaleY(0.1); } }
+.play[data-game="dark"] .dark .lit {
+  -webkit-mask-image: radial-gradient(circle at var(--lx) var(--ly), #000 calc(var(--dark-r) * 0.78), transparent var(--dark-r));
+  mask-image: radial-gradient(circle at var(--lx) var(--ly), #000 calc(var(--dark-r) * 0.78), transparent var(--dark-r)); }
+.play[data-game="dark"] .dark .lit::after { content: ''; position: absolute; inset: 0;
+  background: radial-gradient(circle at var(--lx) var(--ly), rgba(255, 236, 160, 0.38), rgba(255, 214, 120, 0.08) var(--dark-r)); }
+.play[data-game="dark"] .dark .ring { position: absolute; left: 0; top: 0; width: calc(var(--dark-r) * 2); height: calc(var(--dark-r) * 2); border-radius: 50%; pointer-events: none;
+  transform: translate(calc(var(--lx) - var(--dark-r)), calc(var(--ly) - var(--dark-r)));
   box-shadow: 0 0 0 2px rgba(255, 240, 180, 0.35), 0 0 26px 6px rgba(255, 220, 130, 0.28); }
-.dark .ring.on { animation: dark-ring 0.32s cubic-bezier(0.3, 1.6, 0.5, 1); }
+.play[data-game="dark"] .dark .ring.on { animation: dark-ring 0.32s cubic-bezier(0.3, 1.6, 0.5, 1); }
 @keyframes dark-ring { from { scale: 0.7; } }
-.dark .torch { position: absolute; left: 0; top: 0; width: 40px; height: 84px; transform-origin: 20px 84px; pointer-events: none;
+.play[data-game="dark"] .dark .torch { position: absolute; left: 0; top: 0; width: 40px; height: 84px; transform-origin: 20px 84px; pointer-events: none;
   filter: drop-shadow(0 3px 0 rgba(0, 0, 0, 0.35)); }
-.dark .torch svg, .dark .moon svg { display: block; width: 100%; height: 100%; }
-.dark .moon { position: absolute; right: 14px; top: 12px; width: 36px; height: 36px; pointer-events: none; filter: drop-shadow(0 0 10px rgba(255, 243, 184, 0.7)); }
-.dark .star { animation: dark-twinkle 2.4s ease-in-out infinite alternate; }
+.play[data-game="dark"] .dark .torch svg, .play[data-game="dark"] .dark .moon svg { display: block; width: 100%; height: 100%; }
+.play[data-game="dark"] .dark .moon { position: absolute; right: 14px; top: 12px; width: 36px; height: 36px; pointer-events: none; filter: drop-shadow(0 0 10px rgba(255, 243, 184, 0.7)); }
+.play[data-game="dark"] .dark .star { animation: dark-twinkle 2.4s ease-in-out infinite alternate; }
 @keyframes dark-twinkle { from { opacity: 0.25; } }
 /* answered: the whole forest lights up and freezes */
-.dark.reveal { transition: --r 0.45s cubic-bezier(0.2, 0.8, 0.3, 1); }
-.dark.reveal :is(.cone, .ring, .torch), .dark.reveal .lit::after { opacity: 0; transition: opacity 0.2s ease-out; }
+.play[data-game="dark"] .dark.reveal { transition: --dark-r 0.45s cubic-bezier(0.2, 0.8, 0.3, 1); }
+.play[data-game="dark"] .dark.reveal :is(.cone, .ring, .torch), .play[data-game="dark"] .dark.reveal .lit::after { opacity: 0; transition: opacity 0.2s ease-out; }
 .play[data-game="dark"] .pad .btn .cnt { position: absolute; right: 8px; top: 6px; padding: 1px 7px; border-radius: 10px; font: 700 15px G; font-style: normal;
   color: #fff; background: #2a1d48; text-shadow: none; font-variant-numeric: tabular-nums; animation: dark-pop 0.3s cubic-bezier(0.3, 1.6, 0.5, 1); }
 .play[data-game="dark"] .pad .btn.ans { --face: #ffe58a; --edge: #d9a92a; animation: dark-pop 0.36s cubic-bezier(0.3, 1.6, 0.5, 1); }
