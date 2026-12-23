@@ -277,10 +277,28 @@ papadog-podium { color: #fff; }
 .blur-pic { width: 100%; height: 100%; display: grid; place-items: center; transition: transform 0.25s; }
 .blur-pic .sprite { width: 86%; height: 86%; }
 .mosaic { image-rendering: pixelated; }
-.clarity { display: flex; align-items: center; gap: 8px; width: 70%; font: 800 12px G; color: #cdd3ff; }
+.clarity { display: flex; align-items: center; gap: 8px; width: 80%; font: 800 12px G; color: #cdd3ff; }
 .clarity b { flex: 1; height: 10px; border-radius: 999px; background: #0c1030; box-shadow: inset 0 0 0 1.5px var(--frame); overflow: hidden; }
 .clarity i { display: block; height: 100%; background: linear-gradient(90deg, var(--neon), #8bff9a); transition: width 0.3s; }
 .btn.pick { grid-template-columns: auto auto; justify-content: center; gap: 8px; min-height: 58px; font-size: 17px; }
+.blur-box { position: relative; }
+/* peek: a 4 × 4 cover with no gaps; tiles pop away one by one */
+.blur-cover { position: absolute; inset: 0; display: grid; grid-template: repeat(4, 1fr) / repeat(4, 1fr); }
+.blur-cover i { background: linear-gradient(160deg, #2b356e, #1b2250); box-shadow: inset 0 0 0 1px rgba(125, 136, 207, 0.45); }
+.blur-cover i.off { animation: blur-tile 0.35s ease-in forwards; }
+@keyframes blur-tile { to { transform: scale(0.2); opacity: 0; } }
+/* hint: the first consonant, lit up near the end */
+.blur-hint { flex-shrink: 0; padding: 3px 10px; border-radius: 999px; font: 800 12px G; font-style: normal; color: #cdd3ff; background: #0c1030;
+  box-shadow: inset 0 0 0 1.5px var(--frame); white-space: nowrap; }
+.blur-hint span { font-size: 15px; line-height: 1; color: #fff; }
+.blur-hint.on { color: #5a3a00; background: var(--gold); box-shadow: inset 0 0 0 1.5px #9a6a05, 0 0 12px rgba(255, 201, 60, 0.6); animation: blur-pop 0.35s ease-out; }
+.blur-hint.on span { color: var(--line); }
+@keyframes blur-pop { from { transform: scale(0.6); } }
+/* answer feedback: green for the right card, red and a shake for a wrong pick */
+.play[data-game="blur"] .pad .btn.blur-yes { --face: #2fae62; --edge: #155e33; --frame: var(--ok); box-shadow: inset 0 0 0 3px var(--ok), inset 0 -6px 0 var(--edge), 0 0 16px rgba(70, 224, 138, 0.8); }
+.play[data-game="blur"] .pad .btn.blur-no { --face: #e0402f; --edge: #7a1f14; --frame: var(--danger); animation: blur-shake 0.36s ease-in-out; }
+.play[data-game="blur"] .pad.blur-done .btn:not(.blur-yes, .blur-no) { opacity: 0.4; }
+@keyframes blur-shake { 20%, 60% { translate: -6px 0; } 40%, 80% { translate: 6px 0; } }
 
 /* 조각 퍼즐 */
 .pz { touch-action: none; }
