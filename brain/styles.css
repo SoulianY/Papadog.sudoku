@@ -284,6 +284,16 @@ papadog-podium { color: #fff; }
 .slots { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px; }
 .slotbox { border-radius: 10px; width: 38px; height: 38px; display: grid; place-items: center; background: #fdf8ec; box-shadow: inset 0 0 0 2px var(--d); }
 .slotbox:empty { background: color-mix(in srgb, var(--c) 45%, #1c2446); }
+.play[data-game="reverse"] .slotbox { transition: transform 0.2s cubic-bezier(.3, 1.5, .5, 1); }
+.play[data-game="reverse"] .slotbox.rv-flip { animation: rv-flip 0.22s ease-out; }
+.play[data-game="reverse"] .slotbox.rv-show { transform: translateY(-4px); box-shadow: inset 0 0 0 2px var(--d), 0 0 0 2px var(--gold), 0 0 10px rgba(255, 201, 60, 0.6); }
+.play[data-game="reverse"] .slotbox.rv-next { box-shadow: inset 0 0 0 2px var(--neon), 0 0 10px rgba(85, 227, 255, 0.6); animation: rv-next 0.9s ease-in-out infinite; }
+.play[data-game="reverse"] .slotbox.rv-ok { box-shadow: inset 0 0 0 2px var(--d), 0 0 0 2px var(--ok), 0 0 10px rgba(70, 224, 138, 0.55); }
+.play[data-game="reverse"] .slotbox.rv-no { background: #ffe3df; box-shadow: inset 0 0 0 2px var(--d), 0 0 0 2px var(--danger), 0 0 10px rgba(255, 91, 91, 0.6); animation: rv-shake 0.36s ease; }
+.play[data-game="reverse"] .slotbox.rv-peek { opacity: 0.8; }
+@keyframes rv-flip { from { transform: rotateY(90deg); } }
+@keyframes rv-next { 50% { transform: translateY(-3px); } }
+@keyframes rv-shake { 20%, 60% { transform: translateX(-5px); } 40%, 80% { transform: translateX(5px); } }
 
 /* 창밖 얼굴 */
 .train { border-radius: 18px 18px 10px 10px; position: relative; width: 100%; margin: 8px 0 12px; padding: 12px 12px 30px; background: linear-gradient(#d3d9e6 0 72%, #3a6fe0 72% 82%, #d3d9e6 82%);
