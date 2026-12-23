@@ -85,6 +85,10 @@ function setup(g) {
   view.score.innerHTML = '<i>00,00</i>0';
   view.combo.textContent = '';
   view.time.textContent = `${DURATION.toFixed(1)}s`;
+  view.time.classList.remove('low');
+  view.lv.textContent = '01';
+  view.fill.style.width = '10%';
+  view.stars.forEach((s) => s.classList.remove('on'));
 }
 
 // Bottom bar: pause (the round on screen is dropped; resuming deals a new one) and hint (the bubble says it).
