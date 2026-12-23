@@ -56,17 +56,24 @@ export default {
     const m = make(r.level, r.rng);
     const sky = h('div.bl-sky');
     const slots = m.order.map(() => h('i.bl-slot'));
-    r.stage.append(h('div.q', { html: m.up ? '<b>작은</b> 수부터 차례로!' : '<b>큰</b> 수부터 차례로!' }), sky);
+    const q = h('div.q', { html: m.up ? '<b>작은</b> 수부터 차례로!' : '<b>큰</b> 수부터 차례로!' });
+    r.stage.append(q, sky);
     r.pad.append(h('div.bl-track', {}, slots));
-    const W = sky.clientWidth, H = sky.clientHeight, cw = W / COLS, fit = Math.min(1, (cw - 10) / 84);
+    const W = sky.clientWidth, H = sky.clientHeight, cw = W / COLS, fit = Math.min(1, (cw - 14) / 84);
     const rise = 22 + r.level * 4; // px per second
-    const lap = m.speeds.map((_, c) => H + Math.max(...m.balloons.filter((b) => b.col === c).map((b) => b.size * fit * 1.4)));
+    // The number rides from just above the ground up to just under the banner, then comes up out of the ground again.
+    // One lap per column (sized by its biggest balloon) keeps two balloons in a column half a lap apart.
+    const ceil = q.offsetTop + q.offsetHeight;
+    const lanes = m.speeds.map((_, c) => {
+      const w = Math.max(...m.balloons.filter((b) => b.col === c).map((b) => b.size * fit));
+      return { top: ceil + 0.22 * w, lap: H - 0.2 * w - (ceil + 0.22 * w) }; // number centre: 0.55 w below the balloon's top
+    });
     let i = 0;
     const live = m.balloons.map((b) => {
       const w = b.size * fit;
       const el = h('div.bl-b', { style: { width: `${w}px`, height: `${w * 1.4}px`, fontSize: `${Math.round(w * (b.label.length > 3 ? 0.24 : 0.34))}px` }, html: art(b.color) },
         h(`span${DARK_TEXT.includes(b.color) ? '.ink' : ''}`, {}, b.label));
-      const o = { el, w, x: (b.col + 0.5) * cw - w / 2, y: 0, ph: r.rng() * 6, gone: false };
+      const o = { el, w, x: (b.col + 0.5) * cw - w / 2, y: 0, ...lanes[b.col], ph: r.rng() * 6, gone: false };
       sky.append(el);
       onTap(el, () => {
         if (!r.live || o.gone) return;
@@ -93,9 +100,10 @@ export default {
       for (const b of live) {
         const { o } = b;
         if (o.gone) continue;
-        const L = lap[b.col];
-        o.y = H - ((b.phase * L + (rise * m.speeds[b.col] * t) / 1000) % L);
-        o.el.style.transform = `translate(${o.x + Math.sin(t / 900 + o.ph) * 6}px, ${o.y}px) rotate(${Math.sin(t / 1100 + o.ph) * 4}deg)`;
+        const d = (b.phase * o.lap + (rise * m.speeds[b.col] * t) / 1000) % o.lap; // distance risen this lap
+        o.y = o.top + o.lap - d - 0.55 * o.w;
+        o.el.style.opacity = Math.min(1, (o.lap - d) / 16); // fades out in its last 16px under the banner
+        o.el.style.transform = `translate(${o.x + Math.sin(t / 900 + o.ph) * 4}px, ${o.y}px) rotate(${Math.sin(t / 1100 + o.ph) * 4}deg)`;
       }
     };
     const t0 = performance.now();

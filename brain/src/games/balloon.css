@@ -26,8 +26,8 @@
   transform: rotate(var(--a)) translateX(20px); animation: bl-shard 0.4s cubic-bezier(0.2, 0.7, 0.3, 1) forwards; }
 @keyframes bl-shard { 70% { opacity: 1; } to { transform: rotate(var(--a)) translateX(64px) rotate(120deg) scale(0.6); opacity: 0; } }
 /* bottom track: one slot per balloon, filled in the order they were popped */
-.bl-track { display: flex; gap: 8px; justify-content: center; align-items: center; min-height: 56px; padding: 6px 10px; border-radius: 16px; background: #120f26; }
-.bl-slot { width: 44px; height: 44px; display: grid; place-items: center; border-radius: 50%; border: 3px dashed #3b3f66; font: 700 18px G; font-style: normal;
+.bl-track { display: flex; gap: 6px; justify-content: center; align-items: center; min-height: 56px; padding: 6px 10px; border-radius: 16px; background: #120f26; }
+.bl-slot { flex: 1 1 0; min-width: 0; max-width: 44px; aspect-ratio: 1; display: grid; place-items: center; border-radius: 50%; border: 3px dashed #3b3f66; font: 700 18px G; font-style: normal;
   color: #fff; font-variant-numeric: tabular-nums; }
 .bl-slot.on { border: 3px solid #2a1d48; background: var(--b); text-shadow: 0 2px 0 rgba(42, 29, 72, 0.55); animation: bl-slot 0.3s cubic-bezier(0.3, 1.6, 0.5, 1); }
 .bl-slot.bad { border: 3px solid #7a1a12; background: #ff5b4d; font-size: 14px; animation: bl-shake 0.42s ease-in-out; }
