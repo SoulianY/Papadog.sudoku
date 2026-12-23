@@ -174,8 +174,8 @@ test('틀린 곳 찾기: the pictures differ exactly at the marked places', () =
   m.a.forEach((id, i) => assert.equal(id !== m.b[i], m.diffs.includes(i)));
 }));
 
-test('위에서 보기: four different views, exactly one matches the blocks', () => each(topview, (m) => {
-  const seen = m.map.map((row) => row.map((v) => (v ? 1 : 0)));
+test('위에서 보기: four different views, exactly one matches the blocks from the asked side', () => each(topview, (m) => {
+  const seen = topview.view(m.map, m.dir);
   assert.equal(m.choices.length, 4);
   assert.ok(uniq(m.choices));
   assert.equal(m.choices.filter((c) => JSON.stringify(c) === JSON.stringify(seen)).length, 1);
