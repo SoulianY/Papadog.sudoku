@@ -1,15 +1,26 @@
-/* 저울 추리 */
-.scales { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px 24px; width: 100%; padding: 0 6px; }
-.scale { position: relative; height: calc(var(--sz) + 70px); }
-.beam { position: absolute; z-index: 1; left: calc(var(--sz) / 2 + 16px); right: calc(var(--sz) / 2 + 16px); top: 20px; height: 6px; background: #e0b030;
-  box-shadow: inset 0 -2px 0 #8a6a05, 0 0 0 2px #1a1030; transform: rotate(var(--t)); }
-.beam::after { content: ''; position: absolute; left: 50%; top: -5px; width: 14px; height: 14px; margin-left: -7px; border-radius: 50%; background: #ffd23f; box-shadow: 0 0 0 2px #1a1030; }
-.pan { position: absolute; top: 4px; width: calc(var(--sz) + 28px); padding-top: 12px; display: flex; flex-direction: column; align-items: center;
-  transform-origin: 50% 0; transform: translateX(-50%) rotate(calc(-1 * var(--t))); }
-.pan.l { left: 0; }
-.pan.r { left: 100%; }
-.pan::before { content: ''; position: absolute; inset: 0 4px 6px; background: linear-gradient(90deg, #8a6a2a 2px, transparent 2px calc(100% - 2px), #8a6a2a calc(100% - 2px)); }
-.pan svg { position: relative; margin-bottom: -4px; }
-.pan::after { content: ''; position: relative; width: 100%; height: 9px; border-radius: 0 0 50% 50%; background: #e0b030; box-shadow: inset 0 -3px 0 #8a6a05, 0 0 0 2px #1a1030; }
-.post { position: absolute; left: 50%; top: 24px; bottom: 8px; width: 8px; margin-left: -4px; background: #b07a2a; box-shadow: 0 0 0 2px #1a1030; }
-.post::after { content: ''; position: absolute; left: -18px; right: -18px; bottom: -8px; height: 8px; background: #b07a2a; box-shadow: 0 0 0 2px #1a1030; clip-path: polygon(6px 0, calc(100% - 6px) 0, 100% 100%, 0 100%); }
+/* 저울 추리: the question on top, the stand of balances fills the rest */
+.play[data-game="scale"] .stage { justify-content: flex-start; }
+.scale-stand { flex: 1; min-height: 0; width: 100%; display: flex; justify-content: center; }
+.scale-tower { width: 100%; max-width: 360px; height: 100%; overflow: visible; }
+.scale-tower :is(.scale-post, .scale-beam, .scale-dish, .scale-base, .scale-pivot, .scale-hook) { stroke: #2a1d48; stroke-width: 3; stroke-linejoin: round; }
+.scale-tower .scale-post, .scale-tower .scale-base { fill: #d99a2b; }
+.scale-tower .scale-beam, .scale-tower .scale-dish { fill: #f4c542; }
+.scale-tower .scale-pivot { fill: #fff3c4; }
+.scale-tower .scale-pin, .scale-tower .scale-hook { fill: #2a1d48; }
+.scale-tower .scale-glint { stroke: #fff6d0; stroke-width: 2.5; stroke-linecap: round; opacity: 0.8; }
+.scale-tower .scale-cord { fill: none; stroke: #2a1d48; stroke-width: 2; stroke-linejoin: round; opacity: 0.75; }
+/* each beam swings from level to its tilt; its pans turn back the same amount so they hang straight */
+.scale-tower .scale-arm { --t: 0deg; transform: rotate(var(--t)); }
+.scale-tower .scale-pan { transform: rotate(calc(-1 * var(--t))); }
+.scale-tower :is(.scale-arm, .scale-pan) { transition: transform 0.75s cubic-bezier(0.34, 1.7, 0.5, 1); }
+.scale-tower .scale-item { transform-box: fill-box; transform-origin: 50% 100%; }
+.scale-tower .scale-item.scale-win { animation: scale-win-k 0.5s cubic-bezier(0.3, 1.6, 0.5, 1) both; filter: drop-shadow(0 0 5px #fff3a0); }
+.scale-tower .scale-item.scale-bad { animation: scale-bad-k 0.4s ease-in-out; opacity: 0.6; }
+@keyframes scale-win-k { 40% { transform: scale(1.3) translateY(-4px); } to { transform: scale(1.1); } }
+@keyframes scale-bad-k { 25% { transform: rotate(-12deg); } 75% { transform: rotate(12deg); } }
+/* answer cards: the right one bounces with a gold ring, a wrong pick shakes */
+.play[data-game="scale"] .pad .btn svg { transition: transform 0.15s ease-out; }
+.play[data-game="scale"] .pad .btn.scale-win { box-shadow: inset 0 0 0 3px var(--line), inset 0 0 0 7px var(--gold), inset 0 -10px 0 var(--edge); }
+.play[data-game="scale"] .pad .btn.scale-win svg { animation: scale-win-k 0.5s cubic-bezier(0.3, 1.6, 0.5, 1) both; }
+.play[data-game="scale"] .pad .btn.scale-bad { animation: scale-shake 0.35s ease-in-out; }
+@keyframes scale-shake { 20%, 60% { translate: -5px 0; } 40%, 80% { translate: 5px 0; } }
