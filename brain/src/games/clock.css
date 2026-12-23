@@ -2,32 +2,32 @@
 .clockbox { position: relative; flex: 1 1 0; min-height: 0; max-width: 100%; aspect-ratio: 1; touch-action: none; cursor: grab;
   filter: drop-shadow(0 6px 0 rgba(8, 10, 28, 0.45)); }
 .clockbox svg { display: block; overflow: visible; }
-.clockbox .hh, .clockbox .mh { transition: transform 0.16s cubic-bezier(0.3, 1.5, 0.5, 1); }
-.clockbox.held { cursor: grabbing; }
-.clockbox .ghost { opacity: 0.2; }
-.clockbox .sweep { fill: #ffe14d; opacity: 0.45; }
-.clockbox .sweep.back { fill: #8fd0ff; }
-.clockbox .goal .fix { transition: transform 0.45s cubic-bezier(0.3, 1.3, 0.5, 1); }
-.clockbox .goal line { stroke: #1f8a4c; }
-.clockbox .goal .mh line:last-child { stroke: #46e08a; }
-.clockbox.ok { animation: clock-ok 0.42s cubic-bezier(0.3, 1.6, 0.5, 1); }
-.clockbox.ok .sweep { fill: #46e08a; }
-.clockbox.no { animation: clock-no 0.36s ease-out; }
-.clockbox.no > svg > .hh:not(.ghost):not(.fix), .clockbox.no > svg > .mh:not(.ghost):not(.fix) { opacity: 0.35; }
-@keyframes clock-ok { 40% { transform: scale(1.08); } }
-@keyframes clock-no { 20%, 60% { transform: translateX(-8px); } 40%, 80% { transform: translateX(8px); } }
-.clockbox .spark { position: absolute; left: 50%; top: 50%; width: 12px; height: 12px; margin: -6px; border-radius: 50%; background: #ffe14d;
-  box-shadow: 0 0 0 2.5px #2a1d48; pointer-events: none; animation: clock-spark 0.5s cubic-bezier(0.2, 0.8, 0.4, 1) forwards; }
-.clockbox .spark:nth-child(even) { background: #46e08a; width: 9px; height: 9px; margin: -4.5px; }
-@keyframes clock-spark {
+.clockbox .clock-hh, .clockbox .clock-mh { transition: transform 0.16s cubic-bezier(0.3, 1.5, 0.5, 1); }
+.clockbox.clock-held { cursor: grabbing; }
+.clockbox .clock-ghost { opacity: 0.2; }
+.clockbox .clock-sweep { fill: #ffe14d; opacity: 0.45; }
+.clockbox .clock-sweep.clock-back { fill: #8fd0ff; }
+.clockbox .clock-goal .clock-fix { transition: transform 0.45s cubic-bezier(0.3, 1.3, 0.5, 1); }
+.clockbox .clock-goal line { stroke: #1f8a4c; }
+.clockbox .clock-goal .clock-mh line:last-child { stroke: #46e08a; }
+.clockbox.clock-ok { animation: clock-bounce 0.42s cubic-bezier(0.3, 1.6, 0.5, 1); }
+.clockbox.clock-ok .clock-sweep { fill: #46e08a; }
+.clockbox.clock-no { animation: clock-shake 0.36s ease-out; }
+.clockbox.clock-no > svg > .clock-hh:not(.clock-ghost):not(.clock-fix), .clockbox.clock-no > svg > .clock-mh:not(.clock-ghost):not(.clock-fix) { opacity: 0.35; }
+@keyframes clock-bounce { 40% { transform: scale(1.08); } }
+@keyframes clock-shake { 20%, 60% { transform: translateX(-8px); } 40%, 80% { transform: translateX(8px); } }
+.clockbox .clock-spark { position: absolute; left: 50%; top: 50%; width: 12px; height: 12px; margin: -6px; border-radius: 50%; background: #ffe14d;
+  box-shadow: 0 0 0 2.5px #2a1d48; pointer-events: none; animation: clock-burst 0.5s cubic-bezier(0.2, 0.8, 0.4, 1) forwards; }
+.clockbox .clock-spark:nth-child(even) { background: #46e08a; width: 9px; height: 9px; margin: -4.5px; }
+@keyframes clock-burst {
   from { transform: rotate(var(--a)) translateY(-40px) scale(0.4); }
   to { transform: rotate(var(--a)) translateY(-120px) scale(1); opacity: 0; } }
 
 /* bottom third: the dial under the thumb, 확인 beside it */
 .play[data-game="clock"] .pad.clockpad { grid-auto-flow: row; grid-template-columns: 1fr 120px; align-items: center; gap: 12px; }
-.dial { justify-self: center; width: 168px; height: 168px; border-radius: 50%; touch-action: none; cursor: grab;
+.clock-dial { justify-self: center; width: 168px; height: 168px; border-radius: 50%; touch-action: none; cursor: grab;
   filter: drop-shadow(0 5px 0 rgba(8, 10, 28, 0.5)); transition: transform 0.12s ease-out; }
-.dial svg { display: block; }
-.dial .knob { transition: transform 0.16s cubic-bezier(0.3, 1.5, 0.5, 1); }
-.dial.held { transform: scale(0.97); cursor: grabbing; }
-.play[data-game="clock"] .btn.go { min-height: 104px; font-size: 24px; }
+.clock-dial svg { display: block; }
+.clock-dial .clock-knob { transition: transform 0.16s cubic-bezier(0.3, 1.5, 0.5, 1); }
+.clock-dial.clock-held { transform: scale(0.97); cursor: grabbing; }
+.play[data-game="clock"] .btn.clock-go { min-height: 104px; font-size: 24px; }
