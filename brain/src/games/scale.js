@@ -26,27 +26,27 @@ export function make(level, rng) {
 const X = 160, L = 112, D = 58, S = 50, TOP = 26, FLOOR = 112, TILT = 8;
 
 function pan(id, x, y) {
-  return `<g class="pan" style="transform-origin:${x}px ${y}px">
-    <path class="cord" d="M${x - 34} ${y + D}L${x} ${y}L${x + 34} ${y + D}"/>
-    <g transform="translate(${x - S / 2} ${y + D - S + 3})"><g class="item" data-id="${id}">${sprite(id, S)}</g></g>
-    <path class="dish" d="M${x - 40} ${y + D}h80c-3 8-18 12-40 12s-37-4-40-12z"/>
-    <circle class="hook" cx="${x}" cy="${y}" r="4"/></g>`;
+  return `<g class="scale-pan" style="transform-origin:${x}px ${y}px">
+    <path class="scale-cord" d="M${x - 34} ${y + D}L${x} ${y}L${x + 34} ${y + D}"/>
+    <g transform="translate(${x - S / 2} ${y + D - S + 3})"><g class="scale-item" data-id="${id}">${sprite(id, S)}</g></g>
+    <path class="scale-dish" d="M${x - 40} ${y + D}h80c-3 8-18 12-40 12s-37-4-40-12z"/>
+    <circle class="scale-hook" cx="${x}" cy="${y}" r="4"/></g>`;
 }
 
 function tower(m) {
   const k = m.pairs.length, H = TOP + (k - 1) * FLOOR + 104, foot = H - 14;
   const floors = m.pairs.map(([a, b], i) => {
     const y = TOP + i * FLOOR, t = (m.weight[a] > m.weight[b] ? -1 : 1) * TILT; // left side down → anticlockwise
-    return `<g class="arm" data-t="${t}" style="transform-origin:${X}px ${y}px">
-      <rect class="beam" x="${X - L - 6}" y="${y - 5}" width="${2 * L + 12}" height="10" rx="5"/>
-      <path class="glint" d="M${X - L + 4} ${y - 1.5}H${X - 14}M${X + 14} ${y - 1.5}H${X + L - 4}"/>
+    return `<g class="scale-arm" data-t="${t}" style="transform-origin:${X}px ${y}px">
+      <rect class="scale-beam" x="${X - L - 6}" y="${y - 5}" width="${2 * L + 12}" height="10" rx="5"/>
+      <path class="scale-glint" d="M${X - L + 4} ${y - 1.5}H${X - 14}M${X + 14} ${y - 1.5}H${X + L - 4}"/>
       ${pan(a, X - L, y)}${pan(b, X + L, y)}</g>
-      <circle class="pivot" cx="${X}" cy="${y}" r="8"/><circle class="pin" cx="${X}" cy="${y}" r="3"/>`;
+      <circle class="scale-pivot" cx="${X}" cy="${y}" r="8"/><circle class="scale-pin" cx="${X}" cy="${y}" r="3"/>`;
   });
-  return `<svg class="tower" viewBox="0 0 320 ${H}">
-    <rect class="post" x="${X - 7}" y="${TOP - 14}" width="14" height="${foot - TOP + 14}" rx="5"/>
-    <circle class="pivot" cx="${X}" cy="${TOP - 16}" r="7"/>
-    <path class="base" d="M${X - 52} ${foot + 10}c0-10 8-14 20-14h64c12 0 20 4 20 14z"/>
+  return `<svg class="scale-tower" viewBox="0 0 320 ${H}">
+    <rect class="scale-post" x="${X - 7}" y="${TOP - 14}" width="14" height="${foot - TOP + 14}" rx="5"/>
+    <circle class="scale-pivot" cx="${X}" cy="${TOP - 16}" r="7"/>
+    <path class="scale-base" d="M${X - 52} ${foot + 10}c0-10 8-14 20-14h64c12 0 20 4 20 14z"/>
     ${floors.join('')}</svg>`;
 }
 
@@ -62,19 +62,19 @@ export default {
   line: '저울을 잘 보고<br>답을 골라!', hint: '내려간 쪽이 더 무거워요',
   round(r) {
     const m = make(r.level, r.rng);
-    const stand = h('div.stand', { html: tower(m) });
+    const stand = h('div.scale-stand', { html: tower(m) });
     r.stage.append(h('div.q', { html: m.ask === 'heavy' ? '가장 <b>무거운</b> 것은?' : '가장 <b>가벼운</b> 것은?' }), stand);
-    stand.querySelectorAll('.arm').forEach((arm, i) => r.after(80 + i * 110, () => arm.style.setProperty('--t', `${arm.dataset.t}deg`)));
-    const glow = (id, cls) => stand.querySelectorAll(`.item[data-id="${id}"]`).forEach((el) => el.classList.add(cls));
+    stand.querySelectorAll('.scale-arm').forEach((arm, i) => r.after(80 + i * 110, () => arm.style.setProperty('--t', `${arm.dataset.t}deg`)));
+    const glow = (id, cls) => stand.querySelectorAll(`.scale-item[data-id="${id}"]`).forEach((el) => el.classList.add(cls));
     const keys = {};
     for (const id of shuffle(r.rng, m.items)) {
       keys[id] = r.pad.appendChild(btn(sprite(id, 42), (b) => {
         if (!r.live) return;
-        glow(m.answer, 'win');
-        keys[m.answer].classList.add('win');
+        glow(m.answer, 'scale-win');
+        keys[m.answer].classList.add('scale-win');
         if (id === m.answer) return r.right();
-        b.classList.add('bad');
-        glow(id, 'bad');
+        b.classList.add('scale-bad');
+        glow(id, 'scale-bad');
         r.wrong();
       }));
     }
