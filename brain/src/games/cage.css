@@ -1,13 +1,34 @@
 /* 새장 셔플 */
-.cages { align-self: stretch; flex: 1; min-height: 0; position: relative; overflow: hidden; }
-.cage { position: absolute; left: 0; top: 0; }
-.cage svg { width: 100%; height: 100%; display: block; }
-.bird { position: absolute; left: 50%; top: 58%; transform: translate(-50%, -50%); display: none; }
-.cage.has .bird { display: block; }
-.rod { position: absolute; left: 0; right: 0; height: 6px; background: #6e4528; box-shadow: inset 0 -2px 0 #4a2d18, 0 2px 0 #1a1030; }
-.cage::before { content: ''; position: absolute; left: 50%; bottom: 100%; width: 4px; height: 26px; margin-left: -2px; background: repeating-linear-gradient(#6e4c12 0 4px, #e0b030 4px 8px); }
-.cloth { position: absolute; inset: -4% -6% 6%; display: none; border-radius: 40% 40% 6px 6px;
-  background: repeating-linear-gradient(90deg, #c8402e 0 10px, #e0563f 10px 20px); box-shadow: inset 0 -5px 0 #7a1f14, inset 0 6px 0 #ffd23f; }
-.cages.covered .cloth { display: block; }
-.cages.ask .cloth { box-shadow: inset 0 -5px 0 #7a1f14, inset 0 6px 0 #ffd23f, inset 0 0 0 3px #fff; }
-.play[data-game="cage"] .panel { background: repeating-linear-gradient(90deg, #e9b545 0 26px, #d39a2f 26px 28px); }
+.play[data-game="cage"] .panel { background: radial-gradient(120% 80% at 50% 30%, #ffe9b0, #f4c862 55%, #e0a43e); }
+.cages { align-self: stretch; flex: 1; min-height: 0; position: relative; overflow: hidden; isolation: isolate; }
+.cage-rod { position: absolute; left: 6px; right: 6px; top: 3px; height: 14px; z-index: 5000; border-radius: 7px;
+  background: linear-gradient(#c48a52, #8a5a33); box-shadow: 0 0 0 3px #2a1d48, 0 5px 0 rgba(42, 29, 72, 0.18); }
+.cage-str { position: absolute; left: -1.5px; top: 0; width: 3px; height: 100%; border-radius: 2px; background: #7a4e2c; }
+.cage { position: absolute; left: 0; top: 0; touch-action: none; }
+.cage-in { position: relative; width: 100%; height: 100%; transform-origin: 50% 4%; animation: cage-swing 2.4s ease-in-out infinite alternate; }
+.cage:nth-child(4n+1) .cage-in { animation-delay: -1.2s; }
+.cage-in > svg { width: 100%; height: 100%; display: block; overflow: visible; }
+.cage .bird { transform-box: fill-box; transform-origin: 50% 100%; animation: bird-hop 0.5s ease-in-out infinite alternate; }
+
+/* the cloth drops over every cage, glows while you choose, and flies off the one you pick */
+.cloth { position: absolute; inset: -3% -7% -2%; pointer-events: none; transform-origin: 50% 0; opacity: 0; transform: translateY(-24%) scaleY(0.3);
+  transition: transform 0.36s cubic-bezier(0.3, 1.5, 0.6, 1), opacity 0.14s; }
+.cloth svg { width: 100%; height: 100%; display: block; }
+.cages.covered .cloth { opacity: 1; transform: none; }
+.cages.covered .cage-in, .cages.covered .bird { animation: none; }
+.cages.ask .cloth svg { animation: cloth-glow 0.8s ease-in-out infinite alternate; }
+.cages.covered .open .cloth { opacity: 0; transform: translateY(-46%) rotate(-10deg) scale(0.9); transition: transform 0.34s ease-out, opacity 0.3s 0.06s; }
+.cages .open .bird { animation: bird-hop 0.3s ease-in-out infinite alternate; }
+
+.cage-in.yes { animation: cage-yes 0.42s cubic-bezier(0.3, 1.6, 0.5, 1); }
+.cage-in.no { animation: cage-no 0.4s ease-out; }
+.cage-in.show > svg { filter: drop-shadow(0 0 8px #fff); }
+.cage-spark { position: absolute; left: 50%; top: 58%; width: 12px; height: 12px; margin: -6px; border-radius: 50%; background: #ffe14d;
+  box-shadow: 0 0 0 2.5px #2a1d48; pointer-events: none; animation: cage-spark 0.5s ease-out forwards; }
+
+@keyframes cage-swing { from { transform: rotate(-2.5deg); } to { transform: rotate(2.5deg); } }
+@keyframes bird-hop { to { transform: translateY(-5%); } }
+@keyframes cloth-glow { from { filter: drop-shadow(0 0 0 rgba(255, 255, 255, 0)); } to { filter: drop-shadow(0 0 7px #fff); } }
+@keyframes cage-yes { 0% { transform: scale(0.88); } 60% { transform: scale(1.12); } 100% { transform: none; } }
+@keyframes cage-no { 20%, 60% { transform: translateX(-7%) rotate(-4deg); } 40%, 80% { transform: translateX(7%) rotate(4deg); } }
+@keyframes cage-spark { from { transform: translate(0, 0) scale(1.2); opacity: 1; } to { transform: translate(var(--dx), var(--dy)) scale(0.3); opacity: 0; } }
