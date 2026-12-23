@@ -11,10 +11,10 @@
 
 /* 2 columns × 3 rows; each hole sizes its mole from its own box (--u, used by its children) */
 .mole-field { position: relative; z-index: 2; flex: 1 1 0; min-height: 0; width: 100%; max-width: 360px; display: grid; grid-template-columns: 1fr 1fr; grid-template-rows: repeat(3, 1fr); gap: 2px 18px; }
-.mole-hole { --u: min(12px, calc((100cqh + 4px) / 10.7), 8cqw); position: relative; isolation: isolate; container-type: size; cursor: pointer; touch-action: none; -webkit-tap-highlight-color: transparent; }
+.mole-hole { --u: min(12px, calc((100cqh - 20px) / 10.7), 8cqw); position: relative; isolation: isolate; container-type: size; cursor: pointer; touch-action: none; -webkit-tap-highlight-color: transparent; }
 .mole-back, .mole-front { position: absolute; left: 3%; bottom: 0; width: 94%; height: 40px; display: block; }
 .mole-front { z-index: 2; pointer-events: none; }
-/* clips the mole at the opening's middle line only; the sign may rise above the cell */
+/* clips the mole at the opening's middle line only; the sign stays inside the cell, with room for the pop-up overshoot */
 .mole-pit { position: absolute; left: 0; right: 0; top: 0; bottom: 21px; z-index: 1; clip-path: inset(-200px -40px 0 -40px); }
 .mole-mole { position: absolute; left: 50%; bottom: 0; width: calc(var(--u) * 9.6);
   display: flex; flex-direction: column; align-items: center; transform: translate(-50%, 104%); transition: transform 0.15s cubic-bezier(0.5, 0, 0.9, 0.4); }

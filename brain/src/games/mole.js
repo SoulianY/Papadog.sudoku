@@ -4,7 +4,8 @@ import { h, onTap } from '../ui.js';
 import { sprite, SPRITES, THINGS, ANIMALS } from '../art.js';
 import { pick, sample, int } from '../rand.js';
 
-const TARGETS = 6; // target moles per round
+const TARGETS = 4; // target moles per round
+const W = 0.6; // points per caught target, as a share of a right answer
 const O = '#2a1d48';
 
 export function make(level, rng) {
@@ -16,9 +17,9 @@ export function make(level, rng) {
   const decoys = [...sample(rng, near, nNear), ...sample(rng, far, 2 + Math.floor(level / 4))];
   return {
     target, decoys,
-    up: Math.max(650, 1500 - 85 * level), // ms a mole stays up
-    gap: Math.max(330, 900 - 55 * level), // ms between pop-ups
-    odds: 0.45, // chance a pop-up holds the target
+    up: Math.max(650, 1400 - 75 * level), // ms a mole stays up
+    gap: Math.max(300, 700 - 45 * level), // ms between pop-ups
+    odds: 0.5, // chance a pop-up holds the target
   };
 }
 
@@ -66,7 +67,7 @@ export default {
       const mole = h('div.mole-mole', {}, item, h('i.mole-paw'), h('i.mole-paw.r'), h('div', { html: MOLE }));
       const hole = h('div.mole-hole', { html: BACK }, h('div.mole-pit', {}, mole));
       hole.insertAdjacentHTML('beforeend', FRONT);
-      return { hole, item, up: false, kind: null };
+      return { hole, item, up: false, kind: null, id: 0 };
     });
     const slots = Array.from({ length: TARGETS }, () => h('i.mole-slot'));
     let shown = 0, caught = 0, lost = 0;
@@ -84,41 +85,46 @@ export default {
       }
       bits.forEach((b) => { b.addEventListener('animationend', () => b.remove()); x.hole.append(b); });
     };
+    // Each pop-up gets its own number, so a timer left over from an earlier mole in the same hole
+    // never pulls a newer one down. The round ends once every target mole is caught or gone.
+    let pops = 0;
+    const settle = () => { if (caught + lost === TARGETS) r.after(350, () => r.next()); };
     holes.forEach((x) => onTap(x.hole, () => {
       if (!x.up || !r.live) return;
       x.up = false;
+      const id = x.id, later = (ms) => r.after(ms, () => { if (x.id === id) down(x); });
       if (x.kind === m.target) {
-        r.hit(0.4);
+        r.hit(W);
         slots[caught + lost].className = 'mole-slot got';
         slots[caught + lost].innerHTML = sprite(m.target, 22);
         caught++;
         x.hole.classList.add('good');
-        burst(x, `+${Math.max(1, Math.round(4 * r.level))}`, 'good');
-        r.after(260, () => down(x));
+        burst(x, `+${Math.max(1, Math.round(10 * W * r.level))}`, 'good');
+        later(260);
+        settle();
       } else {
         r.miss();
         x.hole.classList.add('bad');
         burst(x, '앗!', 'bad');
-        r.after(380, () => down(x));
+        later(380);
       }
     }));
     const popUp = () => {
       const free = holes.filter((x) => !x.up && !x.hole.classList.contains('up'));
-      if (free.length && shown < TARGETS) {
-        const x = pick(r.rng, free);
+      if (free.length) {
+        const x = pick(r.rng, free), id = x.id = ++pops;
         x.kind = r.rng() < m.odds ? m.target : pick(r.rng, m.decoys);
         if (x.kind === m.target) shown++;
         x.item.innerHTML = sprite(x.kind, 40);
         x.up = true;
         x.hole.classList.add('up');
         r.after(m.up, () => {
-          if (!x.up) return;
-          if (x.kind === m.target) { r.miss(); slots[caught + lost].className = 'mole-slot lost'; lost++; }
+          if (x.id !== id || !x.up) return;
           down(x);
+          if (x.kind === m.target) { r.miss(); slots[caught + lost].className = 'mole-slot lost'; lost++; settle(); }
         });
       }
-      if (shown < TARGETS) r.after(m.gap + int(r.rng, 0, 200), popUp);
-      else r.after(m.up + 200, () => r.next());
+      if (shown < TARGETS) r.after(m.gap + int(r.rng, 0, 150), popUp);
     };
     r.after(400, popUp);
   },
