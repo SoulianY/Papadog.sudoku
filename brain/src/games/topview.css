@@ -1,2 +1,24 @@
 /* 위에서 보기 */
-.btn.view svg { width: 100%; height: 58px; }
+.play[data-game="topview"] .q { border-radius: 999px; padding: 7px 18px; }
+.play[data-game="topview"] .isobox { max-height: 300px; }
+.play[data-game="topview"] .isobox .eye { transform-box: fill-box; transform-origin: center; animation: tv-eye 0.5s cubic-bezier(0.3, 1.6, 0.5, 1) both; }
+@keyframes tv-eye { from { opacity: 0; transform: scale(0.4); } }
+
+/* answers: smooth cream cards with a thick bottom bevel */
+.play[data-game="topview"] .btn.view { --face: var(--cream); --edge: #d9cdb2; min-height: 92px; padding: 10px 10px 16px; overflow: visible;
+  clip-path: none; border-radius: 18px; transition: transform 90ms ease-out, box-shadow 90ms ease-out;
+  box-shadow: inset 0 0 0 3px #2a1d48, inset 0 -9px 0 var(--edge), inset 0 5px 0 #fff; }
+.play[data-game="topview"] .btn.view.press { transform: translateY(4px); box-shadow: inset 0 0 0 3px #2a1d48, inset 0 -5px 0 var(--edge), inset 0 3px 0 #fff; }
+.play[data-game="topview"] .btn.view svg { width: 100%; height: 66px; display: block; pointer-events: none; }
+.play[data-game="topview"] .btn.view.hit { --face: #dff8e9; --edge: #8fd9ae; animation: tv-hit 0.42s cubic-bezier(0.3, 1.8, 0.5, 1); }
+.play[data-game="topview"] .btn.view.nope { --face: #ffe1dc; --edge: #f0a397; animation: tv-nope 0.36s ease-in-out; }
+.play[data-game="topview"] .btn.view.ans { box-shadow: inset 0 0 0 3px #2a1d48, inset 0 0 0 7px var(--ok), inset 0 -9px 0 var(--edge); }
+@keyframes tv-hit { 40% { transform: scale(1.08); } }
+@keyframes tv-nope { 20% { translate: -7px 0; } 45% { translate: 6px 0; } 70% { translate: -4px 0; } 90% { translate: 2px 0; } }
+
+/* sparks out of a right answer */
+.tv-burst { position: absolute; left: 50%; top: 50%; pointer-events: none; }
+.tv-burst b { position: absolute; width: 10px; height: 10px; margin: -5px; border-radius: 50%; background: var(--gold); box-shadow: 0 0 0 2px #2a1d48;
+  rotate: var(--a); animation: tv-spark 0.5s ease-out forwards; }
+.tv-burst b:nth-child(even) { background: var(--ok); width: 8px; height: 8px; margin: -4px; }
+@keyframes tv-spark { from { transform: translateX(10px) scale(1); opacity: 1; } to { transform: translateX(78px) scale(0.3); opacity: 0; } }
