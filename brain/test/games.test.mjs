@@ -155,12 +155,12 @@ test('기찻길 잇기: the track runs from 출발 to 도착; gaps never touch; 
   assert.ok(m.tray.every((p) => rail.PIECES.includes(p)));
 }));
 
-test('빈 조각 찾기: the picture mirrors itself, the hole sits on one side, one choice fits', () => each(patch, (m) => {
-  for (const row of m.pic) assert.deepEqual(row, [...row].reverse());
-  assert.ok(m.hx + m.k <= m.n / 2 || m.hx >= m.n / 2);
-  assert.equal(m.choices.length, 4);
-  assert.ok(uniq(m.choices));
-  assert.equal(m.choices.filter((c) => JSON.stringify(c) === JSON.stringify(m.answer)).length, 1);
+test('빈 조각 찾기: exactly one piece fits the hole in shape and picture, the rest look different', () => each(patch, (m, level) => {
+  assert.equal(m.choices.length, level < 3 ? 3 : 4);
+  assert.ok(m.choices.includes(m.answer));
+  assert.ok(new Set(patch.look(m, m.answer).colors).size >= 3);
+  assert.deepEqual(m.answer.at, m.hole.at);
+  for (const a of m.choices) for (const b of m.choices) if (a !== b) assert.ok(patch.gap(m, a, b) >= 3);
 }));
 
 test('틀린 곳 찾기: the pictures differ exactly at the marked places', () => each(diff, (m) => {
