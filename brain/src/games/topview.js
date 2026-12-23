@@ -21,13 +21,22 @@ export function view(map, dir) {
   return map.map((row) => Math.max(...row)).reverse();
 }
 
+// In the iso picture the cube at (x+t, y+t, z+t) covers the cube at (x, y, z) exactly. A model is fair
+// only if every column's top cube (or bare floor tile) shows, so the picture tells its whole shape.
+export function hidden(map) {
+  const n = map.length;
+  for (let y = 0; y < n; y++) for (let x = 0; x < n; x++)
+    for (let t = 1; x + t < n && y + t < n; t++) if (map[y + t][x + t] >= map[y][x] + t) return true;
+  return false;
+}
+
 export function make(level, rng) {
   const n = level < 4 ? 3 : 4, max = level < 3 ? 2 : 3;
   const dir = level < 2 ? 'top' : pick(rng, ['top', 'front', 'side']);
   for (;;) {
     const map = Array.from({ length: n }, () => Array.from({ length: n }, () => (rng() < 0.6 ? int(rng, 1, max) : 0)));
     const filled = map.flat().filter(Boolean).length;
-    if (filled < 3 || filled > n * n - 2) continue;
+    if (filled < 3 || filled > n * n - 2 || hidden(map)) continue;
     const answer = view(map, dir);
     const choices = [answer];
     const key = (c) => JSON.stringify(c);
@@ -131,7 +140,7 @@ export default {
   id: 'topview', cat: 'perception', name: '위에서 보기', who: 'raccoon',
   thumb: model([[1, 2], [1, 1]], 'top', 24, false),
   desc: '블록을 위·앞·옆에서 본 모습 고르기',
-  line: '화살표 쪽에서 보면<br>어떤 모양일까?', hint: '뒤에 숨은 블록도 있어요',
+  line: '화살표 쪽에서 보면<br>어떤 모양일까?', hint: '겹친 블록은 한 칸으로 보여요',
   round(r) {
     const m = make(r.level, r.rng);
     r.stage.append(h('div.q', { html: `<b>${WORD[m.dir]}에서</b> 본 모습은?` }), h('div.isobox', {}, frag(model(m.map, m.dir))));

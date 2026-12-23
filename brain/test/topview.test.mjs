@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { seeded } from '../src/rand.js';
-import { make, view } from '../src/games/topview.js';
+import { hidden, make, view } from '../src/games/topview.js';
 
 const all = (check) => { for (let level = 1; level <= 10; level++) for (let seed = 1; seed <= 80; seed++) check(make(level, seeded(seed * 104729 + level)), level); };
 
@@ -25,3 +25,21 @@ test('위에서 보기: side views fit the grid and are not empty', () => all((m
     assert.ok(c.every((k) => k >= 0 && k <= m.max) && c.some(Boolean));
   }
 }));
+
+test('위에서 보기: a cube exactly behind a diagonal stack counts as hidden', () => {
+  assert.ok(hidden([[2, 2, 2], [0, 1, 0], [1, 0, 2]])); // middle cube under the corner stack
+  assert.ok(hidden([[1, 0, 0], [0, 2, 0], [0, 2, 1]])); // back corner cube behind the middle
+  assert.ok(hidden([[0, 0], [0, 1]])); // bare floor tile covered
+  assert.ok(!hidden([[1, 0], [0, 1]]));
+  assert.ok(!hidden([[2, 2, 2], [0, 2, 0], [1, 0, 2]]));
+});
+
+test('위에서 보기: every model shows all of its columns, at every level and side', () => {
+  const dirs = new Set();
+  for (let level = 1; level <= 10; level++) for (let seed = 1; seed <= 300; seed++) {
+    const m = make(level, seeded(seed * 7919 + level));
+    dirs.add(m.dir);
+    assert.ok(!hidden(m.map), JSON.stringify(m.map));
+  }
+  assert.equal(dirs.size, 3);
+});
