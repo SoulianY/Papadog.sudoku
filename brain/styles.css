@@ -388,7 +388,7 @@ papadog-podium { color: #fff; }
 .sign { display: grid; place-items: center; }
 .sign img { width: 96%; height: 96%; object-fit: contain; filter: drop-shadow(0 2px 0 rgba(0, 0, 0, 0.3)); }
 .btn.rp { min-height: 66px; --face: #3a2a1a; --frame: #c99055; }
-.btn.rp img { width: 50px; height: 50px; border-radius: 6px; }
+.btn.rp img { width: 100%; max-width: 50px; height: auto; aspect-ratio: 1; border-radius: 6px; }
 .play[data-game="rail"] .btn.rp { touch-action: none; }
 .play[data-game="rail"] .btn.rp.lifted img { opacity: 0.25; }
 .play[data-game="rail"] .btn.rp:disabled { opacity: 0.3; }
@@ -408,7 +408,7 @@ papadog-podium { color: #fff; }
 /* six tray pieces on a 320px phone: widen the row a little past the page margin, tighten gaps and shrink the picture so all six fit at 48px+ */
 @media (max-width: 359px) {
   .play[data-game="rail"] .pad:has(> .btn.rp:nth-child(6)) { margin-inline: -10px; gap: 4px; grid-auto-columns: minmax(0, 1fr); }
-  .play[data-game="rail"] .pad:has(> .btn.rp:nth-child(6)) .btn.rp img { width: 42px; height: 42px; }
+  .play[data-game="rail"] .pad:has(> .btn.rp:nth-child(6)) .btn.rp img { max-width: 42px; }
 }
 .pad.rail-nudge { animation: rail-nudge 0.4s ease-out; }
 @keyframes rail-nudge { 30% { translate: 0 -8px; } 60% { translate: 0 2px; } }
