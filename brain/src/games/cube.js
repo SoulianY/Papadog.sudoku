@@ -2,7 +2,7 @@
 // same shape among four. Drag the model or the dial under it to turn it and look behind.
 import { h, btn } from '../ui.js';
 import { rotate, count } from '../iso.js';
-import { int, shuffle } from '../rand.js';
+import { int, pick, shuffle } from '../rand.js';
 
 const INK = '#2a1d48';
 const TOP = '#9af0ff', LIT = '#3fcfe0', DIM = '#13808f'; // top face; sides facing the light / facing away
@@ -14,46 +14,54 @@ const mix = (a, b, t) => '#' + [1, 3, 5].map((i) => {
   return Math.round(x + (y - x) * t).toString(16).padStart(2, '0');
 }).join('');
 
-// A height map (rows of column heights) standing on a round turntable, turned `yaw` degrees about
-// the vertical axis and seen from `pitch` degrees above. The frame fits every pitch in `tilt`, so the
-// model keeps its size while it tilts. Only faces that touch the air are drawn; cubes go
-// back to front (loop direction follows the view), which is a correct painter order on a grid.
-export function model(map, yaw = START, { size = 30, pitch = PITCH, tilt = [pitch, pitch] } = {}) {
-  const n = map.length, w = map[0].length, cx = w / 2, cy = n / 2, S = size;
-  const rad = (d) => (d * Math.PI) / 180, SP = Math.sin(rad(pitch)), CP = Math.cos(rad(pitch));
-  const a = (yaw * Math.PI) / 180, c = Math.cos(a), s = Math.sin(a);
+// The cubes of a height map turned `yaw` degrees about the vertical axis and seen from `pitch` degrees
+// above, as screen polygons [points, fill] in painting order. Only faces that touch the air are kept;
+// cubes go back to front (loop direction follows the view), which is a correct painter order on a grid.
+const rad = (d) => (d * Math.PI) / 180;
+const SIDES = [ // [outward normal x, y, four corners as offsets from the cube's corner]
+  [1, 0, [[1, 0, 0], [1, 1, 0], [1, 1, 1], [1, 0, 1]]],
+  [-1, 0, [[0, 0, 0], [0, 1, 0], [0, 1, 1], [0, 0, 1]]],
+  [0, 1, [[0, 1, 0], [1, 1, 0], [1, 1, 1], [0, 1, 1]]],
+  [0, -1, [[0, 0, 0], [1, 0, 0], [1, 0, 1], [0, 0, 1]]],
+];
+function project(map, yaw, pitch, S) {
+  const n = map.length, w = map[0].length, cx = w / 2, cy = n / 2;
+  const SP = Math.sin(rad(pitch)), CP = Math.cos(rad(pitch)), c = Math.cos(rad(yaw)), s = Math.sin(rad(yaw));
   const H = (x, y) => map[y]?.[x] ?? 0;
   const P = (x, y, z) => {
     const X = (x - cx) * c - (y - cy) * s, Y = (x - cx) * s + (y - cy) * c;
-    return `${(X * S).toFixed(1)},${((Y * SP - z * CP) * S).toFixed(1)}`;
+    return [X * S, (Y * SP - z * CP) * S];
   };
-  const poly = (pts, fill) => `<polygon points="${pts.map((p) => P(...p)).join(' ')}" fill="${fill}"/>`;
-  const R = Math.hypot(cx, cy) + 0.5, rx = R * S, ry = R * SP * S, T = 0.32 * S;
-
-  let out = `<path d="M${-rx},0A${rx},${ry} 0 0 0 ${rx},0v${T}A${rx},${ry} 0 0 1 ${-rx},${T}Z" fill="#232b52"/>`
-    + `<ellipse rx="${rx}" ry="${ry}" fill="#3d4a80"/><g stroke="#56659e" stroke-width="${S * 0.04}">`;
-  for (let i = 0; i <= w; i++) out += `<path d="M${P(i, 0, 0)}L${P(i, n, 0)}"/>`;
-  for (let j = 0; j <= n; j++) out += `<path d="M${P(0, j, 0)}L${P(w, j, 0)}"/>`;
-  out += '</g>';
-
-  // Side faces: [outward normal, neighbour offset, four corners as offsets from the cube's corner].
-  const sides = [
-    [1, 0, [[1, 0, 0], [1, 1, 0], [1, 1, 1], [1, 0, 1]]],
-    [-1, 0, [[0, 0, 0], [0, 1, 0], [0, 1, 1], [0, 0, 1]]],
-    [0, 1, [[0, 1, 0], [1, 1, 0], [1, 1, 1], [0, 1, 1]]],
-    [0, -1, [[0, 0, 0], [1, 0, 0], [1, 0, 1], [0, 0, 1]]],
-  ];
+  const faces = [];
   const xs = [...Array(w).keys()], ys = [...Array(n).keys()];
   if (s < 0) xs.reverse();
   if (c < 0) ys.reverse();
   for (const x of xs) for (const y of ys) for (let z = 0; z < H(x, y); z++) {
-    for (const [nx, ny, quad] of sides) {
+    for (const [nx, ny, quad] of SIDES) {
       if (nx * s + ny * c <= 1e-6 || H(x + nx, y + ny) > z) continue; // facing away, or against a neighbour
       const lightness = (1 - (nx * c - ny * s)) / 2; // faces turned left catch the light
-      out += poly(quad.map(([dx, dy, dz]) => [x + dx, y + dy, z + dz]), mix(DIM, LIT, lightness));
+      faces.push([quad.map(([dx, dy, dz]) => P(x + dx, y + dy, z + dz)), mix(DIM, LIT, lightness)]);
     }
-    if (z === H(x, y) - 1) out += poly([[x, y, z + 1], [x + 1, y, z + 1], [x + 1, y + 1, z + 1], [x, y + 1, z + 1]], TOP);
+    if (z === H(x, y) - 1) faces.push([[[x, y, z + 1], [x + 1, y, z + 1], [x + 1, y + 1, z + 1], [x, y + 1, z + 1]].map((q) => P(...q)), TOP]);
   }
+  return { P, faces, SP };
+}
+
+// The whole model on a round turntable. The frame fits every pitch in `tilt`, so the model keeps its
+// size while it tilts.
+export function model(map, yaw = START, { size = 30, pitch = PITCH, tilt = [pitch, pitch] } = {}) {
+  const n = map.length, w = map[0].length, S = size;
+  const { P, faces, SP } = project(map, yaw, pitch, S);
+  const pt = (p) => `${p[0].toFixed(1)},${p[1].toFixed(1)}`;
+  const R = Math.hypot(w / 2, n / 2) + 0.5, rx = R * S, ry = R * SP * S, T = 0.32 * S;
+
+  let out = `<path d="M${-rx},0A${rx},${ry} 0 0 0 ${rx},0v${T}A${rx},${ry} 0 0 1 ${-rx},${T}Z" fill="#232b52"/>`
+    + `<ellipse rx="${rx}" ry="${ry}" fill="#3d4a80"/><g stroke="#56659e" stroke-width="${S * 0.04}">`;
+  for (let i = 0; i <= w; i++) out += `<path d="M${pt(P(i, 0, 0))}L${pt(P(i, n, 0))}"/>`;
+  for (let j = 0; j <= n; j++) out += `<path d="M${pt(P(0, j, 0))}L${pt(P(w, j, 0))}"/>`;
+  out += '</g>';
+  for (const [pts, fill] of faces) out += `<polygon points="${pts.map(pt).join(' ')}" fill="${fill}"/>`;
+
   const zMax = Math.max(1, ...map.flat()), pad = S * 0.12;
   let top = 0;
   for (let p = tilt[0]; p <= tilt[1]; p += 2) top = Math.max(top, (zMax * Math.cos(rad(p)) + R * Math.sin(rad(p))) * S);
@@ -61,6 +69,36 @@ export function model(map, yaw = START, { size = 30, pitch = PITCH, tilt = [pitc
   return `<svg viewBox="${(-rx - pad).toFixed(1)} ${(-top - pad).toFixed(1)} ${(2 * (rx + pad)).toFixed(1)} ${(top + bottom + 2 * pad).toFixed(1)}" width="100%" height="100%">`
     + `<g stroke="${INK}" stroke-width="${S * 0.085}" stroke-linejoin="round">${out}</g></svg>`;
 }
+
+// What a card shows, sampled every 2 units on a fixed grid: which fill is seen at each point (painter
+// order, last wins; 0 is nothing). Two cards look alike when few samples differ; a cube's top face
+// covers about 125 samples.
+const HALF = 130, GRID = HALF, FILLS = []; // ±130 units holds a 3×3 card up to 3 high; the card angle has three fills
+function look(map) {
+  const seen = new Uint8Array(GRID * GRID);
+  for (const [pts, fill] of project(map, START, PITCH, 30).faces) {
+    const id = FILLS.indexOf(fill) + 1 || FILLS.push(fill);
+    const xs = pts.map((p) => p[0]), ys = pts.map((p) => p[1]);
+    for (let x = Math.ceil(Math.min(...xs) / 2) * 2; x <= Math.max(...xs); x += 2) {
+      for (let y = Math.ceil(Math.min(...ys) / 2) * 2; y <= Math.max(...ys); y += 2) {
+        let pos = 0, neg = 0; // inside a convex quad: on the same side of all four edges
+        for (let i = 0; i < 4; i++) {
+          const p = pts[i], q = pts[(i + 1) % 4], v = (q[0] - p[0]) * (y - p[1]) - (q[1] - p[1]) * (x - p[0]);
+          if (v > 0) pos++; else if (v < 0) neg++;
+        }
+        if ((!pos || !neg) && Math.abs(x) < HALF && Math.abs(y) < HALF) seen[((y + HALF) / 2) * GRID + (x + HALF) / 2] = id;
+      }
+    }
+  }
+  return seen;
+}
+function differ(a, b) {
+  let d = 0;
+  for (let i = 0; i < a.length; i++) if (a[i] !== b[i]) d++;
+  return d;
+}
+export const unlike = (a, b) => differ(look(a), look(b));
+export const CLEAR = 300; // a wrong card differs from every side of the right shape by over two cube tops
 
 const key = (m) => JSON.stringify(m);
 // Same solid seen from another side: one of its four quarter turns.
@@ -96,13 +134,22 @@ export function make(level, rng) {
     for (;;) {
       const map = heights(rng, 3, max);
       if (map.flat().filter(Boolean).length < 4) continue;
-      const picks = [map];
+      // Each choice shows from a random side, so the way it faces gives nothing away. A wrong one
+      // must also look different from every side of the right shape: a change hidden behind other
+      // blocks on the card would make it the same picture.
+      const sides = [0, 1, 2, 3].map((k) => turn(map, k)), views = sides.map(look);
+      const turns = [1, 2, 3].filter((k) => key(sides[k]) !== key(map)); // never the model's own first view
+      if (!turns.length) continue;
+      const picks = [{ map: sides[pick(rng, turns)], right: true }];
       for (const m of shuffle(rng, lookalikes(rng, map, max))) {
-        if (picks.length < 4 && count(m) >= 3 && m.flat().filter(Boolean).length >= 2 && !picks.some((p) => same(p, m))) picks.push(m);
+        if (picks.length === 4) break;
+        const shown = turn(m, int(rng, 0, 3));
+        if (count(m) < 3 || m.flat().filter(Boolean).length < 2 || picks.some((p) => same(p.map, m))) continue;
+        const seen = look(shown);
+        if (views.every((v) => differ(v, seen) >= CLEAR)) picks.push({ map: shown, right: false });
       }
       if (picks.length < 4) continue;
-      // Each choice shows from a random side, so the way it faces gives nothing away.
-      const choices = shuffle(rng, picks.map((m, i) => ({ map: turn(m, int(rng, i ? 0 : 1, 3)), right: !i })));
+      const choices = shuffle(rng, picks);
       return { kind: 'shape', map, choices: choices.map((ch) => ch.map), answer: choices.findIndex((ch) => ch.right) };
     }
   }
