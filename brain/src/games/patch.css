@@ -1,2 +1,37 @@
 /* 빈 조각 찾기 */
+/* the picture: a cream puzzle board with a rounded frame */
+.pt-board { position: relative; flex-shrink: 0; border-radius: 14px;
+  box-shadow: 0 0 0 5px #fdf8ec, 0 0 0 8px #2a1d48, 0 9px 0 8px rgba(0, 0, 0, 0.35); }
+.pt-board > svg { display: block; width: 100%; height: 100%; }
+.pt-hole { animation: pt-ants 0.9s linear infinite; }
+@keyframes pt-ants { to { stroke-dashoffset: -13; } }
+.pt-board.pt-done { animation: pt-glow 0.5s ease-out; }
+@keyframes pt-glow { 40% { box-shadow: 0 0 0 5px #ffe14d, 0 0 0 8px #2a1d48, 0 9px 0 8px rgba(0, 0, 0, 0.35), 0 0 28px 12px rgba(255, 225, 77, 0.55); } }
+/* a piece landing in the hole: snaps in, or shakes and falls out */
+.pt-snap, .pt-bad { transform-box: fill-box; transform-origin: center; }
+.pt-snap { animation: pt-snap 0.32s cubic-bezier(0.3, 1.6, 0.5, 1); }
+@keyframes pt-snap { from { transform: scale(1.14); } }
+.pt-bad { animation: pt-bad 0.62s ease-in forwards; }
+@keyframes pt-bad { 15% { transform: translateX(-6px) rotate(-5deg); } 30% { transform: translateX(6px) rotate(5deg); } 45% { transform: translateX(-3px); opacity: 1; }
+  to { transform: translateY(60px) rotate(18deg); opacity: 0; } }
+.pt-spark { position: absolute; width: 16px; height: 16px; margin: -8px; background: #ffe14d; pointer-events: none;
+  clip-path: polygon(50% 0, 62% 38%, 100% 50%, 62% 62%, 50% 100%, 38% 62%, 0 50%, 38% 38%); animation: pt-spark 0.55s cubic-bezier(0.2, 0.7, 0.3, 1) forwards; }
+@keyframes pt-spark { from { transform: rotate(var(--a)) translateY(-10px) scale(1.4); } to { transform: rotate(var(--a)) translateY(-86px) scale(0.3); opacity: 0.4; } }
+/* the flying piece, above everything */
+.pt-fly { position: fixed; z-index: 9; pointer-events: none; transform-origin: 0 0; filter: drop-shadow(0 6px 4px rgba(0, 0, 0, 0.35)); }
+.pt-fly svg { display: block; width: 100%; height: 100%; }
 
+/* the tray in the thumb zone: three pieces in a row, four in a 2 × 2 grid, so a piece is close to the hole's size */
+.play[data-game="patch"] .pad.pt-tray { grid-auto-flow: column; grid-auto-columns: 1fr; gap: 10px; }
+.play[data-game="patch"] .pad.pt-tray.pt-four { grid-auto-flow: row; grid-template-columns: 1fr 1fr; }
+.play[data-game="patch"] .pt-tray .btn { min-height: 0; height: clamp(96px, calc(22.4dvh - 50px), 124px); padding: 3px 3px 11px; border-radius: 16px; clip-path: none;
+  box-shadow: inset 0 0 0 3px #2a1d48, inset 0 -9px 0 var(--edge), inset 0 5px 0 rgba(255, 255, 255, 0.7);
+  transition: transform 90ms ease-out, box-shadow 90ms ease-out; }
+.play[data-game="patch"] .pt-tray .btn svg { width: 100%; height: 100%; display: block; transition: transform 0.15s ease-out, opacity 0.1s; }
+.play[data-game="patch"] .pt-tray .btn.press { transform: translateY(4px);
+  box-shadow: inset 0 0 0 3px #2a1d48, inset 0 -5px 0 var(--edge), inset 0 3px 0 rgba(255, 255, 255, 0.5); }
+.play[data-game="patch"] .pt-tray .btn:disabled { opacity: 1; }
+.play[data-game="patch"] .pt-tray .btn.pt-gone svg { opacity: 0; transform: scale(0.6); }
+.play[data-game="patch"] .pt-tray .btn.pt-hint { animation: pt-hint 0.5s cubic-bezier(0.3, 1.6, 0.5, 1);
+  box-shadow: inset 0 0 0 3px #2a1d48, inset 0 0 0 7px #46e08a, inset 0 -9px 0 var(--edge); }
+@keyframes pt-hint { 40% { transform: scale(1.1); } }
