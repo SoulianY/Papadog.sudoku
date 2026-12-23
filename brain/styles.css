@@ -357,9 +357,13 @@ papadog-podium { color: #fff; }
 .q.ask { display: flex; align-items: center; gap: 6px; }
 
 /* 블록 덜기 */
-.stacks { display: flex; gap: 6px; align-items: flex-end; justify-content: center; }
+.stacks { display: flex; gap: var(--g, 6px); align-items: flex-end; justify-content: center; }
 .stack { display: flex; flex-direction: column-reverse; box-shadow: 0 3px 0 #4b557f; }
-.stack i { border-radius: 6px; width: var(--s); height: var(--s); box-shadow: inset 0 -3px 0 rgba(0, 0, 0, 0.28), inset 0 3px 0 rgba(255, 255, 255, 0.35); cursor: pointer; }
+.stack i { border-radius: 6px; width: var(--s); height: var(--s); box-shadow: inset 0 -3px 0 rgba(0, 0, 0, 0.28), inset 0 3px 0 rgba(255, 255, 255, 0.35); cursor: pointer; position: relative; }
+.stack i::before { content: ''; position: absolute; inset: 0 calc(var(--g) / -2); }
+.stack.drop-bad { animation: drop-shake 0.4s ease; box-shadow: 0 0 0 3px var(--danger), 0 0 14px var(--danger); border-radius: 6px; }
+.tilebox.drop-done { box-shadow: inset 0 -3px 0 #141a33, inset 0 3px 0 #2c3766, 0 0 0 3px var(--ok), 0 0 14px var(--ok); }
+@keyframes drop-shake { 20% { translate: -6px 0; } 45% { translate: 5px 0; } 70% { translate: -3px 0; } }
 
 /* 주제 골라 담기 */
 .fall { overflow: hidden; }
