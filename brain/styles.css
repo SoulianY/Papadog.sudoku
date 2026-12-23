@@ -405,6 +405,11 @@ papadog-podium { color: #fff; }
 @keyframes rail-shake { 20%, 60% { translate: -6px 0; } 40%, 80% { translate: 6px 0; } }
 .rail-ghost { position: fixed; left: 0; top: 0; z-index: 9; pointer-events: none; opacity: 0.9; filter: drop-shadow(0 10px 10px rgba(0, 0, 0, 0.45)); }
 .rail-ghost img { display: block; width: 100%; height: 100%; border-radius: 6px; box-shadow: 0 0 0 2px var(--gold); }
+/* six tray pieces on a 320px phone: widen the row a little past the page margin, tighten gaps and shrink the picture so all six fit at 48px+ */
+@media (max-width: 359px) {
+  .play[data-game="rail"] .pad:has(> .btn.rp:nth-child(6)) { margin-inline: -10px; gap: 4px; grid-auto-columns: minmax(0, 1fr); }
+  .play[data-game="rail"] .pad:has(> .btn.rp:nth-child(6)) .btn.rp img { width: 42px; height: 42px; }
+}
 .pad.rail-nudge { animation: rail-nudge 0.4s ease-out; }
 @keyframes rail-nudge { 30% { translate: 0 -8px; } 60% { translate: 0 2px; } }
 
