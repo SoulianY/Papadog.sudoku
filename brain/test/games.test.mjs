@@ -81,10 +81,12 @@ test('거꾸로 따라쟁이: the answer is the sequence reversed, no picture tw
   m.seq.forEach((id, i) => assert.ok(m.pool.includes(id) && (i === 0 || id !== m.seq[i - 1])));
 }));
 
-test('창밖 얼굴: one right answer', () => each(faces, (m) => {
-  assert.ok(uniq(m.seen));
-  if (m.kind === 'seen') assert.equal(m.choices.filter((f) => m.seen.some((s) => sameFace(s, f))).length, 1);
-  else { assert.ok(uniq(m.choices) && m.choices.includes(m.answer)); assert.equal(m.seen.filter((f) => f[m.feat] !== 0).length, m.answer); }
+test('창밖 얼굴: exactly one montage card fits the question', () => each(faces, (m, level) => {
+  assert.ok(uniq(m.seen) && uniq(m.choices));
+  assert.equal(m.choices.length, level >= 6 ? 4 : 3);
+  const fits = (f) => m.seen.some((s) => sameFace(s, f)) && (m.kind === 'seen' || f[m.feat] !== 0);
+  assert.deepEqual(m.choices.filter(fits), [m.answer]);
+  if (m.kind === 'cond') assert.ok(m.choices.filter((f) => f[m.feat] !== 0).length >= 2); // the feature alone does not give it away
 }));
 
 test('카드 속 동물: the asked animal is on exactly one card', () => each(hide, (m) => assert.equal(m.cards.filter((c) => c === m.target).length, 1)));
