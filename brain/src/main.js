@@ -79,6 +79,8 @@ function setup(g) {
   view.score.textContent = '0';
   view.combo.textContent = '';
   view.time.textContent = `0:${DURATION}`;
+  view.bar.style.setProperty('--t', 1);
+  view.bar.classList.remove('low');
 }
 
 // A number that counts up from 0 (results feel earned).
