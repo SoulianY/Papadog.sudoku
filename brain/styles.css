@@ -396,7 +396,28 @@ papadog-podium { color: #fff; }
 .sort-bin.sort-bump { animation: sort-land 0.32s cubic-bezier(.3, 1.6, .5, 1); }
 
 /* 블록 세기 */
-.btn.turn { min-height: 52px; padding: 4px 16px 12px; flex-shrink: 0; font-size: 17px; }
+.play[data-game="cube"] .cube-view { min-height: 72px; touch-action: none; cursor: grab; }
+/* the dial: a framed track like the stage meter, a slab knob (56px) to drag; tap or drag anywhere on it */
+.cube-dial { --p: 0.5; position: relative; flex-shrink: 0; width: min(100%, 320px); height: 56px; touch-action: none; cursor: ew-resize; }
+.cube-track { position: absolute; left: 10px; right: 10px; top: 50%; height: 16px; margin-top: -8px; border-radius: 999px;
+  background: repeating-linear-gradient(90deg, rgba(85, 227, 255, 0.35) 0 2px, transparent 2px 22px) 9px 4px / calc(100% - 18px) 8px no-repeat, #0c1030;
+  box-shadow: inset 0 0 0 2px var(--frame), 0 0 0 2px var(--line); }
+.cube-knob { --face: #2a8fd0; --edge: #123e6c; position: absolute; top: 0; left: calc(var(--p) * (100% - 56px)); width: 56px; height: 56px; display: grid; place-items: center; padding-bottom: 5px;
+  border-radius: 50%; background: linear-gradient(rgba(255, 255, 255, 0.18), transparent 45%), var(--face);
+  box-shadow: inset 0 0 0 2px var(--neon), inset 0 -5px 0 var(--edge), 0 0 0 2px var(--line), 0 0 12px rgba(85, 227, 255, 0.55); }
+.cube-knob svg { width: 32px; height: 32px; }
+.cube-dial:active .cube-knob { padding-bottom: 2px; box-shadow: inset 0 0 0 2px var(--neon), inset 0 -2px 0 var(--edge), 0 0 0 2px var(--line), 0 0 12px rgba(85, 227, 255, 0.55); }
+.cube-dial.idle .cube-knob { animation: cube-nudge 1.4s ease-in-out 0.8s infinite; }
+@keyframes cube-nudge { 0%, 100% { transform: none; } 30% { transform: translateX(-10px) rotate(-25deg); } 60% { transform: translateX(10px) rotate(25deg); } }
+/* same-shape answers: the model on each card */
+.play[data-game="cube"] .pad .btn.cube-card { min-height: 66px; padding: 2px 4px 8px; }
+.play[data-game="cube"] .btn.cube-card svg { width: 100%; height: 56px; }
+/* short screens (320×568): smaller cards so the model and the whole dial still fit in the panel */
+@media (max-height: 600px) {
+  .play[data-game="cube"] .cube-view { min-height: 60px; }
+  .play[data-game="cube"] .pad .btn.cube-card { min-height: 50px; }
+  .play[data-game="cube"] .btn.cube-card svg { height: 40px; }
+}
 
 /* 저울 추리 */
 .scales { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px 24px; width: 100%; padding: 0 6px; }
