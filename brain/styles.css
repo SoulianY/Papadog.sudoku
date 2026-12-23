@@ -251,6 +251,25 @@ papadog-podium { color: #fff; }
 .dark { overflow: hidden; touch-action: none; box-shadow: inset 0 0 0 3px #2f5a3a;
   background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 60 70'%3E%3Cg stroke-linejoin='round' stroke-width='3'%3E%3Cpath d='M16 6l9 12h-4l8 11h-4l9 13H4l9-13H9l8-11h-4z' fill='%23163322' stroke='%23163322'/%3E%3Crect x='14' y='42' width='5' height='8' rx='1' fill='%23112a1b'/%3E%3Cpath d='M46 38l7 9h-3l6 8h-3l7 10H36l7-10h-3l6-8h-3z' fill='%23193a27' stroke='%23193a27'/%3E%3C/g%3E%3C/svg%3E") 0 0 / 120px 140px, #22472f; }
 .lamp { position: absolute; inset: 0; pointer-events: none; }
+.dark { --lx: 50%; --ly: 50%; --dark-r: 60px; }
+.lamp { transition: opacity 0.3s ease-out; }
+/* outside the light: the same round shadow with blinking eyes for every animal */
+.dark-night { position: absolute; inset: 0; z-index: 2; pointer-events: none; transition: opacity 0.3s ease-out;
+  -webkit-mask-image: radial-gradient(circle at var(--lx) var(--ly), transparent var(--dark-r), #000 calc(var(--dark-r) + 1px));
+  mask-image: radial-gradient(circle at var(--lx) var(--ly), transparent var(--dark-r), #000 calc(var(--dark-r) + 1px)); }
+.dark-shade { width: 34px; height: 34px; filter: blur(0.5px); }
+.dark-shade svg { display: block; }
+.dark-eyes { transform-box: fill-box; transform-origin: center; animation: dark-blink 4s var(--blink, 0s) infinite; }
+@keyframes dark-blink { 0%, 93%, 100% { transform: none; } 96% { transform: scaleY(0.1); } }
+/* answered: the whole forest lights up, the counts show on the buttons */
+.dark.dark-open .lamp, .dark.dark-open .dark-night { opacity: 0; }
+.play[data-game="dark"] .pad .btn .dark-cnt { position: absolute; right: 5px; top: 5px; padding: 1px 7px; border-radius: 10px; font: 800 15px G; font-style: normal;
+  color: #fff; background: rgba(8, 10, 30, 0.7); font-variant-numeric: tabular-nums; animation: dark-pop 0.3s cubic-bezier(0.3, 1.6, 0.5, 1); }
+.play[data-game="dark"] .pad .btn.dark-ans { --frame: var(--gold); box-shadow: inset 0 0 0 3px var(--gold), inset 0 -6px 0 var(--edge), 0 0 14px rgba(255, 201, 60, 0.7); }
+.play[data-game="dark"] .pad .btn.dark-ans .dark-cnt { background: var(--gold); color: var(--line); }
+.play[data-game="dark"] .pad .btn.dark-bad { box-shadow: inset 0 0 0 3px var(--danger), inset 0 -6px 0 var(--edge), 0 0 14px rgba(255, 91, 91, 0.6); animation: dark-shake 0.36s ease-out; }
+@keyframes dark-pop { from { scale: 0.6; } }
+@keyframes dark-shake { 20%, 60% { translate: -6px 0; } 40%, 80% { translate: 6px 0; } }
 
 /* 흐림 탐정 */
 .blur-box { flex: 0 1 220px; min-height: 0; aspect-ratio: 1; overflow: hidden; display: grid; place-items: center; background: #fdf8ec; border-radius: 10px;
