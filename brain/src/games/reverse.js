@@ -1,4 +1,5 @@
-// 기억 · 거꾸로 따라쟁이: pictures (each with its own sound) appear one by one; tap them back in reverse order.
+// 기억 · 거꾸로 따라쟁이: pictures (each with its own sound) flip up one by one on a row of cards;
+// tap them back in reverse order, turning the cards over again from the right end.
 import { h, btn, tone } from '../ui.js';
 import { sprite, THINGS } from '../art.js';
 import { pick, sample, shuffle } from '../rand.js';
@@ -20,38 +21,56 @@ export default {
   line: '나온 순서를 기억했다가<br><b>거꾸로</b> 눌러!', hint: '그림마다 소리가 달라요',
   round(r) {
     const m = make(r.level, r.rng);
+    const n = m.seq.length;
     const show = h('div.tilebox.showbox');
     const q = h('div.q', {}, '잘 보고 들어!');
+    // The row of cards: each flips up in turn with its picture and sound, then back down.
+    // Answers turn them over again from the right end.
     const slots = m.seq.map(() => h('div.slotbox'));
+    const turn = (s, id, cls = '') => {
+      s.innerHTML = id ? sprite(id, 30) : '';
+      s.className = `slotbox ${cls}`;
+      void s.offsetWidth;
+      s.classList.add('rv-flip');
+    };
     r.stage.append(q, show, h('div.slots', {}, slots));
+    let phase = 'show';
+    const got = [];
     const keys = shuffle(r.rng, m.pool).map((id) => {
       const b = btn(sprite(id, 46), () => {
-        if (!r.live || keys[0].disabled) return;
-        const at = got.length;
+        if (!r.live || phase !== 'input') return;
+        const at = got.length, slot = n - 1 - at, ok = id === m.answer[at];
         tone(NOTES[m.pool.indexOf(id)]);
-        slots[at].innerHTML = sprite(id, 30);
         got.push(id);
-        if (id !== m.answer[at]) return r.wrong();
-        if (got.length === m.answer.length) r.right();
+        turn(slots[slot], id, ok ? 'rv-ok' : 'rv-no');
+        if (!ok) {
+          // show what the row really was while the next round loads
+          slots.forEach((s, i) => { if (i < slot) turn(s, m.seq[i], 'rv-peek'); });
+          return r.wrong();
+        }
+        if (got.length === n) return r.right();
+        slots[slot - 1].classList.add('rv-next');
       });
       b.disabled = true;
       return b;
     });
-    const got = [];
     r.pad.classList.add('grid3');
     r.pad.append(...keys);
     let i = 0;
     const next = () => {
-      if (i === m.seq.length) {
+      if (i === n) {
+        phase = 'input';
         show.innerHTML = '';
         q.innerHTML = '이제 <b>거꾸로!</b>';
+        slots[n - 1].classList.add('rv-next');
         keys.forEach((k) => { k.disabled = false; });
         return;
       }
-      const id = m.seq[i++];
+      const s = slots[i], id = m.seq[i++];
       show.innerHTML = sprite(id, 84);
+      turn(s, id, 'rv-show');
       tone(NOTES[m.pool.indexOf(id)]);
-      r.after(m.ms * 0.75, () => { show.innerHTML = ''; r.after(m.ms * 0.25, next); });
+      r.after(m.ms * 0.75, () => { show.innerHTML = ''; turn(s, null); r.after(m.ms * 0.25, next); });
     };
     r.after(350, next);
   },
