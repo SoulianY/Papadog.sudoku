@@ -7,32 +7,33 @@
 .play[data-game="sort"] .stage { justify-content: flex-start; gap: 0; }
 .play[data-game="sort"] .q { position: absolute; z-index: 3; top: 6px; left: 50%; translate: -50% 0; white-space: nowrap; padding: 7px 18px; border-radius: 999px; background: #2a1d48; box-shadow: 0 3px 0 rgba(42, 29, 72, 0.25); }
 
-.fall { align-self: stretch; flex: 1; min-height: 0; position: relative; touch-action: none; }
-.faller { position: absolute; left: 0; top: 0; width: 68px; height: 68px; display: grid; place-items: center; pointer-events: none;
+.sort-fall { align-self: stretch; flex: 1; min-height: 0; position: relative; touch-action: none; }
+.sort-faller { position: absolute; left: 0; top: 0; width: 68px; height: 68px; display: grid; place-items: center; pointer-events: none;
   background: #fffaf0; border: 3px solid #2a1d48; border-radius: 16px; box-shadow: inset 0 -5px 0 #f0e2c2, 0 5px 0 rgba(42, 29, 72, 0.22); }
-.faller .sprite { display: block; }
-.faller.picked { z-index: 4; }
-.faller .mark { position: absolute; right: -10px; top: -10px; width: 28px; height: 28px; animation: sort-mark 0.25s cubic-bezier(.3, 1.6, .5, 1); }
-.faller .mark svg { display: block; width: 100%; height: 100%; }
-.faller.bad { background: #ffe1dc; border-color: #b8281c; animation: sort-shake 0.26s ease-in-out; }
-.spark { position: absolute; width: 10px; height: 10px; border-radius: 50%; background: #ffd23f; box-shadow: 0 0 0 2px #2a1d48; pointer-events: none; z-index: 4; }
-.spark:nth-child(even) { background: #46e08a; }
-@keyframes sort-mark { from { transform: scale(0); } }
+.sort-faller .sprite { display: block; }
+.sort-faller.sort-picked { z-index: 4; }
+.sort-faller .sort-mark { position: absolute; right: -10px; top: -10px; width: 28px; height: 28px; animation: sort-pop 0.25s cubic-bezier(.3, 1.6, .5, 1); }
+.sort-faller .sort-mark svg { display: block; width: 100%; height: 100%; }
+.sort-faller.sort-bad { background: #ffe1dc; border-color: #b8281c; animation: sort-shake 0.26s ease-in-out; }
+.sort-spark { position: absolute; width: 10px; height: 10px; border-radius: 50%; background: #ffd23f; box-shadow: 0 0 0 2px #2a1d48; pointer-events: none; z-index: 4; }
+.sort-spark:nth-child(even) { background: #46e08a; }
+@keyframes sort-pop { from { transform: scale(0); } }
 @keyframes sort-shake { 25% { translate: -6px 0; } 50% { translate: 6px 0; } 75% { translate: -4px 0; } }
 
-.tray { position: relative; z-index: 3; align-self: stretch; flex-shrink: 0; display: flex; align-items: center; gap: 10px; margin: 0 2px 4px; padding: 10px 10px 12px;
+.sort-tray { position: relative; z-index: 3; align-self: stretch; flex-shrink: 0; display: flex; align-items: center; gap: 8px; margin: 0 2px 4px; padding: 10px 8px 12px;
   background: #ffe3a3; border: 3px solid #2a1d48; border-radius: 18px; box-shadow: inset 0 -6px 0 #f2c46a, 0 4px 0 rgba(42, 29, 72, 0.25); }
-.slots { flex: 1; display: grid; justify-content: center; gap: 6px; }
-.slot { position: relative; aspect-ratio: 1; max-height: 52px; display: grid; place-items: center; border-radius: 12px; background: rgba(255, 255, 255, 0.55); border: 2.5px dashed #c79a4a; }
-.slot.got, .slot.lost { border: 2.5px solid #2a1d48; animation: sort-land 0.32s cubic-bezier(.3, 1.6, .5, 1); }
-.slot.got { background: #bff0d2; }
-.slot.lost { background: #ffd2cc; }
-.slot.lost .sprite { opacity: 0.45; }
-.slot > svg:not(.sprite) { position: absolute; right: -6px; top: -6px; width: 20px; height: 20px; }
+.sort-slots { flex: 1; min-width: 0; display: grid; justify-content: center; gap: 5px; }
+.sort-slot { position: relative; min-width: 0; aspect-ratio: 1; display: grid; place-items: center; border-radius: 28%; background: rgba(255, 255, 255, 0.55); border: 2.5px dashed #c79a4a; }
+.sort-slot.sort-got, .sort-slot.sort-lost { border: 2.5px solid #2a1d48; animation: sort-land 0.32s cubic-bezier(.3, 1.6, .5, 1); }
+.sort-slot.sort-got { background: #bff0d2; }
+.sort-slot.sort-lost { background: #ffd2cc; }
+.sort-slot .sprite { width: 80%; height: 80%; }
+.sort-slot.sort-lost .sprite { opacity: 0.45; }
+.sort-slot > svg:not(.sprite) { position: absolute; right: -5px; bottom: -5px; width: 45%; height: 45%; }
 @keyframes sort-land { from { transform: scale(1.35); } }
-.bin { position: relative; width: 52px; height: 52px; flex-shrink: 0; display: grid; place-items: center; border-radius: 14px; background: #fff0ed; border: 2.5px solid #2a1d48; }
-.bin svg { width: 32px; height: 32px; }
-.bin b { position: absolute; right: -8px; top: -8px; min-width: 24px; height: 24px; padding: 0 6px; display: grid; place-items: center; border-radius: 12px;
+.sort-bin { position: relative; width: 44px; height: 44px; flex-shrink: 0; display: grid; place-items: center; border-radius: 14px; background: #fff0ed; border: 2.5px solid #2a1d48; }
+.sort-bin svg { width: 28px; height: 28px; }
+.sort-bin b { position: absolute; right: -8px; top: -8px; min-width: 24px; height: 24px; padding: 0 6px; display: grid; place-items: center; border-radius: 12px;
   font: 700 14px G; color: #fff; background: #ff5b4d; border: 2px solid #2a1d48; font-variant-numeric: tabular-nums; }
-.bin b:empty { display: none; }
-.bin.bump { animation: sort-land 0.32s cubic-bezier(.3, 1.6, .5, 1); }
+.sort-bin b:empty { display: none; }
+.sort-bin.sort-bump { animation: sort-land 0.32s cubic-bezier(.3, 1.6, .5, 1); }

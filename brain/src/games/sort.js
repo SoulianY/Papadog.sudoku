@@ -48,11 +48,11 @@ export default {
   line: '주제에 맞는 그림만<br>톡 누르거나 위로 휙!', hint: '맞는 그림을 놓쳐도 안 돼요',
   round(r) {
     const m = make(r.level, r.rng);
-    const box = h('div.fall');
-    const slots = Array.from({ length: m.fit }, () => h('i.slot'));
+    const box = h('div.sort-fall');
+    const slots = Array.from({ length: m.fit }, () => h('i.sort-slot'));
     const count = h('b');
-    const bin = h('div.bin', { html: BIN }, count);
-    const tray = h('div.tray', {}, h('div.slots', { style: { gridTemplateColumns: `repeat(${m.fit}, minmax(0, 48px))` } }, slots), bin);
+    const bin = h('div.sort-bin', { html: BIN }, count);
+    const tray = h('div.sort-tray', {}, h('div.sort-slots', { style: { gridTemplateColumns: `repeat(${m.fit}, minmax(0, 46px))` } }, slots), bin);
     r.stage.append(h('div.q', { html: `<b>${josa(m.topic.name, '을', '를')}</b> 골라!` }), box, tray);
     const W = box.clientWidth, H = box.clientHeight, S = 68, lanes = Math.max(3, Math.floor(W / 84));
     const live = [];
@@ -60,14 +60,14 @@ export default {
 
     // A slot is taken when the card is picked (or lost) and painted when it lands.
     const paint = (s, id, ok) => {
-      s.innerHTML = sprite(id, 30) + (ok ? '' : CROSS);
-      s.className = `slot ${ok ? 'got' : 'lost'}`;
+      s.innerHTML = sprite(id) + (ok ? '' : CROSS);
+      s.className = `sort-slot ${ok ? 'sort-got' : 'sort-lost'}`;
     };
     // Fly a picked card from where it is to the middle of a tray target, then run done().
     const fly = (it, to, done) => {
       const a = box.getBoundingClientRect(), t = to.getBoundingClientRect();
       const tx = t.left + t.width / 2 - a.left - S / 2, ty = t.top + t.height / 2 - a.top - S / 2;
-      it.el.classList.add('picked');
+      it.el.classList.add('sort-picked');
       it.el.animate([
         { transform: `translate(${it.x}px, ${it.y}px) rotate(${it.rot}deg) scale(1)` },
         { transform: `translate(${it.x}px, ${it.y - 26}px) rotate(0deg) scale(1.18)`, offset: 0.3 },
@@ -78,7 +78,7 @@ export default {
     const burst = (it) => {
       for (let i = 0; i < 7; i++) {
         const a = (i / 7) * Math.PI * 2, d = 34 + int(r.rng, 0, 14);
-        const p = h('i.spark', { style: { left: `${it.x + S / 2}px`, top: `${it.y + S / 2}px` } });
+        const p = h('i.sort-spark', { style: { left: `${it.x + S / 2}px`, top: `${it.y + S / 2}px` } });
         box.append(p);
         p.animate([{ transform: 'translate(-50%, -50%) scale(1)', opacity: 1 },
           { transform: `translate(calc(-50% + ${Math.cos(a) * d}px), calc(-50% + ${Math.sin(a) * d}px)) scale(0.3)`, opacity: 0 }],
@@ -88,7 +88,7 @@ export default {
     const choose = (it) => {
       if (!r.live || it.gone) return;
       it.gone = true;
-      it.el.insertAdjacentHTML('beforeend', `<span class="mark">${it.ok ? CHECK : CROSS}</span>`);
+      it.el.insertAdjacentHTML('beforeend', `<span class="sort-mark">${it.ok ? CHECK : CROSS}</span>`);
       if (it.ok) {
         r.hit(0.35);
         burst(it);
@@ -96,8 +96,8 @@ export default {
         fly(it, s, () => paint(s, it.id, true));
       } else {
         r.miss();
-        it.el.classList.add('bad');
-        r.after(260, () => fly(it, bin, () => { count.textContent = ++wrong; bin.classList.remove('bump'); void bin.offsetWidth; bin.classList.add('bump'); }));
+        it.el.classList.add('sort-bad');
+        r.after(260, () => fly(it, bin, () => { count.textContent = ++wrong; bin.classList.remove('sort-bump'); void bin.offsetWidth; bin.classList.add('sort-bump'); }));
       }
     };
 
@@ -135,7 +135,7 @@ export default {
 
     const spawn = () => {
       const id = m.items[made++];
-      const el = h('div.faller', { html: sprite(id, 52) });
+      const el = h('div.sort-faller', { html: sprite(id, 52) });
       const it = { id, el, x: (int(r.rng, 0, lanes - 1) + 0.5) * (W / lanes) - S / 2, y: -S - 12, rot: 0,
         sway: int(r.rng, 0, 628) / 100, ok: m.topic.ids.includes(id) };
       box.append(el);
