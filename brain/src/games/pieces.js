@@ -244,7 +244,7 @@ export default {
         ghost.classList.remove('pz-on');
         if (!drag.moved) { // tap: turn it, in place if it still fits there
           p.cells = turn(p.cells);
-          if (p.at && !fits(p, ...p.at)) p.at = null;
+          if (p.at && !fits(p, ...p.at)) { p.at = null; board.classList.remove('pz-bad'); }
           pop(paint(p), [{ transform: 'rotate(-90deg)' }, { transform: 'none' }], 240);
           drag = null;
           layout();
