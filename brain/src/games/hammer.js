@@ -4,6 +4,8 @@ import { int, sample } from '../rand.js';
 
 const BLOCK = ['#ec4a32', '#3a6fe0', '#f2b21b', '#58c561', '#b44be8'];
 const INK = { '#f2b21b': '#5a3a00' };
+// A zigzag tower: each floor sits a little left or right of the one below (top floor first).
+export const SHIFT = [-10, 9, -4, 10, -8, 5, -10];
 
 export function make(level, rng) {
   const n = Math.min(7, 3 + Math.floor(level / 2));
@@ -21,16 +23,28 @@ export default {
     const m = make(r.level, r.rng);
     const left = new Set(m.nums.map((_, i) => i));
     const sum = () => [...left].reduce((s, i) => s + m.nums[i], 0);
-    const tower = h('div.tower', {}, m.nums.map((v, i) => {
-      const el = h('div.nblock', { style: { '--b': BLOCK[v % BLOCK.length], color: INK[BLOCK[v % BLOCK.length]] ?? '#fff' } }, String(v));
-      onTap(el, () => {
-        if (!r.live || !left.has(i)) return;
-        left.delete(i);
-        el.classList.add('gone');
-        const s = sum();
-        if (s === m.target) r.right(); else if (s < m.target || !left.size) r.wrong();
-      });
-      return el;
+    const hammer = h('i.hm-hammer');
+    const blocks = m.nums.map((v, i) => h('div.nblock', {
+      style: { '--b': BLOCK[v % BLOCK.length], '--x': `${SHIFT[i]}px`, color: INK[BLOCK[v % BLOCK.length]] ?? '#fff' },
+    }, String(v)));
+    const tower = h('div.tower', {}, blocks, hammer);
+    // The hammer moves beside the tapped block and swings into it; the block squashes and is gone.
+    const smash = (el) => {
+      const t = tower.getBoundingClientRect(), b = el.getBoundingClientRect();
+      hammer.style.left = `${b.right - t.left + 4}px`;
+      hammer.style.top = `${b.top - t.top + b.height / 2 - 12}px`;
+      hammer.style.bottom = 'auto';
+      hammer.animate([{ rotate: '0deg' }, { rotate: '-38deg', offset: 0.35 }, { rotate: '0deg' }], { duration: 260, easing: 'ease-out' })
+        .onfinish = () => Object.assign(hammer.style, { top: '', bottom: '', left: '' }); // back to its spot by the tower's foot
+      el.animate([{ transform: 'none' }, { transform: 'none', offset: 0.3 }, { transform: 'scale(1.1, .6)', opacity: 0.6 }], { duration: 160, fill: 'forwards' })
+        .onfinish = () => el.classList.add('gone');
+    };
+    blocks.forEach((el, i) => onTap(el, () => {
+      if (!r.live || !left.has(i)) return;
+      left.delete(i);
+      smash(el);
+      const s = sum();
+      if (s === m.target) r.right(); else if (s < m.target || !left.size) r.wrong();
     }));
     r.stage.append(h('div.q', {}, '합이 이 수가 되게!'), h('div.big', {}, String(m.target)), tower);
   },
