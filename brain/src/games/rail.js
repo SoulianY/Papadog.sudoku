@@ -1,5 +1,5 @@
 // 지각 · 기찻길 잇기: fill the gaps in the track with the right pieces so the train gets from 출발 to 도착.
-import { h, onTap, btn } from '../ui.js';
+import { h, onTap } from '../ui.js';
 import { int, shuffle, pick } from '../rand.js';
 
 const STEP = { n: [0, -1], e: [1, 0], s: [0, 1], w: [-1, 0] };
@@ -51,18 +51,54 @@ const card = (piece) => `<img src="img/s/rail-${TURN[piece][0]}.png" alt="" drag
 export default {
   id: 'rail', cat: 'perception', name: '기찻길 잇기', who: 'raccoon',
   thumb: '<img src="img/s/rail-es.png" alt="">',
-  desc: '빈 칸에 맞는 선로를 놓아 기찻길 잇기',
-  line: '아래에서 선로를 고르고<br>빈 칸을 톡!', hint: '선로 끝이 이웃 칸과 이어져야 해요',
+  desc: '빈 칸에 맞는 선로를 끌어 놓아 기찻길 잇기',
+  line: '아래 선로를 끌어다<br>빈 칸에 놓아요', hint: '선로 끝이 이웃 칸과 이어져야 해요',
   round(r) {
     const m = make(r.level, r.rng);
-    let held = null, left = m.gaps.length;
+    let held = null, drag = null, left = m.gaps.length;
+    // A tray piece is picked on touch; dragged onto a gap it is placed there, tapped it stays picked for a tap on a gap.
     const tray = m.tray.map((p) => {
-      const b = btn(card(p), () => { tray.forEach((t) => t.classList.remove('sel')); b.classList.add('sel'); held = b; }, 'rp');
+      const b = h('button.btn.rp', { type: 'button', html: card(p) });
       b.dataset.piece = p;
+      b.addEventListener('pointerdown', (e) => {
+        e.preventDefault();
+        if (!r.live || b.disabled) return;
+        try { b.setPointerCapture(e.pointerId); } catch {}
+        tray.forEach((t) => t.classList.toggle('sel', t === b));
+        held = b;
+        drag = { b, x: e.clientX, y: e.clientY, ghost: null };
+      });
+      b.addEventListener('pointermove', (e) => {
+        if (drag?.b !== b || !r.live) return;
+        if (!drag.ghost) {
+          if (Math.hypot(e.clientX - drag.x, e.clientY - drag.y) < 8) return;
+          drag.ghost = h('div.rail-ghost', { html: card(p), style: { width: `${cs}px`, height: `${cs}px` } });
+          r.stage.append(drag.ghost);
+          b.classList.add('lifted');
+        }
+        // The piece floats above the finger so it stays in sight.
+        drag.gx = e.clientX; drag.gy = e.clientY - cs * 0.6;
+        drag.ghost.style.transform = `translate(${drag.gx - cs / 2}px, ${drag.gy - cs / 2}px)`;
+        const g = gapAt(drag.gx, drag.gy);
+        gapEls.forEach((_, el) => el.classList.toggle('over', el === g));
+      });
+      const up = () => {
+        if (drag?.b !== b) return;
+        const { ghost, gx, gy } = drag;
+        drag = null;
+        if (!ghost) return;
+        b.classList.remove('lifted');
+        gapEls.forEach((_, el) => el.classList.remove('over'));
+        ghost.remove();
+        const g = r.live && gapAt(gx, gy);
+        if (g) place(gapEls.get(g), g);
+      };
+      b.addEventListener('pointerup', up);
+      b.addEventListener('pointercancel', up);
       return b;
     });
     r.pad.append(...tray);
-    const q = h('div.q', {}, '선로를 골라 빈 칸에 톡!');
+    const q = h('div.q', {}, '선로를 끌어 빈 칸에!');
     r.stage.append(q);
     const W = r.stage.clientWidth, H = r.stage.clientHeight - q.offsetHeight - 12;
     const cs = Math.floor(Math.min(W / m.cols, H / (m.rows + 2), 58));
@@ -71,21 +107,45 @@ export default {
     // The train waits above the start; the goal flags stand below the end.
     const sign = (col, pic) => Array.from({ length: m.cols }, (_, x) => h('div.sign', { html: x === col ? `<img src="img/s/${pic}.png" alt="${pic === 'train' ? '출발' : '도착'}">` : '' }));
     map.append(...sign(m.start, 'train'));
-    const cells = new Map();
+    const cells = new Map(), gapEls = new Map();
     for (let y = 0; y < m.rows; y++) for (let x = 0; x < m.cols; x++) {
       const c = at(x, y), gap = m.gaps.includes(c);
       const el = h(`div.rail${gap ? '.gap' : c ? '' : '.grass'}`, { html: c && !gap ? tile(c.piece) : '' });
       if (c) cells.set(c, el);
-      if (gap) onTap(el, () => place(c, el));
+      if (gap) { gapEls.set(el, c); onTap(el, () => (held ? place(c, el) : nudge())); }
       map.append(el);
     }
     map.append(...sign(m.goal, 'goal'));
     r.stage.append(map);
+    // The open gap nearest a point (within three quarters of a cell).
+    function gapAt(x, y) {
+      let best = null, bd = cs * 0.75;
+      gapEls.forEach((_, el) => {
+        if (!el.classList.contains('gap')) return;
+        const b = el.getBoundingClientRect(), d = Math.hypot(x - (b.left + b.width / 2), y - (b.top + b.height / 2));
+        if (d < bd) { best = el; bd = d; }
+      });
+      return best;
+    }
+    // A tap on a gap with nothing picked: the tray hops to show where the pieces are.
+    function nudge() {
+      r.pad.classList.remove('rail-nudge');
+      void r.pad.offsetWidth;
+      r.pad.classList.add('rail-nudge');
+    }
     function place(c, el) {
       if (!r.live || !held || !el.classList.contains('gap')) return;
-      if (held.dataset.piece !== c.piece) return r.wrong();
+      const b = held;
       el.classList.remove('gap');
+      if (b.dataset.piece !== c.piece) {
+        // The wrong piece lands in the gap, flashes red and shakes.
+        el.innerHTML = tile(b.dataset.piece);
+        el.classList.add('bad');
+        b.classList.add('shake');
+        return r.wrong();
+      }
       el.innerHTML = tile(c.piece);
+      el.classList.add('snap');
       held.disabled = true;
       held.classList.remove('sel');
       held = null;
