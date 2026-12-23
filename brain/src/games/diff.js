@@ -16,17 +16,31 @@ export function make(level, rng) {
   return { cols, rows, a, b, diffs, jitter };
 }
 
-// Tap areas: each cell is a square of cs px, moved with its jitter (the picture sits inside it), and reaches
-// PAD px beyond — further on small cells, so every area is at least MIN px across.
+// Tap areas: each cell is a square of cs px, moved with its jitter, holding its picture (a square of
+// picSize(cs) px in the middle). A tap on a picture is that cell: right if it is a difference, wrong if not.
+// Off every picture (background and gaps) a tap takes the difference whose cell reaches it: PAD px beyond
+// the cell — further on small cells, so every area is at least MIN px across — but never onto another picture.
 export const PAD = 6, MIN = 48;
 export const reach = (cs) => Math.max(PAD, (MIN - cs) / 2);
+export const picSize = (cs) => Math.floor(cs * 0.72);
 export function cellBox(m, i, cs) {
   const x = (i % m.cols) * cs + (m.jitter[i][0] * cs) / 100, y = Math.floor(i / m.cols) * cs + (m.jitter[i][1] * cs) / 100;
   return [x, y, x + cs, y + cs];
 }
-// The difference a tap at (x, y) px from the grid's top-left lands on: one whose area holds it,
-// unfound ones first, then the one it is most inside, then the nearest centre; -1 if none.
+export function picBox(m, i, cs) {
+  const [l, t, r, b] = cellBox(m, i, cs), o = (cs - picSize(cs)) / 2;
+  return [l + o, t + o, r - o, b - o];
+}
+const hasPic = (m, i) => m.diffs.includes(i) || m.a[i] != null || m.b[i] != null;
+// The difference a tap at (x, y) px from the grid's top-left lands on; -1 for a wrong tap.
+// On a picture: that cell. Off pictures: a difference whose area holds it, unfound ones first,
+// then the one it is most inside, then the nearest centre.
 export function hitAt(m, x, y, cs, found = new Set()) {
+  for (let i = 0; i < m.a.length; i++) {
+    if (!hasPic(m, i)) continue;
+    const [l, t, r, b] = picBox(m, i, cs);
+    if (x >= l && x <= r && y >= t && y <= b) return m.diffs.includes(i) ? i : -1;
+  }
   const pad = reach(cs);
   let best = -1, key = Infinity;
   for (const i of m.diffs) {
@@ -47,7 +61,7 @@ export default {
   round(r) {
     const m = make(r.level, r.rng);
     const ch = Math.floor((r.stage.clientHeight - 80) / (2 * m.rows)), cw = Math.floor((r.stage.clientWidth - 24) / m.cols);
-    const cs = Math.min(ch, cw, 64), sz = Math.floor(cs * 0.72);
+    const cs = Math.min(ch, cw, 64), sz = picSize(cs);
     const left = h('div.q', {});
     const found = new Set();
     const count = () => { left.innerHTML = `다른 곳 <b>${m.diffs.length - found.size}</b>개 남음`; };
