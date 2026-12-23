@@ -1,0 +1,10 @@
+/* 기찻길 잇기 */
+.rails { display: grid; }
+.rail { background: #5c8f3a; box-shadow: inset 0 0 0 1px rgba(0, 0, 0, 0.12); }
+.rail.grass { background: radial-gradient(circle at 30% 40%, #79b04f 3px, transparent 4px), radial-gradient(circle at 70% 70%, #79b04f 3px, transparent 4px), #4f7f31; }
+.rail.gap { background: #1c2446; outline: 3px dashed var(--gold); outline-offset: -5px; cursor: pointer; }
+.rail.lit { background: #e7c94a; }
+.sign { display: grid; place-items: center; }
+.sign b { padding: 4px 8px; font: 700 14px G; color: #fff; background: #ec4a32; }
+.btn.rp { min-height: 64px; }
+.btn.rp svg { width: 48px; height: 48px; }

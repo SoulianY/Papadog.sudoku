@@ -1,0 +1,17 @@
+/* 두더지 짝꿍 */
+.holes { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px 12px; width: 100%; max-width: 330px; }
+.hole { position: relative; height: 104px; overflow: hidden; }
+.hole::before, .hole::after { content: ''; position: absolute; left: 4px; right: 4px; bottom: 0; height: 28px; border-radius: 50%; }
+.hole::before { background: #070512; box-shadow: inset 0 5px 0 #000; }
+.hole::after { background: #8a5a32; clip-path: inset(50% 0 0 0); z-index: 2; box-shadow: inset 0 -4px 0 #4a2d18; }
+.mole { position: absolute; left: 50%; bottom: 14px; width: 66px; display: flex; flex-direction: column; align-items: center; z-index: 1;
+  transform: translate(-50%, 140%); transition: transform 0.12s steps(3); }
+.hole.up .mole { transform: translate(-50%, 0); }
+.mole-item { padding: 3px; background: #fdf8ec; box-shadow: inset -2px -2px 0 #d8ccb0; }
+.mole-head { width: 52px; height: 34px; margin-top: -2px; border-radius: 22px 22px 4px 4px; background:
+  radial-gradient(circle at 34% 45%, #1d1020 3px, transparent 4px), radial-gradient(circle at 66% 45%, #1d1020 3px, transparent 4px),
+  radial-gradient(ellipse at 50% 72%, #ff9ec0 5px, transparent 6px), #8a5a3a; box-shadow: inset -4px -3px 0 #5e3a22; }
+.hole.good .mole-item { background: #b9f5cf; }
+.hole.bad .mole-item { background: #ffb3aa; }
+.play[data-game="mole"] .panel {
+  background: linear-gradient(#8fd3f7 0 16%, transparent 16%), radial-gradient(circle at 20% 60%, #79c24f 2px, transparent 3px) 0 0 / 28px 22px, #5aa83a; }

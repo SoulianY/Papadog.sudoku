@@ -1,0 +1,21 @@
+/* Each minigame keeps its own look here; loaded after styles.css so a game can override the shared frame. */
+@import url(mole.css);
+@import url(dark.css);
+@import url(blur.css);
+@import url(pieces.css);
+@import url(cage.css);
+@import url(reverse.css);
+@import url(faces.css);
+@import url(hide.css);
+@import url(drop.css);
+@import url(sort.css);
+@import url(cube.css);
+@import url(scale.css);
+@import url(balloon.css);
+@import url(hammer.css);
+@import url(balls.css);
+@import url(clock.css);
+@import url(rail.css);
+@import url(patch.css);
+@import url(diff.css);
+@import url(topview.css);

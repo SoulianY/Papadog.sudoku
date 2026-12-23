@@ -1,0 +1,4 @@
+/* 흐림 탐정 */
+.blur-box { width: 210px; height: 210px; overflow: hidden; display: grid; place-items: center; background: #fdf8ec; border-radius: 12px;
+  box-shadow: 0 0 0 5px #f4c542, 0 0 0 8px #9a6a05, 0 0 0 10px #1a1030; }
+.blur-pic { transition: filter 0.25s, transform 0.25s; }

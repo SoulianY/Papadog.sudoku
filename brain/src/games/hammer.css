@@ -1,0 +1,12 @@
+/* 덧셈 망치 */
+.tower { position: relative; display: flex; flex-direction: column; gap: 3px; align-items: center; }
+.play[data-game="hammer"] .stage { bottom: 64px; }
+.play[data-game="hammer"] .stage { justify-content: flex-end; bottom: 60px; }
+.tower::after { content: ''; position: absolute; left: 100%; bottom: 0; width: 48px; height: 56px; margin-left: 10px;
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 14' shape-rendering='crispEdges'%3E%3Cpath d='M1 0h10v5h-3v9h-4v-9h-3z' fill='%231a1030'/%3E%3Cpath d='M2 1h8v3h-8z' fill='%239aa0b6'/%3E%3Cpath d='M2 1h8v1h-8z' fill='%23d6dae6'/%3E%3Cpath d='M5 5h2v8h-2z' fill='%23a8744a'/%3E%3C/svg%3E") 0 0 / 100% 100% no-repeat; }
+.nblock { width: 140px; height: 36px; display: grid; place-items: center; font: 700 22px G; background: var(--b); cursor: pointer;
+  text-shadow: 2px 2px 0 rgba(0, 0, 0, 0.3); box-shadow: inset -4px -4px 0 rgba(0, 0, 0, 0.3), inset 4px 4px 0 rgba(255, 255, 255, 0.35); }
+.nblock.gone { display: none; }
+.play[data-game="hammer"] .panel {
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 7' shape-rendering='crispEdges'%3E%3Cpath d='M5 0h4v1h2v1h3v2h2v3h-16v-3h1v-2h2v-1h2z' fill='%23fff'/%3E%3Cpath d='M0 5h16v2h-16z' fill='%23d6ecff'/%3E%3C/svg%3E") 12% 14% / 72px 32px no-repeat, url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 7' shape-rendering='crispEdges'%3E%3Cpath d='M5 0h4v1h2v1h3v2h2v3h-16v-3h1v-2h2v-1h2z' fill='%23fff'/%3E%3Cpath d='M0 5h16v2h-16z' fill='%23d6ecff'/%3E%3C/svg%3E") 88% 44% / 96px 42px no-repeat, radial-gradient(circle, #6e4528 2px, transparent 3px) 0 100% / 22px 18px repeat-x, linear-gradient(transparent calc(100% - 64px), #7cc94f calc(100% - 64px) calc(100% - 60px), #5aa83a calc(100% - 60px) calc(100% - 52px), #8a5a3a calc(100% - 52px)), linear-gradient(#5fb8ec, #c4ecff); }
+.play[data-game="hammer"] .big { padding: 0 22px; background: #a8744a; color: #fff; box-shadow: inset -4px -4px 0 #6e4528, inset 4px 4px 0 #c9945f; text-shadow: 3px 3px 0 #4a2d18; }

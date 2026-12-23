@@ -1,0 +1,9 @@
+/* 주제 골라 담기 */
+.fall { align-self: stretch; flex: 1; min-height: 0; position: relative; }
+.faller { position: absolute; left: 0; top: 0; }
+.fall { overflow: hidden; }
+.faller { cursor: pointer; padding: 5px; background: #fdf8ec; box-shadow: inset -3px -3px 0 #d8ccb0, 0 0 0 2px #1a1030; }
+.faller.good { filter: drop-shadow(0 0 6px #46e08a); }
+.faller.bad { opacity: 0.4; }
+.play[data-game="sort"] .panel {
+  background: linear-gradient(#8fd3f7 0 16%, transparent 16%), radial-gradient(circle at 20% 60%, #79c24f 2px, transparent 3px) 0 0 / 28px 22px, #5aa83a; }

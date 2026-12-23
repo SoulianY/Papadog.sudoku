@@ -1,0 +1,9 @@
+/* 카드 속 동물 */
+.mcards { display: grid; gap: 8px; }
+.mcard { display: grid; place-items: center; background: #fdf8ec; cursor: pointer; }
+.mcard:not(.open) { background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 10 10' shape-rendering='crispEdges'%3E%3Cpath d='M4 1h2v1h1v1h1v1h1v2h-1v1h-1v1h-1v1h-2v-1h-1v-1h-1v-1h-1v-2h1v-1h1v-1h1z' fill='%23ffd23f'/%3E%3C/svg%3E") center / 46% no-repeat, #2c4a9a;
+  box-shadow: inset 0 0 0 3px #fdf8ec, inset 0 0 0 6px #2c4a9a, inset 0 0 0 7px #7fa2f0; }
+.mcard:not(.open) svg { visibility: hidden; }
+.mcard.hint { background: #b9f5cf; }
+.q.ask { display: flex; align-items: center; gap: 6px; }
+.play[data-game="hide"] .panel { background: radial-gradient(circle, rgba(255, 255, 255, 0.06) 1px, transparent 2px) 0 0 / 8px 8px, #2f7d4a; }

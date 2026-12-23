@@ -1,0 +1,6 @@
+/* 틀린 곳 찾기 */
+.scene { display: grid; padding: 4px; background: #cfe9a8; box-shadow: inset 0 0 0 3px #7fae5a; }
+.spot { position: relative; display: grid; place-items: center; cursor: pointer; }
+.spot.found::after { content: ''; position: absolute; inset: 6%; border: 3px solid #ec4a32; border-radius: 50%; }
+.spot.nope { animation: nope 0.3s steps(3); }
+@keyframes nope { 33% { translate: -4px 0; } 66% { translate: 4px 0; } }

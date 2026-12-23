@@ -1,0 +1,14 @@
+/* 빨간 공 파란 공 */
+.pour { position: relative; width: 150px; flex: 1; min-height: 0; max-height: 300px; }
+.tube { position: absolute; left: 50%; width: 40px; margin-left: -20px; top: 0; bottom: 50%; background: rgba(255, 255, 255, 0.07);
+  box-shadow: inset 3px 0 0 #9fb3e8, inset -3px 0 0 #9fb3e8; }
+.ball { position: absolute; left: 50%; top: -26px; width: 26px; height: 26px; margin-left: -13px; border-radius: 50%;
+  box-shadow: inset -4px -4px 0 rgba(0, 0, 0, 0.3), inset 4px 4px 0 rgba(255, 255, 255, 0.35); animation: drop 0.6s linear forwards; }
+.ball.r { background: #ec4a32; }
+.ball.b { background: #3a6fe0; }
+@keyframes drop { to { top: calc(100% + 40px); } }
+.pour .box { position: absolute; left: 0; right: 0; bottom: 0; height: 50%; z-index: 2; display: grid; place-items: center;
+  font: 700 48px G; color: var(--gold); background: #8a5a3a; box-shadow: inset -5px -5px 0 #5e3a22, inset 5px 5px 0 #b07a50; }
+.pad .btn.ans-r { --face: #e0402f; --edge: #7a1f14; text-shadow: 2px 2px 0 #7a1f14; }
+.pad .btn.ans-b { --face: #3a6fe0; --edge: #1d3f8f; text-shadow: 2px 2px 0 #1d3f8f; }
+.pad .btn.ans-eq { --face: #e4ddc9; --edge: #a89c7c; color: #2a2140; text-shadow: none; }

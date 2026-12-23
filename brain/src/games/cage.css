@@ -1,0 +1,13 @@
+/* 새장 셔플 */
+.cages { align-self: stretch; flex: 1; min-height: 0; position: relative; overflow: hidden; }
+.cage { position: absolute; left: 0; top: 0; }
+.cage svg { width: 100%; height: 100%; display: block; }
+.bird { position: absolute; left: 50%; top: 58%; transform: translate(-50%, -50%); display: none; }
+.cage.has .bird { display: block; }
+.rod { position: absolute; left: 0; right: 0; height: 6px; background: #6e4528; box-shadow: inset 0 -2px 0 #4a2d18, 0 2px 0 #1a1030; }
+.cage::before { content: ''; position: absolute; left: 50%; bottom: 100%; width: 4px; height: 26px; margin-left: -2px; background: repeating-linear-gradient(#6e4c12 0 4px, #e0b030 4px 8px); }
+.cloth { position: absolute; inset: -4% -6% 6%; display: none; border-radius: 40% 40% 6px 6px;
+  background: repeating-linear-gradient(90deg, #c8402e 0 10px, #e0563f 10px 20px); box-shadow: inset 0 -5px 0 #7a1f14, inset 0 6px 0 #ffd23f; }
+.cages.covered .cloth { display: block; }
+.cages.ask .cloth { box-shadow: inset 0 -5px 0 #7a1f14, inset 0 6px 0 #ffd23f, inset 0 0 0 3px #fff; }
+.play[data-game="cage"] .panel { background: repeating-linear-gradient(90deg, #e9b545 0 26px, #d39a2f 26px 28px); }
