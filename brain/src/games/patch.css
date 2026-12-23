@@ -21,9 +21,10 @@
 .pt-fly { position: fixed; z-index: 9; pointer-events: none; transform-origin: 0 0; filter: drop-shadow(0 6px 4px rgba(0, 0, 0, 0.35)); }
 .pt-fly svg { display: block; width: 100%; height: 100%; }
 
-/* the tray: one row of pieces in the thumb zone, smooth rounded cards */
+/* the tray in the thumb zone: three pieces in a row, four in a 2 × 2 grid, so a piece is close to the hole's size */
 .play[data-game="patch"] .pad.pt-tray { grid-auto-flow: column; grid-auto-columns: 1fr; gap: 10px; }
-.play[data-game="patch"] .pt-tray .btn { min-height: 0; aspect-ratio: 1; padding: 4px 4px 12px; border-radius: 16px; clip-path: none;
+.play[data-game="patch"] .pad.pt-tray.pt-four { grid-auto-flow: row; grid-template-columns: 1fr 1fr; }
+.play[data-game="patch"] .pt-tray .btn { min-height: 0; height: clamp(96px, calc(22.4dvh - 50px), 124px); padding: 3px 3px 11px; border-radius: 16px; clip-path: none;
   box-shadow: inset 0 0 0 3px #2a1d48, inset 0 -9px 0 var(--edge), inset 0 5px 0 rgba(255, 255, 255, 0.7);
   transition: transform 90ms ease-out, box-shadow 90ms ease-out; }
 .play[data-game="patch"] .pt-tray .btn svg { width: 100%; height: 100%; display: block; transition: transform 0.15s ease-out, opacity 0.1s; }

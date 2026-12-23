@@ -129,39 +129,47 @@ function inside(s, x, y) {
   }
   return hit;
 }
-function top(scene, x, y, tint) {
-  for (let i = scene.length - 1; i >= 0; i--) {
-    const s = scene[i];
-    if (s.f !== 'none' && !s.o && inside(s, x, y)) return [i, tint?.i === i ? tint.f : s.f];
-  }
-  return [-1, ''];
+function top(scene, x, y) {
+  for (let i = scene.length - 1; i >= 0; i--) if (scene[i].f !== 'none' && !scene[i].o && inside(scene[i], x, y)) return i;
+  return 0;
 }
 
-// Sample points over a piece's square, in 0–1 units, skipping the bites its blanks take out.
-// Edges go [top, right, bottom, left]: +1 tab out, -1 blank in, 0 flat.
-const GRID = Array.from({ length: 49 }, (_, i) => [(i % 7 + 0.5) / 7, (Math.floor(i / 7) + 0.5) / 7]);
-const solid = (u, v, [t, ri, b, l]) => !((t < 0 && v < 0.3 && Math.abs(u - 0.5) < 0.2) || (ri < 0 && u > 0.7 && Math.abs(v - 0.5) < 0.2)
-  || (b < 0 && v > 0.7 && Math.abs(u - 0.5) < 0.2) || (l < 0 && u < 0.3 && Math.abs(v - 0.5) < 0.2));
+// The picture is checked on a grid of 7 × 7 points per cell; mirrored points land on the same grid.
+// Edges go [top, right, bottom, left]: +1 tab out, -1 blank in, 0 flat. A piece's points skip the bites its blanks take out.
+const DOTS = Array.from({ length: 49 }, (_, i) => [i % 7, Math.floor(i / 7)]);
+const solid = (i, k, [t, ri, b, l]) => !((t < 0 && k < 2 && i > 1 && i < 5) || (ri < 0 && i > 4 && k > 1 && k < 5)
+  || (b < 0 && k > 4 && i > 1 && i < 5) || (l < 0 && i < 2 && k > 1 && k < 5));
 
 // What a choice shows: its outline and the colours inside it.
 // A choice is { e: edges, at: {x, y} cell its picture comes from, flip: mirrored?, tint: {i, f} | null }.
 const looks = new WeakMap();
 export function look(m, ch) {
-  if (looks.has(ch)) return looks.get(ch);
-  const colors = GRID.filter(([u, v]) => solid(u, v, ch.e))
-    .map(([u, v]) => top(m.scene, (ch.at.x + (ch.flip ? 1 - u : u)) * m.S, (ch.at.y + v) * m.S, ch.tint)[1]);
-  looks.set(ch, { e: ch.e.join(), colors });
+  if (!looks.has(ch)) {
+    const G = m.n * 7, colors = DOTS.filter(([i, k]) => solid(i, k, ch.e)).map(([i, k]) => {
+      const s = m.dots[(ch.at.y * 7 + k) * G + ch.at.x * 7 + (ch.flip ? 6 - i : i)];
+      return ch.tint?.i === s ? ch.tint.f : m.scene[s].f;
+    });
+    looks.set(ch, { e: ch.e.join(), colors });
+  }
   return looks.get(ch);
 }
-// How many sample points differ (Infinity when the outlines differ).
+// How many points differ (Infinity when the outlines differ).
 export function gap(m, a, b) {
   const A = look(m, a), B = look(m, b);
   return A.e !== B.e ? Infinity : A.colors.filter((x, i) => x !== B.colors[i]).length;
 }
-const NEAR = 3; // fewer differing points than this would read as the same piece
+export const NEAR = 8; // fewer differing points than this could read as the same piece
+// Colours far enough apart to tell at a glance (white and cream, yellow and orange are not).
+const rgb = (c) => [1, 3, 5].map((i) => parseInt(c.slice(i, i + 2), 16));
+export const far = (a, b) => Math.hypot(...rgb(a).map((v, i) => v - rgb(b)[i])) >= 140;
+// A hole worth looking at: no colour covers more than 60% of it and a third colour is more than a thin line.
+export function busy(colors) {
+  const n = Object.values(colors.reduce((o, c) => ({ ...o, [c]: (o[c] ?? 0) + 1 }), {})).sort((a, b) => b - a);
+  return n.length >= 3 && n[0] <= colors.length * 0.6 && n[2] >= 4;
+}
 
 export function make(level, rng) {
-  const n = level < 5 ? 3 : 4, S = W / n, count = level < 3 ? 3 : 4;
+  const n = level < 5 ? 3 : 4, S = W / n, G = n * 7, count = level < 3 ? 3 : 4;
   const j = (a) => (rng() * 2 - 1) * a;
   const scene = SCENES[pick(rng, SCENE_IDS)](rng, j);
   const sign = () => (rng() < 0.5 ? 1 : -1);
@@ -169,12 +177,12 @@ export function make(level, rng) {
   const hs = Array.from({ length: n }, (_, y) => Array.from({ length: n }, () => (y ? sign() : 0)));
   const vs = Array.from({ length: n }, () => Array.from({ length: n }, (_, x) => (x ? sign() : 0)));
   const edges = (x, y) => [-hs[y][x], x < n - 1 ? vs[y][x + 1] : 0, y < n - 1 ? hs[y + 1][x] : 0, -vs[y][x]];
-  const m = { n, S, scene, hs, vs };
+  const dots = Array.from({ length: G * G }, (_, i) => top(scene, ((i % G) + 0.5) * S / 7, (Math.floor(i / G) + 0.5) * S / 7));
+  const m = { n, S, scene, hs, vs, dots };
   const cells = shuffle(rng, Array.from({ length: n * n }, (_, i) => ({ x: i % n, y: Math.floor(i / n) })));
-  // The hole goes where there is something to see: at least three colours in it.
   for (const hole of cells) {
     const he = edges(hole.x, hole.y), answer = { e: he, at: hole, flip: false, tint: null };
-    if (new Set(look(m, answer).colors).size < 3) continue;
+    if (!busy(look(m, answer).colors)) continue;
     const choices = [answer];
     const add = (ch) => { if (choices.length < count && choices.every((d) => gap(m, ch, d) >= NEAR)) choices.push(ch); };
     // Same picture, wrong shape: one edge turned the other way.
@@ -186,20 +194,19 @@ export function make(level, rng) {
     const others = cells.filter((o) => o !== hole).map((o) => ({ ...answer, at: o }))
       .map((ch) => [gap(m, ch, answer), ch]).filter(([g]) => g >= NEAR).sort((a, b) => a[0] - b[0]).map(([, ch]) => ch);
     const elsewhere = level < 7 ? others.slice(Math.floor(others.length / 2)) : others;
-    // Right shape and place, one shape repainted.
-    const own = new Map();
-    for (const [u, v] of GRID.filter(([u, v]) => solid(u, v, he))) {
-      const [i] = top(scene, (hole.x + u) * S, (hole.y + v) * S);
-      if (i > 0) own.set(i, (own.get(i) ?? 0) + 1);
-    }
-    const big = [...own].filter(([, k]) => k >= 5).map(([i]) => i);
-    const tinted = big.length ? (() => { const i = pick(rng, big); return { ...answer, tint: { i, f: pick(rng, COLORS.filter((f) => f !== scene[i].f)) } }; })() : null;
+    // Right shape and place, one shape repainted in a clearly different colour. The shape must also show
+    // outside the hole (beyond the reach of its tabs), so its real colour can be read off the picture.
+    const seen = (i) => dots.filter((s, d) => s === i && (Math.abs((d % G) - hole.x * 7 - 3) > 5 || Math.abs(Math.floor(d / G) - hole.y * 7 - 3) > 5)).length;
+    const own = DOTS.filter(([i, k]) => solid(i, k, he)).map(([i, k]) => dots[(hole.y * 7 + k) * G + hole.x * 7 + i]);
+    const big = [...new Set(own)].filter((i) => i > 0 && own.filter((s) => s === i).length >= NEAR && seen(i) >= 4);
+    const paint = big.length && pick(rng, big), hues = paint ? COLORS.filter((f) => far(f, scene[paint].f)) : [];
+    const tinted = hues.length ? { ...answer, tint: { i: paint, f: pick(rng, hues) } } : null;
     const plan = level < 3 ? [elsewhere[0], wrongShape] : level < 6 ? [wrongShape, mirror, elsewhere[0]] : [mirror, tinted, level < 8 ? wrongShape : elsewhere[0]];
     for (const ch of plan) if (ch) add(ch);
     for (const ch of [...elsewhere, wrongShape, ...others]) add(ch);
     if (choices.length === count) return { ...m, hole: answer, answer, choices: shuffle(rng, choices) };
   }
-  return make(level, rng); // no cell worked (rare): draw a new picture
+  return make(level, rng); // no cell worked: draw a new picture
 }
 
 // --- drawing ---
@@ -236,8 +243,9 @@ function piece(m, ch, ox, oy, cls = '') {
     <g clip-path="url(#${id})"><g transform="${tf}">${art(m.scene, ch.tint)}</g></g>
     <path d="${d}" fill="none" stroke="${O}" stroke-width="4" stroke-linejoin="round"/></g>`;
 }
+const PAD = 0.31; // room around a piece's square for its tabs and outline, in squares
 const pieceSvg = (m, ch) => {
-  const t = m.S * 0.32;
+  const t = m.S * PAD;
   return `<svg viewBox="${-t} ${-t} ${m.S + 2 * t} ${m.S + 2 * t}">${piece(m, ch, 0, 0)}</svg>`;
 };
 function board(m) {
@@ -271,21 +279,21 @@ export default {
   line: '빈 곳에 맞는 조각은<br>어느 것일까?', hint: '구멍의 모양과 둘레 그림을 함께 보세요',
   round(rd) {
     const m = make(rd.level, rd.rng);
+    rd.pad.className = `pad pt-tray${m.choices.length > 3 ? ' pt-four' : ''}`;
+    let flyer = null, moving = false;
+    const buttons = m.choices.map((ch) => btn(pieceSvg(m, ch), (b) => choose(ch, b)));
+    rd.pad.append(...buttons); // the tray first: the picture takes the room that is left
     const size = Math.max(160, Math.min(rd.stage.clientWidth - 8, rd.stage.clientHeight - 56, 340));
     const frame = h('div.pt-board', { style: { width: `${size}px`, height: `${size}px` }, html: board(m) });
     rd.stage.append(h('div.q', {}, '빈 곳에 맞는 조각은?'), frame);
-    rd.pad.className = 'pad pt-tray';
-    let flyer = null, busy = false;
-    const buttons = m.choices.map((ch) => btn(pieceSvg(m, ch), (b) => choose(ch, b)));
-    rd.pad.append(...buttons);
 
     // The picked piece flies from the tray to the hole, then snaps in (right) or is knocked out (wrong).
     function choose(ch, b) {
-      if (busy || !rd.live) return;
-      busy = true;
+      if (moving || !rd.live) return;
+      moving = true;
       buttons.forEach((x) => (x.disabled = true));
       b.classList.add('pt-gone');
-      const pic = frame.firstElementChild, k = pic.getBoundingClientRect().width / W, t = m.S * 0.32;
+      const pic = frame.firstElementChild, k = pic.getBoundingClientRect().width / W, t = m.S * PAD;
       const from = b.firstElementChild.getBoundingClientRect(), box = pic.getBoundingClientRect();
       const to = { left: box.left + (m.hole.at.x * m.S - t) * k, top: box.top + (m.hole.at.y * m.S - t) * k, size: (m.S + 2 * t) * k };
       flyer = h('div.pt-fly', { style: { left: `${to.left}px`, top: `${to.top}px`, width: `${to.size}px`, height: `${to.size}px` }, html: pieceSvg(m, ch) });
