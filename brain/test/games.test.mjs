@@ -110,6 +110,7 @@ test('주제 골라 담기: 3–6 of the 10 pictures fit the topic, one tray slo
 }));
 
 test('블록 세기: the answer is the block count, among four different choices; turning keeps the count', () => each(cube, (m) => {
+  if (m.kind === 'shape') return; // shape rounds: brain/test/cube.test.mjs
   assert.equal(m.answer, count(m.map));
   assert.equal(count(rotate(m.map)), m.answer);
   assert.equal(m.choices.length, 4);
