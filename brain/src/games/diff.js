@@ -4,25 +4,28 @@ import { sprite, ANIMALS } from '../art.js';
 import { pick, sample } from '../rand.js';
 
 // One village scene in a 300×200 view box. Each slot is a spot that can hold one of a few drawings
-// (null = nothing there); picture B swaps the drawing in `diffs` slots. x, y is the spot's centre, r its tap radius.
+// (null = nothing there); picture B swaps the drawing in `diffs` slots. x, y is the spot's centre and
+// box [left, top, right, bottom] (around the centre) covers every drawing the slot can hold: the tap area.
 export const W = 300, H = 200;
 const ON_GRASS = ANIMALS.filter((id) => id !== 'fish');
+const SQ = (n) => [-n, -n, n, n];
 export const SLOTS = [
-  { x: 42, y: 38, r: 26, opts: ['sunY', 'sunO', null] },
-  { x: 122, y: 32, r: 26, opts: ['cloud', 'cloudS', null] },
-  { x: 252, y: 30, r: 26, opts: ['cloud', 'birds', null] },
-  { x: 178, y: 60, r: 24, opts: ['balR', 'balY', null] },
-  { x: 70, y: 92, r: 28, opts: ['treeR', 'treeA', 'treeP'] },
-  { x: 266, y: 70, r: 22, opts: ['chim', 'chimS', null] },
-  { x: 245, y: 86, r: 24, opts: ['roofR', 'roofB', 'roofG'] },
-  { x: 229, y: 118, r: 22, opts: ['winY', 'winB', null] },
-  { x: 259, y: 134, r: 22, opts: ['doorB', 'doorR', 'doorG'] },
-  { x: 116, y: 118, r: 22, opts: ['bfP', 'bfB', null] },
-  { x: 30, y: 172, r: 22, opts: ['flR', 'flY', 'flP', null] },
-  { x: 108, y: 178, r: 22, opts: ['flR', 'flY', 'flP', null] },
-  { x: 154, y: 152, r: 24, opts: ON_GRASS },
-  { x: 200, y: 174, r: 22, opts: ON_GRASS },
+  { x: 42, y: 38, box: SQ(26), opts: ['sunY', 'sunO', null] },
+  { x: 122, y: 32, box: [-32, -20, 30, 16], opts: ['cloud', 'cloudS', null] },
+  { x: 236, y: 26, box: [-32, -20, 30, 16], opts: ['cloud', 'birds', null] },
+  { x: 178, y: 60, box: [-18, -16, 18, 47], opts: ['balR', 'balY', null] },
+  { x: 70, y: 92, box: [-25, -34, 25, 22], opts: ['treeR', 'treeA', 'treeP'] },
+  { x: 266, y: 70, box: [-13, -32, 23, 19], opts: ['chim', 'chimS', null] },
+  { x: 245, y: 86, box: [-40, -23, 40, 16], opts: ['roofR', 'roofB', 'roofG'] },
+  { x: 229, y: 118, box: SQ(18), opts: ['winY', 'winB', null] },
+  { x: 259, y: 134, box: SQ(18), opts: ['doorB', 'doorR', 'doorG'] },
+  { x: 116, y: 118, box: SQ(18), opts: ['bfP', 'bfB', null] },
+  { x: 30, y: 172, box: SQ(18), opts: ['flR', 'flY', 'flP', null] },
+  { x: 108, y: 178, box: SQ(18), opts: ['flR', 'flY', 'flP', null] },
+  { x: 154, y: 152, box: SQ(22), opts: ON_GRASS },
+  { x: 200, y: 174, box: SQ(20), opts: ON_GRASS },
 ];
+export const PAD = 6; // reach beyond the box, so the smallest area is 48 units (about 50px) across
 
 export function make(level, rng) {
   const a = SLOTS.map((s) => pick(rng, s.opts));
@@ -32,14 +35,16 @@ export function make(level, rng) {
   return { a, b, diffs, flip: rng() < 0.5 };
 }
 
-// The difference a tap at (x, y) in view-box units lands on: the nearest one in reach, unfound ones first; -1 if none.
+// The difference a tap at (x, y) in view-box units lands on: one whose area it is in (or nearest to),
+// unfound ones first, then the nearest centre; -1 if none.
 export function hitAt(m, x, y, found = new Set()) {
   const ux = m.flip ? W - x : x;
   let best = -1, key = Infinity;
   for (const i of m.diffs) {
-    const d = Math.hypot(SLOTS[i].x - ux, SLOTS[i].y - y);
-    if (d > SLOTS[i].r + 4) continue;
-    const k = d + (found.has(i) ? 1000 : 0);
+    const { x: cx, y: cy, box: [l, t, r, b] } = SLOTS[i];
+    const out = Math.hypot(Math.max(cx + l - ux, 0, ux - cx - r), Math.max(cy + t - y, 0, y - cy - b));
+    if (out > PAD) continue;
+    const k = (found.has(i) ? 1e6 : 0) + out * 1000 + Math.hypot(cx - ux, cy - y);
     if (k < key) { key = k; best = i; }
   }
   return best;
@@ -78,7 +83,7 @@ const ART = {
   treeA: `${TRUNK}<circle cy="-4" r="24" fill="#5cbf4a"/>${[[-10, -10], [8, -14], [11, 4], [-6, 8], [0, -2]].map(([x, y]) => `<circle cx="${x}" cy="${y}" r="3.6" fill="#ff4b5c" stroke-width="1.5"/>`).join('')}`,
   treeP: `${TRUNK}<path d="M0-32L17-8H8L22 14H-22L-8-8H-17Z" fill="#2f9a5a"/>`,
   chim: '<rect x="-5.5" y="-10" width="11" height="28" rx="1.5" fill="#c9603a"/>',
-  chimS: '<rect x="-5.5" y="-10" width="11" height="28" rx="1.5" fill="#c9603a"/><circle cx="3" cy="-18" r="4" fill="#fff"/><circle cx="9" cy="-28" r="5.5" fill="#fff"/>',
+  chimS: '<rect x="-5.5" y="-10" width="11" height="28" rx="1.5" fill="#c9603a"/><circle cx="8" cy="-16" r="4" fill="#fff"/><circle cx="14" cy="-25" r="5.5" fill="#fff"/>',
   roofR: roof('#ec4a32'), roofB: roof('#3a6fe0'), roofG: roof('#2f9a5a'),
   winY: win('#ffe27a'), winB: win('#8fd3ff'),
   doorB: door('#b9763a'), doorR: door('#ff5b6e'), doorG: door('#5cbf4a'),
@@ -86,7 +91,7 @@ const ART = {
   flR: flower('#ff4b5c'), flY: flower('#ffd23f'), flP: flower('#a774ff'),
 };
 // Sprites (viewBox 100, stroke 4) shrink to slot size inside a group that does not pass on the scene's stroke.
-const art = (id, r) => ART[id] ?? `<g stroke="none">${sprite(id, 2 * r - 6).replace('<svg ', `<svg x="${3 - r}" y="${3 - r}" `)}</g>`;
+const art = (id, half) => ART[id] ?? `<g stroke="none">${sprite(id, 2 * half - 2).replace('<svg ', `<svg x="${1 - half}" y="${1 - half}" `)}</g>`;
 
 const BG = `<rect width="${W}" height="${H}" fill="#bfe6ff" stroke="none"/>
   <path d="M-4 118C50 96 110 98 160 114S250 102 304 110V204H-4Z" fill="#a6db7e"/>
@@ -94,7 +99,7 @@ const BG = `<rect width="${W}" height="${H}" fill="#bfe6ff" stroke="none"/>
   <rect x="215" y="96" width="60" height="54" rx="3" fill="#fff3dc"/>`;
 
 export function scene(values, flip) {
-  const items = SLOTS.map((s, i) => (values[i] ? `<g transform="translate(${s.x} ${s.y})">${art(values[i], s.r)}</g>` : '')).join('');
+  const items = SLOTS.map((s, i) => (values[i] ? `<g transform="translate(${s.x} ${s.y})">${art(values[i], s.box[2])}</g>` : '')).join('');
   return `<svg viewBox="0 0 ${W} ${H}" preserveAspectRatio="none"><g stroke="${O}" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"${flip ? ` transform="matrix(-1 0 0 1 ${W} 0)"` : ''}>${BG}${items}</g></svg>`;
 }
 
@@ -119,8 +124,8 @@ export default {
     const num = h('b', {}, m.diffs.length);
     const left = h('div.left', {}, h('span', {}, '남은 곳'), num, h('div.chips', {}, chips));
     // Effects sit on top of a picture, positioned in view-box units.
-    const at = (pic, x, y, cls, size, kids = []) => {
-      const el = h(`div.${cls}`, { style: { left: `${x * k}px`, top: `${y * k}px`, width: `${size}px`, height: `${size}px` } }, kids);
+    const at = (pic, x, y, cls, [w, ht], kids = []) => {
+      const el = h(`div.${cls}`, { style: { left: `${x * k}px`, top: `${y * k}px`, width: `${w}px`, height: `${ht}px` } }, kids);
       pic.append(el);
       return el;
     };
@@ -132,15 +137,17 @@ export default {
       const i = hitAt(m, x, y, found);
       if (i >= 0 && found.has(i)) return;
       if (i < 0) {
-        at(pic, x, y, 'miss', 34).addEventListener('animationend', (ev) => ev.target.remove());
+        at(pic, x, y, 'miss', [34, 34]).addEventListener('animationend', (ev) => ev.target.remove());
         kick(pic, 'shake');
         return r.miss();
       }
       found.add(i);
-      const cx = m.flip ? W - SLOTS[i].x : SLOTS[i].x, cy = SLOTS[i].y;
+      // the ring hugs the slot's area; the area is mirrored with the picture
+      const { x: sx, y: sy, box: [l, t, rr, b] } = SLOTS[i];
+      const mx = sx + (l + rr) / 2, cx = m.flip ? W - mx : mx, cy = sy + (t + b) / 2;
       for (const p of pics) {
-        at(p, cx, cy, 'ring', Math.round(2 * (SLOTS[i].r + 2) * k));
-        at(p, cx, cy, 'burst', 0, Array.from({ length: 8 }, (_, j) => h('i', { style: { '--a': `${j * 45 + 20}deg` } })))
+        at(p, cx, cy, 'ring', [Math.round((rr - l + 8) * k), Math.round((b - t + 8) * k)]);
+        at(p, cx, cy, 'burst', [0, 0], Array.from({ length: 8 }, (_, j) => h('i', { style: { '--a': `${j * 45 + 20}deg` } })))
           .addEventListener('animationend', (ev) => ev.target === ev.currentTarget.lastChild && ev.currentTarget.remove());
       }
       chips[found.size - 1].className = 'on';
