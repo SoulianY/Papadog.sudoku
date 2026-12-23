@@ -10,8 +10,8 @@ import { h } from './ui.js';
 
 export const DURATION = 36;
 const MARK = {
-  ok: '<svg viewBox="0 0 10 10" shape-rendering="crispEdges"><path d="M3 0h4v1h2v2h1v4h-1v2h-2v1h-4v-1h-2v-2h-1v-4h1v-2h2zM3 2v1h-1v4h1v1h4v-1h1v-4h-1v-1z" fill="#46e08a" stroke="#0b4a25" stroke-width=".3"/></svg>',
-  no: '<svg viewBox="0 0 10 10" shape-rendering="crispEdges"><path d="M0 1h1v-1h1v1h1v1h1v1h2v-1h1v-1h1v-1h1v1h1v1h-1v1h-1v1h-1v2h1v1h1v1h1v1h-1v1h-1v-1h-1v-1h-1v-1h-2v1h-1v1h-1v1h-1v-1h-1v-1h1v-1h1v-1h1v-2h-1v-1h-1v-1h-1z" fill="#ff5b4d" stroke="#7a1a12" stroke-width=".3"/></svg>',
+  ok: '<svg viewBox="0 0 100 100"><circle cx="50" cy="50" r="34" fill="none" stroke="#0b4a25" stroke-width="24"/><circle cx="50" cy="50" r="34" fill="none" stroke="#46e08a" stroke-width="14"/><path d="M26 34a30 30 0 0 1 16-14" fill="none" stroke="#c8ffe0" stroke-width="5" stroke-linecap="round"/></svg>',
+  no: '<svg viewBox="0 0 100 100"><path d="M22 22l56 56M78 22 22 78" stroke="#7a1a12" stroke-width="26" stroke-linecap="round"/><path d="M22 22l56 56M78 22 22 78" stroke="#ff5b4d" stroke-width="15" stroke-linecap="round"/><path d="M24 26l8 8" stroke="#ffc2bb" stroke-width="5" stroke-linecap="round"/></svg>',
 };
 
 export function run(game, v, onEnd) {
@@ -22,8 +22,7 @@ export function run(game, v, onEnd) {
     v.score.textContent = score.toLocaleString();
     v.combo.textContent = combo > 1 ? `콤보 ×${combo}` : '';
     v.lv.replaceChildren(...Array.from({ length: 10 }, (_, i) => h(`i${i < level ? '' : '.off'}`)));
-    const on = Math.ceil((20 * left) / DURATION);
-    v.bar.replaceChildren(...Array.from({ length: 20 }, (_, i) => h(`i${i < on ? '' : '.off'}`)));
+    v.bar.style.setProperty('--t', (left / DURATION).toFixed(4));
     v.bar.classList.toggle('low', left <= 8);
     v.time.textContent = `0:${String(Math.ceil(left)).padStart(2, '0')}`;
   };

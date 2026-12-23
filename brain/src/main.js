@@ -16,7 +16,7 @@ const view = {
 };
 const catOf = (id) => CATS.find((c) => c.id === id);
 const gameOf = (id) => GAMES.find((g) => g.id === id);
-const WHO = { raccoon: 'img/raccoon.png', cat: 'img/cat.png' };
+const WHO = { raccoon: 'img/raccoon.svg', cat: 'img/cat.svg' };
 let stop = null; // stops the minigame on screen
 
 function showScreen(name) {
