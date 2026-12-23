@@ -1,4 +1,42 @@
-/* 블록 덜기 */
-.stacks { display: flex; gap: 6px; align-items: flex-end; justify-content: center; }
-.stack { display: flex; flex-direction: column-reverse; box-shadow: 0 3px 0 #4b557f; }
-.stack i { width: var(--s); height: var(--s); box-shadow: inset -3px -3px 0 rgba(0, 0, 0, 0.28), inset 3px 3px 0 rgba(255, 255, 255, 0.35); cursor: pointer; }
+/* 블록 덜기: target card on top, the tower on its floor at the bottom (thumb zone) */
+.play[data-game="drop"] .stage { justify-content: space-between; }
+
+.drop-goal { position: relative; flex-shrink: 0; margin-top: 12px; padding: 22px 18px 10px; background: #fbf7ee; border: 3px solid #2a1d48; border-radius: 16px;
+  box-shadow: 0 5px 0 rgba(8, 6, 24, 0.45); transition: box-shadow 0.2s ease; }
+.drop-goal.done { box-shadow: 0 0 0 4px #46e08a, 0 5px 0 rgba(8, 6, 24, 0.45); animation: drop-yay 0.36s cubic-bezier(0.34, 1.56, 0.64, 1); }
+@keyframes drop-yay { 40% { transform: scale(1.08); } }
+.drop-chip { position: absolute; left: 50%; top: 0; transform: translate(-50%, -55%); padding: 4px 14px; white-space: nowrap; font: 700 15px G; color: #fff;
+  background: var(--c); border: 3px solid #2a1d48; border-radius: 999px; text-shadow: 0 2px 0 rgba(0, 0, 0, 0.3); }
+.drop-mini { display: flex; gap: 4px; align-items: flex-end; justify-content: center; padding: 0 4px 4px; border-bottom: 4px solid #2a1d48; border-radius: 0 0 4px 4px; }
+.drop-gcol { display: flex; flex-direction: column-reverse; }
+.drop-gcol i { display: block; flex-shrink: 0; margin-top: 2px; background: var(--c); border: 2px solid #2a1d48; border-radius: 4px; }
+.drop-gcol.bad { animation: drop-shake 0.4s ease; border-radius: 6px; box-shadow: 0 0 0 4px #ff5b4d; }
+
+.drop-tower { display: flex; flex-direction: column; align-items: center; flex-shrink: 0; margin-bottom: 6px; }
+.drop-cols { display: flex; align-items: flex-end; }
+.drop-col { position: relative; }
+.drop-col.bad { animation: drop-shake 0.4s ease; }
+@keyframes drop-shake { 20% { transform: translateX(-6px); } 45% { transform: translateX(5px); } 70% { transform: translateX(-3px); } }
+
+/* A block's touch strip is the full column width; its face is drawn inside with a rounded outline and a soft shine. */
+.drop-col i { position: absolute; left: 0; right: 0; height: var(--bh); cursor: pointer; touch-action: none; }
+.drop-col i::before { content: ''; position: absolute; inset: 1.5px calc((100% - var(--bw)) / 2); border: 3px solid #2a1d48; border-radius: 10px;
+  background: var(--c); box-shadow: inset 0 -6px 0 rgba(0, 0, 0, 0.16); transition: transform 0.08s ease; }
+.drop-col i::after { content: ''; position: absolute; top: 9px; left: calc((100% - var(--bw)) / 2 + 10px); width: calc(var(--bw) * 0.42); height: 6px; border-radius: 3px;
+  background: #fff; opacity: 0.55; pointer-events: none; transition: transform 0.08s ease; }
+.drop-col i:active::after { transform: scale(0.94); }
+.drop-col i:active::before { transform: scale(0.94); }
+.drop-col i.gone { pointer-events: none; animation: drop-gone 0.16s ease-in forwards; }
+@keyframes drop-gone { 30% { transform: scale(1.12); opacity: 1; } to { transform: scale(0.2); opacity: 0; } }
+
+.drop-floor { height: 20px; margin-top: 2px; background: linear-gradient(#8b7fc4 0 5px, #6b5fa3 5px); border: 3px solid #2a1d48; border-radius: 10px;
+  box-shadow: 0 5px 0 rgba(8, 6, 24, 0.45); }
+
+/* hammer strike and shards */
+.drop-hammer { position: absolute; left: 50%; z-index: 2; width: var(--hs); height: var(--hs); margin-left: calc(var(--hs) * -0.2); pointer-events: none;
+  transform-origin: 50% 95%; animation: drop-strike 0.3s cubic-bezier(0.3, 0, 0.4, 1) forwards; }
+.drop-hammer svg { display: block; width: 100%; height: 100%; }
+@keyframes drop-strike { from { transform: rotate(50deg); opacity: 1; } 45% { transform: rotate(-12deg); opacity: 1; } 70% { transform: rotate(-4deg); opacity: 1; } to { transform: rotate(-8deg); opacity: 0; } }
+.drop-bit { position: absolute; left: calc(50% - 7px); z-index: 1; width: 14px; height: 14px; margin-top: -7px; background: var(--c); border: 2px solid #2a1d48; border-radius: 3px;
+  pointer-events: none; animation: drop-bit 0.45s cubic-bezier(0.2, 0.7, 0.4, 1) forwards; }
+@keyframes drop-bit { to { transform: translate(var(--dx), var(--dy)) rotate(var(--r)) scale(0.4); opacity: 0; } }
