@@ -1,4 +1,46 @@
-/* 흐림 탐정 */
-.blur-box { width: 210px; height: 210px; overflow: hidden; display: grid; place-items: center; background: #fdf8ec; border-radius: 12px;
-  box-shadow: 0 0 0 5px #f4c542, 0 0 0 8px #9a6a05, 0 0 0 10px #1a1030; }
-.blur-pic { transition: filter 0.25s, transform 0.25s; }
+/* 흐림 탐정: a photo card in the middle, bonus pips and a hint under it, four answer cards below */
+.play[data-game="blur"] .q { border-radius: 999px; padding: 6px 18px; }
+
+.blur-frame { position: relative; height: min(264px, 100% - 100px); aspect-ratio: 1; flex-shrink: 1; padding: 8px; border-radius: 26px;
+  background: #fff; box-shadow: inset 0 0 0 4px #2a1d48, 0 6px 0 rgba(6, 4, 20, 0.45); }
+.blur-frame.win { animation: blur-win 0.45s cubic-bezier(0.3, 1.6, 0.5, 1); }
+@keyframes blur-win { 40% { transform: scale(1.07); } }
+.blur-box { position: relative; width: 100%; height: 100%; overflow: hidden; display: grid; place-items: center; border-radius: 18px;
+  background: radial-gradient(circle at 50% 42%, #fffaf0, #ffe2b4); box-shadow: inset 0 0 0 3px #2a1d48; }
+.blur-pic { width: 84%; height: 84%; }
+.blur-pic svg { width: 100%; height: 100%; }
+
+/* peek: rounded tiles that pop away one by one */
+.blur-cover { position: absolute; inset: 0; display: grid; grid-template: repeat(4, 1fr) / repeat(4, 1fr); }
+.blur-cover i { border-radius: 4px; background: radial-gradient(circle at 32% 28%, rgba(255, 255, 255, 0.4) 0 16%, transparent 17%), var(--c);
+  box-shadow: inset 0 0 0 3px #2a1d48, inset 0 -5px 0 rgba(0, 0, 0, 0.22); }
+.blur-cover i.off { animation: blur-tile 0.38s cubic-bezier(0.4, 0, 0.7, 0.4) forwards; }
+@keyframes blur-tile { 30% { transform: scale(1.12); } to { transform: scale(0) rotate(30deg); opacity: 0; } }
+
+/* bonus left (drains each step) and the hint (first consonant, near the end) */
+.blur-meta { width: min(100%, 300px); display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-shrink: 0; }
+.blur-pips { display: flex; align-items: center; gap: 5px; }
+.blur-pips span { font-size: 18px; color: var(--gold); text-shadow: 0 2px 0 #7a4a00; margin-right: 2px; }
+.blur-pips i { width: 20px; height: 12px; border-radius: 6px; background: var(--gold); box-shadow: inset 0 0 0 2px #2a1d48, inset 0 -3px 0 #c99a00;
+  transition: transform 0.3s ease, background-color 0.3s ease; }
+.blur-pips i.off { background: #2e2852; box-shadow: inset 0 0 0 2px #1a1030; transform: scale(0.75); }
+.blur-hint { padding: 6px 14px; border-radius: 999px; font: 700 15px G; color: var(--muted); background: rgba(8, 10, 28, 0.6); box-shadow: inset 0 0 0 2px #3b3f66;
+  white-space: nowrap; }
+.blur-hint b { color: #fff; letter-spacing: 2px; }
+.blur-hint.on { color: #5a3a00; background: var(--gold); box-shadow: inset 0 0 0 2px #2a1d48, inset 0 -3px 0 #c99a00;
+  animation: blur-pop 0.4s cubic-bezier(0.3, 1.8, 0.5, 1); }
+.blur-hint.on b { color: #2a1d48; }
+@keyframes blur-pop { from { transform: scale(0.6); } }
+
+/* a ring of stars when you get it */
+.blur-burst { position: absolute; inset: 0; pointer-events: none; }
+.blur-burst i { position: absolute; left: 50%; top: 50%; width: 18px; height: 18px; margin: -9px; background: var(--gold);
+  clip-path: polygon(50% 0, 62% 36%, 100% 38%, 70% 60%, 80% 100%, 50% 76%, 20% 100%, 30% 60%, 0 38%, 38% 36%);
+  animation: blur-burst 0.6s cubic-bezier(0.2, 0.7, 0.4, 1) forwards; }
+@keyframes blur-burst { from { transform: rotate(var(--a)) translateY(-40px) scale(0.4); } to { transform: rotate(var(--a)) translateY(-150px) scale(1.1); opacity: 0; } }
+
+/* answer cards: rounded, green when right, red and a shake when wrong */
+.play[data-game="blur"] .pad .btn { clip-path: none; border-radius: 20px; transition: transform 90ms ease-out; }
+.play[data-game="blur"] .pad .btn.yes { --face: var(--ok); --edge: #1f8a4c; text-shadow: 2px 2px 0 #0b4a25; animation: blur-pop 0.35s cubic-bezier(0.3, 1.8, 0.5, 1); }
+.play[data-game="blur"] .pad .btn.no { --face: var(--danger); --edge: #a8322a; text-shadow: 2px 2px 0 #7a1a12; animation: blur-shake 0.36s ease-in-out; }
+@keyframes blur-shake { 20%, 60% { transform: translateX(-7px); } 40%, 80% { transform: translateX(7px); } }
