@@ -31,28 +31,28 @@ export default {
   round(r) {
     const m = make(r.level, r.rng);
     const q = h('div.q', { html: `${EYE}<span>잘 봐 둬!</span>` });
-    const cards = m.cards.map((id, i) => h('div.mcard.open', { style: { '--i': i } },
-      h('div.mc-in', {}, h('div.mc-face.mc-front', { html: sprite(id, 100) }), h('div.mc-face.mc-back'))));
+    const cards = m.cards.map((id, i) => h('div.hide-card.hide-open', { style: { '--i': i } },
+      h('div.hide-in', {}, h('div.hide-face.hide-front', { html: sprite(id, 100) }), h('div.hide-face.hide-back'))));
     const fill = h('i', { style: { animationDuration: `${m.show}ms` } });
-    const timer = h('div.mtime', {}, fill);
-    r.stage.append(h('div.mtop', {}, q), h('div.mcards', { style: { '--cols': m.cols } }, cards), timer);
+    const timer = h('div.hide-time', {}, fill);
+    r.stage.append(h('div.hide-top', {}, q), h('div.hide-cards', { style: { '--cols': m.cols } }, cards), timer);
     let picked = false;
     r.after(m.show, () => {
-      cards.forEach((c) => c.classList.remove('open'));
-      timer.classList.add('done');
+      cards.forEach((c) => c.classList.remove('hide-open'));
+      timer.classList.add('hide-done');
       q.innerHTML = `${sprite(m.target, 52)}<span><b>${josa(SPRITES[m.target].name, '은', '는')}</b> 어디?</span>`;
-      q.classList.add('ask');
+      q.classList.add('hide-ask');
       cards.forEach((c, i) => onTap(c, () => {
         if (!r.live || picked) return;
         picked = true;
-        c.classList.add('open', 'tap');
+        c.classList.add('hide-open');
         if (m.cards[i] === m.target) {
-          c.classList.add('good');
-          c.append(...Array.from({ length: 6 }, (_, k) => h('i.spark', { style: { '--a': `${k * 60 + 30}deg` } })));
+          c.classList.add('hide-good');
+          c.append(...Array.from({ length: 6 }, (_, k) => h('i.hide-spark', { style: { '--a': `${k * 60 + 30}deg` } })));
           r.right();
         } else {
-          c.classList.add('bad');
-          cards[m.cards.indexOf(m.target)].classList.add('open', 'hint');
+          c.classList.add('hide-bad');
+          cards[m.cards.indexOf(m.target)].classList.add('hide-open', 'hide-hint');
           r.wrong();
         }
       }));
