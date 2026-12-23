@@ -28,23 +28,30 @@ export default {
   desc: '블록을 빼서 떨어뜨려 보기와 똑같이 만들기',
   line: '필요 없는 블록을 톡!<br>보기와 똑같이 만들어', hint: '블록을 빼면 위의 블록이 떨어져요',
   round(r) {
-    const m = make(r.level, r.rng);
+    const m = make(r.level, r.rng), n = m.start.length;
     const H = Math.max(...m.start.map((c) => c.length));
-    const mini = (cols, size) => h('div.stacks', { style: { '--s': `${size}px`, height: `${H * size}px` } },
+    const mini = (cols, size, gap = 6) => h('div.stacks', { style: { '--s': `${size}px`, '--g': `${gap}px`, height: `${H * size}px` } },
       cols.map((col) => h('div.stack', {}, col.map((c) => h('i', { style: { background: COLORS[c] } })))));
     const cols = m.start.map((c) => [...c]);
+    const q = h('div.q', {}, '이 모양으로!'), goal = mini(m.target, 14), box = h('div.tilebox', { style: { padding: '6px 10px' } }, goal);
     const board = h('div');
+    r.stage.append(q, box, board);
+    // Blocks as big as the stage allows (48px+ when it fits); spare width goes to the gaps so each column's touch strip is 48px+ wide.
+    const W = r.stage.clientWidth, room = r.stage.clientHeight - q.offsetHeight - box.offsetHeight - 20 - 3;
+    const size = Math.min(52, Math.floor(room / H), Math.floor((W - (n - 1) * 6) / n));
+    const gap = Math.max(6, Math.min(48 - size, Math.floor((W - n * size) / (n - 1))));
+    const shake = (...list) => list.forEach((el) => { el.classList.remove('drop-bad'); void el.offsetWidth; el.classList.add('drop-bad'); });
     const draw = () => {
-      board.replaceChildren(mini(cols, Math.min(44, Math.floor((r.stage.clientHeight - 150) / H))));
+      board.replaceChildren(mini(cols, size, gap));
       board.querySelectorAll('.stack').forEach((st, x) => st.querySelectorAll('i').forEach((el, y) => onTap(el, () => {
         if (!r.live) return;
         cols[x].splice(y, 1);
         draw();
-        if (!reachable(cols[x], m.target[x])) return r.wrong();
-        if (cols.every((c, i) => c.join() === m.target[i].join())) r.right();
+        // A wrong tap shows which column broke: that column and its target shake red.
+        if (!reachable(cols[x], m.target[x])) { shake(board.querySelectorAll('.stack')[x], goal.children[x]); return r.wrong(); }
+        if (cols.every((c, i) => c.join() === m.target[i].join())) { box.classList.add('drop-done'); r.right(); }
       })));
     };
-    r.stage.append(h('div.q', {}, '이 모양으로!'), h('div.tilebox', { style: { padding: '6px 10px' } }, mini(m.target, 14)), board);
     draw();
   },
 };
