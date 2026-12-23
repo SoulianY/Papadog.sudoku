@@ -1,2 +1,27 @@
-/* 블록 세기 */
-.btn.turn { min-height: 52px; padding: 4px 16px 12px; flex-shrink: 0; font-size: 17px; }
+/* 블록 세기: a turntable model, a dial to turn it, numbers or shapes to answer */
+.play[data-game="cube"] .cube-view { position: relative; max-height: 330px; touch-action: none; cursor: grab; }
+.cube-view svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; filter: drop-shadow(0 6px 10px rgba(0, 0, 0, 0.35)); }
+.cube-view.hop svg { animation: cube-hop 0.42s cubic-bezier(0.3, 1.6, 0.5, 1); }
+@keyframes cube-hop { 45% { transform: translateY(-6%) scale(1.05); } }
+.cube-view.shake svg { animation: cube-shake 0.4s ease-out; }
+@keyframes cube-shake { 20% { transform: translateX(-8px); } 45% { transform: translateX(7px); } 70% { transform: translateX(-4px); } }
+
+/* the dial: a rounded track with ticks and a big round knob (thumb-sized, drag anywhere on it) */
+.cube-dial { --p: 0.5; position: relative; flex-shrink: 0; width: min(100%, 320px); height: 64px; touch-action: none; cursor: ew-resize; }
+.cube-track { position: absolute; left: 10px; right: 10px; top: 50%; height: 16px; margin-top: -8px; border-radius: 8px;
+  background: repeating-linear-gradient(90deg, rgba(255, 255, 255, 0.22) 0 2px, transparent 2px 22px) 9px 4px / calc(100% - 18px) 8px no-repeat, #121838;
+  box-shadow: 0 0 0 3px #2a1d48, inset 0 2px 0 rgba(0, 0, 0, 0.4); }
+.cube-knob { position: absolute; top: 4px; left: calc(var(--p) * (100% - 56px)); width: 56px; height: 56px; display: grid; place-items: center;
+  border-radius: 50%; background: radial-gradient(circle at 40% 32%, #fff 0 30%, var(--cream) 31%); box-shadow: 0 0 0 3px #2a1d48, inset 0 -6px 0 #c9bb98, 0 4px 0 rgba(0, 0, 0, 0.35);
+  transition: transform 0.12s ease-out; }
+.cube-knob svg { width: 34px; height: 34px; }
+.cube-dial:active .cube-knob { transform: scale(0.92); box-shadow: 0 0 0 3px #2a1d48, inset 0 -3px 0 #c9bb98, 0 2px 0 rgba(0, 0, 0, 0.35); }
+.cube-dial.idle .cube-knob { animation: cube-nudge 1.4s ease-in-out 0.8s infinite; }
+@keyframes cube-nudge { 0%, 100% { transform: translateX(0); } 30% { transform: translateX(-10px) rotate(-25deg); } 60% { transform: translateX(10px) rotate(25deg); } }
+
+/* answers: shape cards, and a bounce or shake the moment you tap */
+.play[data-game="cube"] .pad .btn.shape { min-height: 92px; padding: 6px 4px 14px; }
+.play[data-game="cube"] .btn.shape svg { width: 100%; height: 72px; }
+.play[data-game="cube"] .pad .btn.yes { --face: var(--ok); --edge: #1f8a4c; animation: cube-yes 0.4s cubic-bezier(0.3, 1.6, 0.5, 1); }
+.play[data-game="cube"] .pad .btn.nope { --face: var(--danger); --edge: #a8322a; animation: cube-shake 0.35s ease-out; }
+@keyframes cube-yes { 40% { transform: scale(1.1); } }

@@ -1,34 +1,188 @@
-// 분석 · 블록 세기: count every block in the stack, including the ones hidden underneath. Turn it to look.
-import { h, btn, frag } from '../ui.js';
-import { blocks, rotate, count } from '../iso.js';
+// 분석 · 블록 세기: count every block on the turntable, hidden ones too — or, from level 4, find the
+// same shape among four. Drag the model or the dial under it to turn it and look behind.
+import { h, btn } from '../ui.js';
+import { rotate, count } from '../iso.js';
 import { int, shuffle } from '../rand.js';
 
-// Height maps: every block stands on the floor or on another block, so hidden blocks can be worked out.
-export function make(level, rng) {
-  const n = level < 4 ? 2 : level < 7 ? 3 : 4, max = level < 3 ? 2 : level < 8 ? 3 : 4;
+const INK = '#2a1d48';
+const TOP = '#9af0ff', LIT = '#3fcfe0', DIM = '#13808f'; // top face; sides facing the light / facing away
+export const START = 30, PITCH = 34; // degrees: the first view; the dial turns half a turn either way
+const RANGE = 180, TILT = [18, 72]; // dragging up or down looks from lower or higher
+
+const mix = (a, b, t) => '#' + [1, 3, 5].map((i) => {
+  const x = parseInt(a.slice(i, i + 2), 16), y = parseInt(b.slice(i, i + 2), 16);
+  return Math.round(x + (y - x) * t).toString(16).padStart(2, '0');
+}).join('');
+
+// A height map (rows of column heights) standing on a round turntable, turned `yaw` degrees about
+// the vertical axis and seen from `pitch` degrees above. The frame fits every pitch in `tilt`, so the
+// model keeps its size while it tilts. Only faces that touch the air are drawn; cubes go
+// back to front (loop direction follows the view), which is a correct painter order on a grid.
+export function model(map, yaw = START, { size = 30, pitch = PITCH, tilt = [pitch, pitch] } = {}) {
+  const n = map.length, w = map[0].length, cx = w / 2, cy = n / 2, S = size;
+  const rad = (d) => (d * Math.PI) / 180, SP = Math.sin(rad(pitch)), CP = Math.cos(rad(pitch));
+  const a = (yaw * Math.PI) / 180, c = Math.cos(a), s = Math.sin(a);
+  const H = (x, y) => map[y]?.[x] ?? 0;
+  const P = (x, y, z) => {
+    const X = (x - cx) * c - (y - cy) * s, Y = (x - cx) * s + (y - cy) * c;
+    return `${(X * S).toFixed(1)},${((Y * SP - z * CP) * S).toFixed(1)}`;
+  };
+  const poly = (pts, fill) => `<polygon points="${pts.map((p) => P(...p)).join(' ')}" fill="${fill}"/>`;
+  const R = Math.hypot(cx, cy) + 0.5, rx = R * S, ry = R * SP * S, T = 0.32 * S;
+
+  let out = `<path d="M${-rx},0A${rx},${ry} 0 0 0 ${rx},0v${T}A${rx},${ry} 0 0 1 ${-rx},${T}Z" fill="#232b52"/>`
+    + `<ellipse rx="${rx}" ry="${ry}" fill="#3d4a80"/><g stroke="#56659e" stroke-width="${S * 0.04}">`;
+  for (let i = 0; i <= w; i++) out += `<path d="M${P(i, 0, 0)}L${P(i, n, 0)}"/>`;
+  for (let j = 0; j <= n; j++) out += `<path d="M${P(0, j, 0)}L${P(w, j, 0)}"/>`;
+  out += '</g>';
+
+  // Side faces: [outward normal, neighbour offset, four corners as offsets from the cube's corner].
+  const sides = [
+    [1, 0, [[1, 0, 0], [1, 1, 0], [1, 1, 1], [1, 0, 1]]],
+    [-1, 0, [[0, 0, 0], [0, 1, 0], [0, 1, 1], [0, 0, 1]]],
+    [0, 1, [[0, 1, 0], [1, 1, 0], [1, 1, 1], [0, 1, 1]]],
+    [0, -1, [[0, 0, 0], [1, 0, 0], [1, 0, 1], [0, 0, 1]]],
+  ];
+  const xs = [...Array(w).keys()], ys = [...Array(n).keys()];
+  if (s < 0) xs.reverse();
+  if (c < 0) ys.reverse();
+  for (const x of xs) for (const y of ys) for (let z = 0; z < H(x, y); z++) {
+    for (const [nx, ny, quad] of sides) {
+      if (nx * s + ny * c <= 1e-6 || H(x + nx, y + ny) > z) continue; // facing away, or against a neighbour
+      const lightness = (1 - (nx * c - ny * s)) / 2; // faces turned left catch the light
+      out += poly(quad.map(([dx, dy, dz]) => [x + dx, y + dy, z + dz]), mix(DIM, LIT, lightness));
+    }
+    if (z === H(x, y) - 1) out += poly([[x, y, z + 1], [x + 1, y, z + 1], [x + 1, y + 1, z + 1], [x, y + 1, z + 1]], TOP);
+  }
+  const zMax = Math.max(1, ...map.flat()), pad = S * 0.12;
+  let top = 0;
+  for (let p = tilt[0]; p <= tilt[1]; p += 2) top = Math.max(top, (zMax * Math.cos(rad(p)) + R * Math.sin(rad(p))) * S);
+  const bottom = R * Math.sin(rad(tilt[1])) * S + T;
+  return `<svg viewBox="${(-rx - pad).toFixed(1)} ${(-top - pad).toFixed(1)} ${(2 * (rx + pad)).toFixed(1)} ${(top + bottom + 2 * pad).toFixed(1)}" width="100%" height="100%">`
+    + `<g stroke="${INK}" stroke-width="${S * 0.085}" stroke-linejoin="round">${out}</g></svg>`;
+}
+
+const key = (m) => JSON.stringify(m);
+// Same solid seen from another side: one of its four quarter turns.
+export const same = (a, b) => [0, 1, 2, 3].some((k) => key(turn(a, k)) === key(b));
+const turn = (m, k) => (k ? turn(rotate(m), k - 1) : m);
+
+function heights(rng, n, max) {
   for (;;) {
     const map = Array.from({ length: n }, () => Array.from({ length: n }, () => int(rng, 0, max)));
-    const total = count(map);
-    if (total < 3 || map.flat().filter(Boolean).length < 2) continue;
-    const opts = new Set([total]);
-    for (const d of shuffle(rng, [-3, -2, -1, 1, 2, 3])) if (opts.size < 4 && total + d > 0) opts.add(total + d);
-    return { map, answer: total, choices: [...opts].sort((a, b) => a - b) };
+    if (count(map) >= 3 && map.flat().filter(Boolean).length >= 2) return map;
   }
 }
 
+// Shapes that look close: the mirror image, one block moved, one block added or taken away.
+function lookalikes(rng, map, max) {
+  const n = map.length, cells = shuffle(rng, map.flat().map((_, i) => [i % n, Math.floor(i / n)]));
+  const edit = (f) => { const m = map.map((row) => [...row]); f(m); return m; };
+  const out = [map.map((row) => [...row].reverse())];
+  for (const [x, y] of cells) {
+    if (map[y][x] > 0) {
+      const [tx, ty] = cells.find(([u, v]) => (u !== x || v !== y) && map[v][u] < max) ?? [];
+      if (tx != null) out.push(edit((m) => { m[y][x]--; m[ty][tx]++; }));
+      out.push(edit((m) => { m[y][x]--; }));
+    }
+    if (map[y][x] < max) out.push(edit((m) => { m[y][x]++; }));
+  }
+  return out;
+}
+
+export function make(level, rng) {
+  if (level >= 4 && rng() < 0.35) {
+    const max = level < 8 ? 2 : 3;
+    for (;;) {
+      const map = heights(rng, 3, max);
+      if (map.flat().filter(Boolean).length < 4) continue;
+      const picks = [map];
+      for (const m of shuffle(rng, lookalikes(rng, map, max))) {
+        if (picks.length < 4 && count(m) >= 3 && m.flat().filter(Boolean).length >= 2 && !picks.some((p) => same(p, m))) picks.push(m);
+      }
+      if (picks.length < 4) continue;
+      // Each choice shows from a random side, so the way it faces gives nothing away.
+      const choices = shuffle(rng, picks.map((m, i) => ({ map: turn(m, int(rng, i ? 0 : 1, 3)), right: !i })));
+      return { kind: 'shape', map, choices: choices.map((ch) => ch.map), answer: choices.findIndex((ch) => ch.right) };
+    }
+  }
+  const n = level < 4 ? 2 : level < 7 ? 3 : 4, max = level < 3 ? 2 : level < 8 ? 3 : 4;
+  const map = heights(rng, n, max), total = count(map);
+  const opts = new Set([total]);
+  for (const d of shuffle(rng, [-3, -2, -1, 1, 2, 3])) if (opts.size < 4 && total + d > 0) opts.add(total + d);
+  return { kind: 'count', map, answer: total, choices: [...opts].sort((a, b) => a - b) };
+}
+
+const ARROWS = `<svg viewBox="0 0 48 48"><g fill="none" stroke="${INK}" stroke-width="4" stroke-linecap="round" stroke-linejoin="round">`
+  + '<path d="M14 18a12 12 0 0 1 20 0M34 30a12 12 0 0 1-20 0"/><path d="M28 17l6 1 1-6M20 31l-6-1-1 6"/></g></svg>';
+
 export default {
   id: 'cube', cat: 'analysis', name: '블록 세기', who: 'raccoon',
-  thumb: blocks([[2, 1], [1, 0]], { size: 10, colors: ['#7ee0ff', '#1fb8c9', '#0b6c78'] }),
+  thumb: model([[2, 1], [1, 0]], 38),
   desc: '쌓인 블록이 모두 몇 개인지 세기',
-  line: '블록이 모두 몇 개일까?<br>안 보이는 것도 세어!', hint: '돌리기 버튼으로 다른 쪽도 볼 수 있어요',
+  line: '블록이 모두 몇 개일까?<br>돌려 보면 숨은 블록도 보여!', hint: '블록을 끌거나 다이얼로 돌려요 · 같은 모양 찾기도 나와요',
   round(r) {
     const m = make(r.level, r.rng);
-    let map = m.map;
-    const view = h('div.isobox');
-    const draw = () => view.replaceChildren(frag(blocks(map, { size: 30, colors: ['#7ee0ff', '#1fb8c9', '#0b6c78'] })));
+    let yaw = START - 40, pitch = PITCH, touched = false;
+    const view = h('div.isobox.cube-view');
+    const knob = h('i.cube-knob', { html: ARROWS });
+    const dial = h('div.cube-dial.idle', {}, h('i.cube-track'), knob);
+    const draw = () => {
+      view.innerHTML = model(m.map, yaw, { pitch, tilt: TILT });
+      dial.style.setProperty('--p', (yaw - START + RANGE) / (2 * RANGE));
+    };
+    const set = (v) => { yaw = Math.max(START - RANGE, Math.min(START + RANGE, v)); draw(); };
     draw();
-    r.stage.append(h('div.q', {}, '블록은 모두 몇 개?'), view,
-      btn('↻ 돌리기', () => { map = rotate(map); draw(); }, 'small turn'));
-    for (const c of m.choices) r.pad.append(btn(String(c), () => (c === m.answer ? r.right() : r.wrong())));
+    const grab = (el, onMove) => el.addEventListener('pointerdown', (e) => {
+      e.preventDefault();
+      touched = true;
+      dial.classList.remove('idle');
+      try { el.setPointerCapture(e.pointerId); } catch {} // synthetic events have no live pointer
+      const move = onMove(e);
+      const stop = () => { el.removeEventListener('pointermove', move); el.removeEventListener('pointerup', stop); el.removeEventListener('pointercancel', stop); };
+      el.addEventListener('pointermove', move);
+      el.addEventListener('pointerup', stop);
+      el.addEventListener('pointercancel', stop);
+    });
+    // Dragging the model turns it with the finger (sideways) and tilts it (up and down);
+    // the dial maps its width to a whole turn.
+    grab(view, (e) => {
+      const x0 = e.clientX, y0 = e.clientY, yaw0 = yaw, pitch0 = pitch;
+      return (ev) => {
+        pitch = Math.max(TILT[0], Math.min(TILT[1], pitch0 + (ev.clientY - y0) * 0.4));
+        set(yaw0 + (ev.clientX - x0) * 0.9);
+      };
+    });
+    grab(dial, (e) => {
+      const at = (ev) => { const b = dial.getBoundingClientRect(), k = 28; set(START - RANGE + 2 * RANGE * (ev.clientX - b.left - k) / (b.width - 2 * k)); };
+      at(e);
+      return at;
+    });
+    // A short swing at the start shows that it turns.
+    let t = 0;
+    r.frame((dt) => {
+      if (touched) return false;
+      t += dt;
+      const k = Math.min(1, t / 0.7);
+      set(START - 40 * (1 - k) ** 3);
+      return k < 1;
+    });
+
+    r.stage.append(h('div.q', { html: m.kind === 'shape' ? '<b>같은 모양</b>을 찾아요' : '블록은 모두 <b>몇 개</b>?' }), view, dial);
+    const buttons = [];
+    const answer = (b, ok) => {
+      if (!r.live) return;
+      b.classList.add(ok ? 'yes' : 'nope');
+      if (!ok) buttons[m.kind === 'shape' ? m.answer : m.choices.indexOf(m.answer)].classList.add('yes');
+      view.classList.add(ok ? 'hop' : 'shake');
+      ok ? r.right() : r.wrong();
+    };
+    m.choices.forEach((ch, i) => {
+      const b = m.kind === 'shape'
+        ? btn(model(ch), (el) => answer(el, i === m.answer), 'shape')
+        : btn(String(ch), (el) => answer(el, ch === m.answer));
+      buttons.push(b);
+      r.pad.append(b);
+    });
   },
 };
