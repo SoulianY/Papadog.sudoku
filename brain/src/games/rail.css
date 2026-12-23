@@ -1,10 +1,49 @@
 /* 기찻길 잇기 */
-.rails { display: grid; }
-.rail { background: #5c8f3a; box-shadow: inset 0 0 0 1px rgba(0, 0, 0, 0.12); }
-.rail.grass { background: radial-gradient(circle at 30% 40%, #79b04f 3px, transparent 4px), radial-gradient(circle at 70% 70%, #79b04f 3px, transparent 4px), #4f7f31; }
-.rail.gap { background: #1c2446; outline: 3px dashed var(--gold); outline-offset: -5px; cursor: pointer; }
-.rail.lit { background: #e7c94a; }
-.sign { display: grid; place-items: center; }
-.sign b { padding: 4px 8px; font: 700 14px G; color: #fff; background: #ec4a32; }
-.btn.rp { min-height: 64px; }
-.btn.rp svg { width: 48px; height: 48px; }
+.rl-map { position: relative; flex-shrink: 0; display: grid; border-radius: 18px; overflow: hidden; background: #7cc55a; box-shadow: 0 0 0 4px #2a1d48, 0 8px 0 4px rgba(0, 0, 0, 0.3); }
+.rl-map > div { position: relative; }
+.rl-map svg { display: block; width: 100%; height: 100%; }
+.rl-top, .rl-st { background: #8fd16a; }
+.rl-c.alt { background: #74bb52; }
+.rl-st b { position: absolute; left: 50%; top: 40%; transform: translate(-50%, -50%); padding: 1px 7px; border-radius: 8px; font: 700 13px G; color: #2a1d48;
+  background: #fff; box-shadow: 0 0 0 2.5px #2a1d48; white-space: nowrap; }
+
+/* the hole to fill: a dashed slot that breathes; it grows when a piece hovers over it */
+.rl-c.gap { cursor: pointer; }
+.rl-c.gap::before { content: ''; position: absolute; inset: 5px; border-radius: 12px; background: rgba(32, 24, 64, 0.5); border: 3px dashed #ffe14d;
+  animation: rl-breathe 1.2s ease-in-out infinite; transition: transform 0.12s ease-out, background 0.12s; }
+.rl-c.gap.over::before { transform: scale(1.08); background: rgba(255, 225, 77, 0.35); border-style: solid; animation: none; }
+@keyframes rl-breathe { 50% { transform: scale(0.94); } }
+.rl-c.snap svg { animation: rl-snap 0.32s cubic-bezier(0.3, 1.6, 0.5, 1); }
+@keyframes rl-snap { from { transform: scale(1.3); } }
+.rl-ring { position: absolute; inset: 0; border-radius: 50%; border: 4px solid #ffe14d; pointer-events: none; animation: rl-ring 0.45s ease-out forwards; }
+@keyframes rl-ring { from { transform: scale(0.3); opacity: 1; } to { transform: scale(1.5); opacity: 0; } }
+.rl-c.bad { animation: rl-shake 0.36s ease-in-out; }
+.rl-c.bad::after { content: ''; position: absolute; inset: 0; background: rgba(255, 91, 77, 0.5); }
+@keyframes rl-shake { 20%, 60% { transform: translateX(-6px); } 40%, 80% { transform: translateX(6px); } }
+
+/* lit track behind the running train */
+.rl-c .steel { transition: stroke 0.2s; }
+.rl-c.lit .steel { stroke: #ffe14d; }
+.rl-over { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; pointer-events: none; }
+.rl-chug { animation: rl-chug 0.5s ease-in-out infinite alternate; }
+.rl-train.go .rl-chug { animation-duration: 0.12s; }
+@keyframes rl-chug { to { transform: translateX(-2px); } }
+.rl-puff { fill: rgba(255, 255, 255, 0.85); stroke: #2a1d48; stroke-width: 2; transform-box: fill-box; transform-origin: center; animation: rl-puff 0.6s ease-out forwards; }
+@keyframes rl-puff { to { transform: scale(2.2); opacity: 0; } }
+
+/* the piece being dragged */
+.rl-ghost { position: fixed; left: 0; top: 0; z-index: 9; pointer-events: none; border-radius: 12px; background: rgba(124, 197, 90, 0.9);
+  box-shadow: 0 0 0 3px #2a1d48, 0 12px 18px rgba(0, 0, 0, 0.45); }
+
+/* tray: smooth cream cards with a soft bevel */
+.pad.rl-pad { gap: 6px; }
+.pad.rl-nudge { animation: rl-nudge 0.4s ease-out; }
+@keyframes rl-nudge { 30% { transform: translateY(-8px); } 60% { transform: translateY(2px); } }
+.play[data-game="rail"] .btn.rp { min-height: 68px; padding: 6px 0 12px; touch-action: none; clip-path: none; border-radius: 16px; background: #fdf8ec;
+  box-shadow: inset 0 0 0 3px #2a1d48, inset 0 -8px 0 #d9c9a3, inset 0 4px 0 #fff; transition: transform 0.08s ease-out, box-shadow 0.08s ease-out, opacity 0.2s; }
+.play[data-game="rail"] .btn.rp svg { width: 46px; height: 46px; border-radius: 8px; background: #7cc55a; box-shadow: 0 0 0 2.5px #2a1d48; }
+.play[data-game="rail"] .btn.rp.press { transform: translateY(3px); box-shadow: inset 0 0 0 3px #2a1d48, inset 0 -5px 0 #d9c9a3, inset 0 3px 0 #fff; }
+.play[data-game="rail"] .btn.rp.sel { transform: translateY(-4px); box-shadow: inset 0 0 0 3px #2a1d48, inset 0 0 0 6px #ffe14d, inset 0 -8px 0 #d9c9a3; }
+.play[data-game="rail"] .btn.rp.lifted svg { opacity: 0.25; }
+.play[data-game="rail"] .btn.rp:disabled { opacity: 0.3; transform: scale(0.9); }
+.play[data-game="rail"] .btn.rp.shake { animation: rl-shake 0.36s ease-in-out; }

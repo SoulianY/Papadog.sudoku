@@ -129,18 +129,23 @@ test('빨간 공 파란 공: the answer matches the balls that fell', () => each
   assert.ok(m.seq.length >= 6);
 }));
 
-test('기찻길 잇기: the track runs from 출발 to 도착; gaps never touch; the tray has every missing piece', () => each(rail, (m) => {
+test('기찻길 잇기: the track runs from 출발역 back up to 도착역 without meeting itself; gaps never touch; the tray has every missing piece', () => each(rail, (m) => {
   const STEP = { n: [0, -1], e: [1, 0], s: [0, 1], w: [-1, 0] }, OPP = { n: 's', s: 'n', e: 'w', w: 'e' };
+  assert.notEqual(m.start, m.goal);
+  assert.equal(new Set(m.path.map((p) => `${p.x},${p.y}`)).size, m.path.length);
   let x = m.start, y = 0, from = 'n', steps = 0;
-  while (y < m.rows) {
+  for (;;) {
     const c = m.path.find((p) => p.x === x && p.y === y);
     assert.ok(c && c.piece.includes(from), `track breaks at ${x},${y}`);
+    assert.equal(c, m.path[steps]);
     const out = c.piece.replace(from, '');
-    if (out === 's' && y === m.rows - 1) { assert.equal(x, m.goal); break; }
+    if (out === 'n' && y === 0) { assert.equal(x, m.goal); break; }
     [x, y] = [x + STEP[out][0], y + STEP[out][1]];
+    assert.ok(x >= 0 && x < m.cols && y >= 0 && y < m.rows, 'stays on the map');
     from = OPP[out];
     assert.ok(++steps < 100);
   }
+  assert.equal(steps, m.path.length - 1);
   for (const a of m.gaps) for (const b of m.gaps) assert.notEqual(Math.abs(a.x - b.x) + Math.abs(a.y - b.y), 1);
   const tray = [...m.tray];
   for (const g of m.gaps) { const i = tray.indexOf(g.piece); assert.ok(i >= 0); tray.splice(i, 1); }
