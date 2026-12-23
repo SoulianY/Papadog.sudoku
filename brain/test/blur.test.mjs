@@ -2,7 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { seeded } from '../src/rand.js';
 import { SPRITES } from '../src/art.js';
-import { make, STEPS, MODES, TILES, HINT_AT, initials } from '../src/games/blur.js';
+import { make, STEPS, MODES, TILES, HINT_AT, initial } from '../src/games/blur.js';
 
 const each = (check) => { for (let level = 1; level <= 10; level++) for (let seed = 1; seed <= 60; seed++) check(make(level, seeded(seed * 7919 + level)), level); };
 
@@ -13,6 +13,8 @@ test('흐림 탐정: every mode has the same steps and ends with the picture in 
     assert.equal(STEPS[mode].at(-1), plain[mode], mode);
     assert.ok(HINT_AT > 0 && HINT_AT < STEPS[mode].length - 1);
   }
+  assert.equal(HINT_AT, STEPS.blur.length - 2); // one bonus pip left
+  assert.equal(STEPS.peek[0], TILES); // every tile covers the picture at first
   assert.ok(STEPS.peek.every((n, i) => n <= TILES && (i === 0 || n < STEPS.peek[i - 1])));
 });
 
@@ -25,11 +27,14 @@ test('흐림 탐정: all three modes come up, tiles open in a full order', () =>
   assert.deepEqual([...seen].sort(), [...MODES].sort());
 });
 
-test('흐림 탐정: the hint (initials) tells the answer apart from the other choices', () => {
-  assert.equal(initials('토끼'), 'ㅌㄲ');
-  assert.equal(initials('병아리'), 'ㅂㅇㄹ');
+test('흐림 탐정: the hint is only the first consonant, and it does not always settle the answer', () => {
+  assert.equal(initial('토끼'), 'ㅌ');
+  assert.equal(initial('병아리'), 'ㅂ');
+  let shared = 0;
   each((m) => {
-    const hints = m.choices.map((id) => initials(SPRITES[id].name));
-    assert.equal(hints.filter((x) => x === initials(SPRITES[m.answer].name)).length, 1);
+    const hint = initial(SPRITES[m.answer].name);
+    assert.equal(hint.length, 1);
+    if (m.choices.filter((id) => initial(SPRITES[id].name) === hint).length > 1) shared++;
   });
+  assert.ok(shared > 0, 'some rounds leave more than one choice matching the hint');
 });

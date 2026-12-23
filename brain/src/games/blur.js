@@ -1,22 +1,22 @@
 // 직감 · 흐림 탐정: a picture is hidden three ways — blurred, zoomed right in, or behind tiles that open
-// one by one — and slowly comes clear. Name it as early as you can; halfway through a hint shows its initials.
+// one by one — and slowly comes clear. Name it as early as you can; near the end a hint shows its first consonant.
 import { h, btn } from '../ui.js';
 import { sprite, SPRITES, THINGS, ANIMALS } from '../art.js';
 import { pick, sample, shuffle, int } from '../rand.js';
 
 // One value per step: blur radius in px, zoom factor, or tiles still covering the picture (of TILES).
 // The last step shows the picture plainly.
-export const STEPS = { blur: [18, 12, 8, 5, 2.5, 0], zoom: [5, 3.6, 2.6, 1.9, 1.35, 1], peek: [15, 13, 11, 8, 4, 0] };
+export const STEPS = { blur: [28, 20, 13, 8, 4, 0], zoom: [7, 4.6, 3, 2, 1.4, 1], peek: [16, 13, 10, 7, 3, 0] };
 export const MODES = Object.keys(STEPS);
 export const TILES = 16; // 4 × 4
-export const HINT_AT = 3; // step at which the initials appear
+export const HINT_AT = 4; // step at which the first consonant appears (one bonus pip left)
 
 const CHO = 'ㄱㄲㄴㄷㄸㄹㅁㅂㅃㅅㅆㅇㅈㅉㅊㅋㅌㅍㅎ';
-// '토끼' → 'ㅌㄲ'
-export const initials = (word) => [...word].map((ch) => {
-  const c = ch.charCodeAt(0) - 0xac00;
-  return c >= 0 && c <= 11171 ? CHO[Math.floor(c / 588)] : ch;
-}).join('');
+// '토끼' → 'ㅌ' (other choices may share it: a nudge, not the answer)
+export const initial = (word) => {
+  const c = word.charCodeAt(0) - 0xac00;
+  return c >= 0 && c <= 11171 ? CHO[Math.floor(c / 588)] : word[0];
+};
 
 export function make(level, rng) {
   const pool = rng() < 0.5 ? ANIMALS : THINGS;
@@ -60,11 +60,11 @@ export default {
     let i = 0;
     const show = () => {
       const v = steps[i];
-      if (m.mode === 'blur') pic.style.filter = v ? `blur(${v}px) brightness(${1 - v / 60})` : 'none';
+      if (m.mode === 'blur') pic.style.filter = v ? `blur(${v}px) brightness(${1 - v / 80})` : 'none';
       else if (m.mode === 'zoom') pic.style.transform = `scale(${v})`;
       else m.order.slice(0, TILES - v).forEach((t) => tiles[t].classList.add('off'));
       pips.forEach((p, k) => p.classList.toggle('off', k >= last - i));
-      if (i === HINT_AT) { hint.lastChild.textContent = initials(SPRITES[m.answer].name); hint.classList.add('on'); }
+      if (i === HINT_AT) { hint.lastChild.textContent = initial(SPRITES[m.answer].name); hint.classList.add('on'); }
     };
     // The first look appears at once; after that each step eases in over the whole step.
     pic.style.transition = 'none';
@@ -92,8 +92,8 @@ export default {
       b.classList.add('yes');
       frame.classList.add('win');
       frame.append(h('div.blur-burst', {}, Array.from({ length: 10 }, (_, k) => h('i', { style: { '--a': `${k * 36}deg` } }))));
-      r.hit(Math.max(0, (last - i) * 0.25)); // early bonus
-      r.right();
+      r.hit(1 + (last - i) * 0.25); // early bonus; one hit so score, combo and the +n pop agree
+      r.next(); // no shared ○ mark: the green card and the stars are the feedback
     }));
     r.pad.append(...buttons);
   },

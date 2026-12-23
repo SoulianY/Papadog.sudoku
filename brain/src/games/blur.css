@@ -11,13 +11,13 @@
 .blur-pic svg { width: 100%; height: 100%; }
 
 /* peek: rounded tiles that pop away one by one */
-.blur-cover { position: absolute; inset: 0; display: grid; grid-template: repeat(4, 1fr) / repeat(4, 1fr); gap: 4px; padding: 4px; }
-.blur-cover i { border-radius: 11px; background: radial-gradient(circle at 32% 28%, rgba(255, 255, 255, 0.4) 0 16%, transparent 17%), var(--c);
+.blur-cover { position: absolute; inset: 0; display: grid; grid-template: repeat(4, 1fr) / repeat(4, 1fr); }
+.blur-cover i { border-radius: 4px; background: radial-gradient(circle at 32% 28%, rgba(255, 255, 255, 0.4) 0 16%, transparent 17%), var(--c);
   box-shadow: inset 0 0 0 3px #2a1d48, inset 0 -5px 0 rgba(0, 0, 0, 0.22); }
 .blur-cover i.off { animation: blur-tile 0.38s cubic-bezier(0.4, 0, 0.7, 0.4) forwards; }
 @keyframes blur-tile { 30% { transform: scale(1.12); } to { transform: scale(0) rotate(30deg); opacity: 0; } }
 
-/* bonus left (drains each step) and the hint (initials, halfway) */
+/* bonus left (drains each step) and the hint (first consonant, near the end) */
 .blur-meta { width: min(100%, 300px); display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-shrink: 0; }
 .blur-pips { display: flex; align-items: center; gap: 5px; }
 .blur-pips span { font-size: 18px; color: var(--gold); text-shadow: 0 2px 0 #7a4a00; margin-right: 2px; }
