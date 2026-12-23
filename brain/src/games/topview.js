@@ -21,12 +21,18 @@ export function view(map, dir) {
   return map.map((row) => Math.max(...row)).reverse();
 }
 
-// In the iso picture the cube at (x+t, y+t, z+t) covers the cube at (x, y, z) exactly. A model is fair
-// only if every column's top cube (or bare floor tile) shows, so the picture tells its whole shape.
+// A model is fair only if the picture tells its whole shape: no column's top cube (or, on an empty
+// tile, a cube that could stand there) may be covered. In the iso picture the cube at (x+t, y+t, z+t)
+// covers (x, y, z) exactly; the two stacks just in front, at (x+1, y) and (x, y+1) and their diagonals,
+// cover it together.
 export function hidden(map) {
-  const n = map.length;
-  for (let y = 0; y < n; y++) for (let x = 0; x < n; x++)
-    for (let t = 1; x + t < n && y + t < n; t++) if (map[y + t][x + t] >= map[y][x] + t) return true;
+  const n = map.length, H = (x, y) => (x < n && y < n ? map[y][x] : 0);
+  const any = (f) => { for (let t = 0; t < n; t++) if (f(t)) return true; return false; };
+  for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) {
+    const L = Math.max(1, map[y][x]);
+    if (any((t) => t > 0 && H(x + t, y + t) >= L + t)) return true;
+    if (any((t) => H(x + 1 + t, y + t) >= L + 1 + t) && any((t) => H(x + t, y + 1 + t) >= L + 1 + t)) return true;
+  }
   return false;
 }
 

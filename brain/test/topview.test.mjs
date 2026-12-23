@@ -29,7 +29,9 @@ test('위에서 보기: side views fit the grid and are not empty', () => all((m
 test('위에서 보기: a cube exactly behind a diagonal stack counts as hidden', () => {
   assert.ok(hidden([[2, 2, 2], [0, 1, 0], [1, 0, 2]])); // middle cube under the corner stack
   assert.ok(hidden([[1, 0, 0], [0, 2, 0], [0, 2, 1]])); // back corner cube behind the middle
-  assert.ok(hidden([[0, 0], [0, 1]])); // bare floor tile covered
+  assert.ok(hidden([[2, 3, 2, 1], [0, 2, 1, 0], [2, 0, 2, 1], [0, 2, 0, 0]])); // (0,1) boxed in by the stacks to its right and front
+  assert.ok(hidden([[0, 2], [2, 0]])); // a cube at (0,0) would hide between the two front stacks
+  assert.ok(!hidden([[0, 0], [0, 1]])); // an empty tile behind one cube: a cube there would show
   assert.ok(!hidden([[1, 0], [0, 1]]));
   assert.ok(!hidden([[2, 2, 2], [0, 2, 0], [1, 0, 2]]));
 });
