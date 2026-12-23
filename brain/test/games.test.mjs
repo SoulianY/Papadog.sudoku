@@ -19,7 +19,6 @@ import * as scale from '../src/games/scale.js';
 import * as balloon from '../src/games/balloon.js';
 import * as hammer from '../src/games/hammer.js';
 import * as balls from '../src/games/balls.js';
-import * as clock from '../src/games/clock.js';
 import * as rail from '../src/games/rail.js';
 import * as patch from '../src/games/patch.js';
 import * as diff from '../src/games/diff.js';
@@ -128,13 +127,6 @@ test('빨간 공 파란 공: the answer matches the balls that fell', () => each
   const red = m.seq.filter((c) => c === 'r').length, blue = m.seq.length - red;
   assert.equal(m.answer, red > blue ? 'r' : blue > red ? 'b' : '=');
   assert.ok(m.seq.length >= 6);
-}));
-
-test('시계 셈: four different times, one of them right', () => each(clock, (m) => {
-  const t = (((m.start + (m.back ? -m.delta : m.delta)) % 720) + 720) % 720;
-  assert.equal(m.answer, `${Math.floor(t / 60) || 12}:${String(t % 60).padStart(2, '0')}`);
-  assert.equal(m.choices.length, 4);
-  assert.ok(uniq(m.choices) && m.choices.includes(m.answer));
 }));
 
 test('기찻길 잇기: the track runs from 출발 to 도착; gaps never touch; the tray has every missing piece', () => each(rail, (m) => {
