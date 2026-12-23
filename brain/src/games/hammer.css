@@ -1,12 +1,42 @@
-/* 덧셈 망치 */
-.tower { position: relative; display: flex; flex-direction: column; gap: 3px; align-items: center; }
-.play[data-game="hammer"] .stage { bottom: 64px; }
-.play[data-game="hammer"] .stage { justify-content: flex-end; bottom: 60px; }
-.tower::after { content: ''; position: absolute; left: 100%; bottom: 0; width: 48px; height: 56px; margin-left: 10px;
-  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 14' shape-rendering='crispEdges'%3E%3Cpath d='M1 0h10v5h-3v9h-4v-9h-3z' fill='%231a1030'/%3E%3Cpath d='M2 1h8v3h-8z' fill='%239aa0b6'/%3E%3Cpath d='M2 1h8v1h-8z' fill='%23d6dae6'/%3E%3Cpath d='M5 5h2v8h-2z' fill='%23a8744a'/%3E%3C/svg%3E") 0 0 / 100% 100% no-repeat; }
-.nblock { width: 140px; height: 36px; display: grid; place-items: center; font: 700 22px G; background: var(--b); cursor: pointer;
-  text-shadow: 2px 2px 0 rgba(0, 0, 0, 0.3); box-shadow: inset -4px -4px 0 rgba(0, 0, 0, 0.3), inset 4px 4px 0 rgba(255, 255, 255, 0.35); }
-.nblock.gone { display: none; }
+/* 덧셈 망치: target sign on top, a wobbly block tower standing on the grass, the hammer beside it */
 .play[data-game="hammer"] .panel {
-  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 7' shape-rendering='crispEdges'%3E%3Cpath d='M5 0h4v1h2v1h3v2h2v3h-16v-3h1v-2h2v-1h2z' fill='%23fff'/%3E%3Cpath d='M0 5h16v2h-16z' fill='%23d6ecff'/%3E%3C/svg%3E") 12% 14% / 72px 32px no-repeat, url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 7' shape-rendering='crispEdges'%3E%3Cpath d='M5 0h4v1h2v1h3v2h2v3h-16v-3h1v-2h2v-1h2z' fill='%23fff'/%3E%3Cpath d='M0 5h16v2h-16z' fill='%23d6ecff'/%3E%3C/svg%3E") 88% 44% / 96px 42px no-repeat, radial-gradient(circle, #6e4528 2px, transparent 3px) 0 100% / 22px 18px repeat-x, linear-gradient(transparent calc(100% - 64px), #7cc94f calc(100% - 64px) calc(100% - 60px), #5aa83a calc(100% - 60px) calc(100% - 52px), #8a5a3a calc(100% - 52px)), linear-gradient(#5fb8ec, #c4ecff); }
-.play[data-game="hammer"] .big { padding: 0 22px; background: #a8744a; color: #fff; box-shadow: inset -4px -4px 0 #6e4528, inset 4px 4px 0 #c9945f; text-shadow: 3px 3px 0 #4a2d18; }
+  background:
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 120 60'%3E%3Cpath d='M26 54a17 17 0 0 1 1-33a23 23 0 0 1 42-8a19 19 0 0 1 31 13a15 15 0 0 1-2 28z' fill='%23fff'/%3E%3Cpath d='M18 46q40 10 86 0q2 6-6 8H26q-7 0-8-8z' fill='%23d9efff'/%3E%3C/svg%3E") 10% 9% / 92px 46px no-repeat,
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 120 60'%3E%3Cpath d='M26 54a17 17 0 0 1 1-33a23 23 0 0 1 42-8a19 19 0 0 1 31 13a15 15 0 0 1-2 28z' fill='%23fff'/%3E%3Cpath d='M18 46q40 10 86 0q2 6-6 8H26q-7 0-8-8z' fill='%23d9efff'/%3E%3C/svg%3E") 94% 38% / 120px 60px no-repeat,
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 200 64' preserveAspectRatio='none'%3E%3Cpath d='M0 64V12C40 4 70 4 104 9S168 16 200 7v57z' fill='%234f9e36'/%3E%3Cpath d='M0 64V17C40 9 70 9 104 14S168 21 200 12v52z' fill='%2374c84e'/%3E%3Cpath d='M0 64V30C50 25 90 33 130 29S180 25 200 28v36z' fill='%23a06f47'/%3E%3Cpath d='M0 64V44C60 40 120 48 200 42v22z' fill='%23875a38'/%3E%3C/svg%3E") 0 100% / 100% 64px no-repeat,
+    linear-gradient(#58b2ea, #bfe8ff 70%);
+}
+.play[data-game="hammer"] .stage { bottom: 50px; justify-content: space-between; gap: 8px; }
+
+.play[data-game="hammer"] .hm-goal { display: flex; align-items: center; gap: 8px; flex-shrink: 0; }
+.play[data-game="hammer"] .hm-sign { min-width: 104px; padding: 4px 20px 9px; text-align: center; color: #2a1d48; background: #fff4d6;
+  border: 4px solid #2a1d48; border-radius: 18px; box-shadow: inset 0 -6px 0 #ecd29b, 0 4px 0 rgba(42, 29, 72, 0.25); }
+.play[data-game="hammer"] .hm-goal small { display: block; font: 700 13px G; }
+.play[data-game="hammer"] .hm-sign small { color: #9a7440; }
+.play[data-game="hammer"] .hm-goal b { display: block; font: 700 44px/1 G; font-variant-numeric: tabular-nums; }
+.play[data-game="hammer"] .hm-now { min-width: 70px; padding: 6px 10px 8px; text-align: center; color: #fff; background: rgba(42, 29, 72, 0.82); border-radius: 14px; }
+.play[data-game="hammer"] .hm-now small { color: #c9c2e8; font-size: 11px; }
+.play[data-game="hammer"] .hm-now b { font-size: 26px; }
+.play[data-game="hammer"] .hm-now.ok { background: var(--ok); color: #2a1d48; animation: hm-pump 0.36s cubic-bezier(0.3, 1.6, 0.5, 1); }
+.play[data-game="hammer"] .hm-now.no { background: var(--danger); animation: hm-shake 0.36s ease-in-out; }
+.play[data-game="hammer"] .hm-now.ok small, .play[data-game="hammer"] .hm-now.no small { color: inherit; }
+
+/* The tower sits left of centre so the hammer has room on the right. */
+.play[data-game="hammer"] .hm-tower { flex: 1 1 auto; min-height: 0; width: 120px; margin-right: 72px; display: flex; flex-direction: column; align-items: center; justify-content: flex-end; }
+.play[data-game="hammer"] .hm-nblock { flex: 0 1 60px; min-height: 48px; width: 86px; margin-top: 5px; display: grid; place-items: center; cursor: pointer;
+  translate: var(--x) 0; font: 700 30px/1 G; background: var(--b); border: 4px solid #2a1d48; border-radius: 14px;
+  box-shadow: inset 0 -7px 0 rgba(0, 0, 0, 0.2), inset 0 5px 0 rgba(255, 255, 255, 0.35); text-shadow: 0 2px 0 rgba(0, 0, 0, 0.22); }
+.play[data-game="hammer"] .hm-tower.win .hm-nblock { animation: hm-pump 0.36s cubic-bezier(0.3, 1.6, 0.5, 1); }
+.play[data-game="hammer"] .hm-tower.shake { animation: hm-shake 0.4s ease-in-out; }
+
+.play[data-game="hammer"] .hm-hammer { position: absolute; left: 60%; top: 40%; width: 96px; height: 80px; z-index: 2; pointer-events: none;
+  transform-origin: 93% 60%; transition: left 0.12s ease-out, top 0.12s ease-out; animation: hm-bob 1.6s ease-in-out infinite; }
+.play[data-game="hammer"] .hm-hammer svg { display: block; width: 100%; height: 100%; overflow: visible; transform-origin: 93% 60%; transform: rotate(24deg);
+  filter: drop-shadow(0 4px 0 rgba(42, 29, 72, 0.2)); }
+.play[data-game="hammer"] .hm-bang { position: absolute; width: 64px; height: 64px; z-index: 3; pointer-events: none; }
+.play[data-game="hammer"] .hm-bang svg { display: block; width: 100%; height: 100%; }
+.play[data-game="hammer"] .hm-chunk { position: absolute; z-index: 1; pointer-events: none; border: 3px solid #2a1d48; border-radius: 8px; }
+
+@keyframes hm-bob { 50% { rotate: 5deg; } }
+@keyframes hm-pump { 40% { transform: scale(1.18); } }
+@keyframes hm-shake { 20%, 60% { transform: translateX(-8px); } 40%, 80% { transform: translateX(8px); } }
