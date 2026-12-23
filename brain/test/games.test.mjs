@@ -67,11 +67,17 @@ test('조각 퍼즐: the pieces can fill the shape exactly', () => each(pieces, 
   assert.ok(solve(0, new Set()));
 }));
 
-test('새장 셔플: following the swaps by hand finds the same cage', () => {
-  assert.equal(cage.follow({ bird: 0, swaps: [[0, 1], [1, 2], [0, 3]] }), 2);
-  each(cage, (m) => {
+test('새장 셔플: following the moves by hand finds the same cage', () => {
+  assert.equal(cage.follow({ bird: 0, moves: [[0, 1], [1, 2, 3], [0, 3]] }), 2);
+  each(cage, (m, level) => {
     const slots = Array.from({ length: m.n }, (_, i) => i); // slots[s] = cage standing in slot s
-    for (const [a, b] of m.swaps) { assert.notEqual(a, b); [slots[a], slots[b]] = [slots[b], slots[a]]; }
+    for (const mv of m.moves) {
+      assert.ok(mv.length === 2 || (mv.length === 3 && level >= 3 && Math.max(...mv) - Math.min(...mv) === 2));
+      assert.equal(new Set(mv).size, mv.length);
+      assert.ok(mv.every((s) => s >= 0 && s < m.n));
+      const was = [...slots];
+      mv.forEach((s, i) => { slots[mv[(i + 1) % mv.length]] = was[s]; });
+    }
     assert.equal(slots.indexOf(m.bird), cage.follow(m));
   });
 });
