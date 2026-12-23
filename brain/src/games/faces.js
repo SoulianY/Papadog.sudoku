@@ -18,22 +18,23 @@ export function make(level, rng) {
   const fresh = (list, f) => !list.some((s) => looksSame(s, f));
   const seen = [];
   while (seen.length < n) { const f = randomFace(rng); if (fresh(seen, f)) seen.push(f); }
-  const pass = Math.max(1.8, 3.6 - 0.18 * level); // seconds for the whole line to pass
+  const speed = 170 + 40 * level; // px per second
   if (level >= 4 && rng() < 0.5) {
     const feat = pick(rng, Object.keys(ASK));
     const count = seen.filter((f) => f[feat] !== 0).length;
     const choices = shuffle(rng, [...new Set([count, ...[count - 1, count + 1, count + 2, count - 2].filter((c) => c >= 0 && c <= n)])].slice(0, 4));
-    return { seen, pass, kind: 'count', feat, answer: count, choices };
+    return { seen, speed, kind: 'count', feat, answer: count, choices };
   }
-  // Two faces that did not pass, each one or two features away from one that did.
+  // Faces that did not pass (2, or 3 from level 6), each one or two features away from one that did.
+  const k = level >= 6 ? 4 : 3; // cards
   const fakes = [];
-  while (fakes.length < 2) {
+  while (fakes.length < k - 1) {
     const f = { ...pick(rng, seen) };
-    for (let c = level >= 6 ? 1 : 2; c > 0; c--) { const k = pick(rng, FACE_KEYS); f[k] = (f[k] + int(rng, 1, FACE[k].length - 1)) % FACE[k].length; }
+    for (let c = level >= 6 ? 1 : 2; c > 0; c--) { const key = pick(rng, FACE_KEYS); f[key] = (f[key] + int(rng, 1, FACE[key].length - 1)) % FACE[key].length; }
     if (fresh([...seen, ...fakes], f)) fakes.push(f);
   }
   const answer = pick(rng, seen);
-  return { seen, pass, kind: 'seen', answer, choices: shuffle(rng, [answer, ...fakes]) };
+  return { seen, speed, kind: 'seen', answer, choices: shuffle(rng, [answer, ...fakes]) };
 }
 
 export default {
@@ -47,10 +48,10 @@ export default {
     const win = h('div.window', {}, strip);
     const q = h('div.q', {}, '지나가요!');
     r.stage.append(q, h('div.train', {}, win));
-    const W = win.clientWidth, L = m.seen.length * 92;
-    let x = W;
+    const L = m.seen.length * 92;
+    let x = win.clientWidth;
     r.frame((dt) => {
-      x -= ((W + L) / m.pass) * dt;
+      x -= m.speed * dt;
       strip.style.transform = `translateX(${Math.round(x)}px)`;
       if (x > -L) return true;
       win.classList.add('empty');

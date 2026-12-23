@@ -112,6 +112,21 @@ test('창밖 얼굴: no two faces on screen look the same', () => {
   });
 });
 
+test('창밖 얼굴: speed 170+40·level, 4 cards from level 6', () => {
+  for (let level = 1; level <= 10; level++) {
+    for (let seed = 1; seed <= 60; seed++) {
+      const m = faces.make(level, seeded(seed * 31 + level));
+      assert.equal(m.speed, 170 + 40 * level);
+      if (m.kind !== 'seen') continue;
+      assert.equal(m.choices.length, level >= 6 ? 4 : 3);
+      assert.ok(uniq(m.choices.map((f) => face(faces.look(f))), (x) => x));
+      for (const a of m.choices) for (const b of m.choices) if (a !== b) assert.ok(!faces.looksSame(a, b));
+      assert.equal(m.choices.filter((f) => f === m.answer).length, 1);
+      assert.equal(m.choices.filter((f) => m.seen.some((s) => faces.looksSame(s, f))).length, 1);
+    }
+  }
+});
+
 test('카드 속 동물: the asked animal is on exactly one card', () => each(hide, (m) => assert.equal(m.cards.filter((c) => c === m.target).length, 1)));
 
 test('블록 덜기: every target column can be reached by removing blocks', () => each(drop, (m) => {
