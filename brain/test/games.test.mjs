@@ -4,7 +4,7 @@ import { CATS, GAMES } from '../src/games/index.js';
 import { seeded } from '../src/rand.js';
 import { count, rotate } from '../src/iso.js';
 import { existsSync } from 'node:fs';
-import { sameFace, SPRITES, THINGS, ANIMALS, FACE } from '../src/art.js';
+import { sameFace, SPRITES, THINGS, ANIMALS, FACE, FACE_KEYS, face } from '../src/art.js';
 import * as mole from '../src/games/mole.js';
 import * as dark from '../src/games/dark.js';
 import * as blur from '../src/games/blur.js';
@@ -128,6 +128,39 @@ test('창밖 얼굴: one right answer', () => each(faces, (m) => {
   if (m.kind === 'seen') assert.equal(m.choices.filter((f) => m.seen.some((s) => sameFace(s, f))).length, 1);
   else { assert.ok(uniq(m.choices) && m.choices.includes(m.answer)); assert.equal(m.seen.filter((f) => f[m.feat] !== 0).length, m.answer); }
 }));
+
+test('창밖 얼굴: no two faces on screen look the same', () => {
+  // looksSame follows the picture: two faces look the same exactly when their drawings are the same.
+  const all = [{}];
+  for (const k of FACE_KEYS) all.splice(0, all.length, ...all.flatMap((f) => FACE[k].map((_, i) => ({ ...f, [k]: i }))));
+  const pic = (f) => face(faces.look(f));
+  for (const a of all) for (const b of all) assert.equal(faces.looksSame(a, b), pic(a) === pic(b));
+  assert.equal(new Set(all.map(pic)).size, all.length);
+  each(faces, (m) => {
+    const pics = (list) => list.map(pic);
+    assert.ok(uniq(pics(m.seen), (x) => x));
+    if (m.kind !== 'seen') return;
+    assert.ok(uniq(pics(m.choices), (x) => x));
+    assert.ok(m.seen.includes(m.answer) && m.choices.includes(m.answer));
+    // The answer is the only card that looks like a face that went by.
+    assert.deepEqual(m.choices.filter((f) => m.seen.some((s) => faces.looksSame(s, f))), [m.answer]);
+  });
+});
+
+test('창밖 얼굴: speed 170+40·level, 4 cards from level 6', () => {
+  for (let level = 1; level <= 10; level++) {
+    for (let seed = 1; seed <= 60; seed++) {
+      const m = faces.make(level, seeded(seed * 31 + level));
+      assert.equal(m.speed, 170 + 40 * level);
+      if (m.kind !== 'seen') continue;
+      assert.equal(m.choices.length, level >= 6 ? 4 : 3);
+      assert.ok(uniq(m.choices.map((f) => face(faces.look(f))), (x) => x));
+      for (const a of m.choices) for (const b of m.choices) if (a !== b) assert.ok(!faces.looksSame(a, b));
+      assert.equal(m.choices.filter((f) => f === m.answer).length, 1);
+      assert.equal(m.choices.filter((f) => m.seen.some((s) => faces.looksSame(s, f))).length, 1);
+    }
+  }
+});
 
 test('카드 속 동물: the asked animal is on exactly one card', () => each(hide, (m) => assert.equal(m.cards.filter((c) => c === m.target).length, 1)));
 
