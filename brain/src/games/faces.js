@@ -1,17 +1,23 @@
 // 기억 · 창밖 얼굴: faces pass by a window; then pick the one that went by (or count who wore something).
 import { h, btn } from '../ui.js';
-import { face, FACE, FACE_KEYS, sameFace } from '../art.js';
+import { face, FACE, FACE_KEYS } from '../art.js';
 import { int, pick, shuffle } from '../rand.js';
 
 const randomFace = (rng) => Object.fromEntries(FACE_KEYS.map((k) => [k, int(rng, 0, FACE[k].length - 1)]));
 // Stored as indexes (0 = without); face() takes the values.
-const look = (f) => Object.fromEntries(FACE_KEYS.map((k) => [k, FACE[k][f[k]]]));
+export const look = (f) => Object.fromEntries(FACE_KEYS.map((k) => [k, FACE[k][f[k]]]));
 export const ASK = { glasses: '안경 쓴', hat: '모자 쓴', tie: '나비넥타이 맨' };
+
+// No two faces on screen may look the same. Two faces look the same when the picture shows the same
+// things: the animal and the painted glasses, cap colour and bow-tie colour. Every value of every
+// feature is drawn where it can be seen (all 72 faces rendered at 64px differ by 60+ pixels).
+export const looksSame = (a, b) => face(look(a)) === face(look(b));
 
 export function make(level, rng) {
   const n = Math.min(8, 3 + Math.floor(level / 2));
+  const fresh = (list, f) => !list.some((s) => looksSame(s, f));
   const seen = [];
-  while (seen.length < n) { const f = randomFace(rng); if (!seen.some((s) => sameFace(s, f))) seen.push(f); }
+  while (seen.length < n) { const f = randomFace(rng); if (fresh(seen, f)) seen.push(f); }
   const pass = Math.max(1.8, 3.6 - 0.18 * level); // seconds for the whole line to pass
   if (level >= 4 && rng() < 0.5) {
     const feat = pick(rng, Object.keys(ASK));
@@ -24,7 +30,7 @@ export function make(level, rng) {
   while (fakes.length < 2) {
     const f = { ...pick(rng, seen) };
     for (let c = level >= 6 ? 1 : 2; c > 0; c--) { const k = pick(rng, FACE_KEYS); f[k] = (f[k] + int(rng, 1, FACE[k].length - 1)) % FACE[k].length; }
-    if (![...seen, ...fakes].some((s) => sameFace(s, f))) fakes.push(f);
+    if (fresh([...seen, ...fakes], f)) fakes.push(f);
   }
   const answer = pick(rng, seen);
   return { seen, pass, kind: 'seen', answer, choices: shuffle(rng, [answer, ...fakes]) };
@@ -50,7 +56,7 @@ export default {
       win.classList.add('empty');
       if (m.kind === 'seen') {
         q.textContent = '지나간 얼굴은?';
-        for (const f of m.choices) r.pad.append(btn(face(look(f), 64), () => (sameFace(f, m.answer) ? r.right() : r.wrong())));
+        for (const f of m.choices) r.pad.append(btn(face(look(f), 64), () => (f === m.answer ? r.right() : r.wrong())));
       } else {
         q.innerHTML = `<b>${ASK[m.feat]}</b> 동물은 몇 마리?`;
         for (const c of m.choices) r.pad.append(btn(`${c}마리`, () => (c === m.answer ? r.right() : r.wrong())));
