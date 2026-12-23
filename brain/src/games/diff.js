@@ -16,6 +16,29 @@ export function make(level, rng) {
   return { cols, rows, a, b, diffs, jitter };
 }
 
+// Tap areas: each cell is a square of cs px, moved with its jitter (the picture sits inside it), and reaches
+// PAD px beyond — further on small cells, so every area is at least MIN px across.
+export const PAD = 6, MIN = 48;
+export const reach = (cs) => Math.max(PAD, (MIN - cs) / 2);
+export function cellBox(m, i, cs) {
+  const x = (i % m.cols) * cs + (m.jitter[i][0] * cs) / 100, y = Math.floor(i / m.cols) * cs + (m.jitter[i][1] * cs) / 100;
+  return [x, y, x + cs, y + cs];
+}
+// The difference a tap at (x, y) px from the grid's top-left lands on: one whose area holds it,
+// unfound ones first, then the one it is most inside, then the nearest centre; -1 if none.
+export function hitAt(m, x, y, cs, found = new Set()) {
+  const pad = reach(cs);
+  let best = -1, key = Infinity;
+  for (const i of m.diffs) {
+    const [l, t, r, b] = cellBox(m, i, cs);
+    const out = Math.hypot(Math.max(l - x, 0, x - r), Math.max(t - y, 0, y - b));
+    if (out > pad) continue;
+    const k = (found.has(i) ? 1e6 : 0) + out * 1000 + Math.hypot((l + r) / 2 - x, (t + b) / 2 - y);
+    if (k < key) { key = k; best = i; }
+  }
+  return best;
+}
+
 export default {
   id: 'diff', cat: 'perception', name: '틀린 곳 찾기', who: 'cat',
   thumb: sprite('fox'),
@@ -26,20 +49,27 @@ export default {
     const ch = Math.floor((r.stage.clientHeight - 80) / (2 * m.rows)), cw = Math.floor((r.stage.clientWidth - 24) / m.cols);
     const cs = Math.min(ch, cw, 64), sz = Math.floor(cs * 0.72);
     const left = h('div.q', {});
-    let found = 0;
-    const count = () => { left.innerHTML = `다른 곳 <b>${m.diffs.length - found}</b>개 남음`; };
+    const found = new Set();
+    const count = () => { left.innerHTML = `다른 곳 <b>${m.diffs.length - found.size}</b>개 남음`; };
     count();
     const pics = [m.a, m.b].map((scene) => h('div.scene', { style: { gridTemplateColumns: `repeat(${m.cols}, ${cs}px)`, gridAutoRows: `${cs}px` } },
       scene.map((id, i) => h('div.spot', { style: { transform: `translate(${m.jitter[i][0]}%, ${m.jitter[i][1]}%)` }, html: id ? sprite(id, sz) : '' }))));
-    pics.forEach((pic) => pic.querySelectorAll('.spot').forEach((el, i) => onTap(el, () => {
-      if (!r.live || el.classList.contains('found')) return;
-      if (!m.diffs.includes(i)) { el.classList.remove('nope'); void el.offsetWidth; el.classList.add('nope'); return r.miss(); }
+    pics.forEach((pic) => onTap(pic, (e) => {
+      if (!r.live) return;
+      const box = pic.getBoundingClientRect(), cst = getComputedStyle(pic);
+      const i = hitAt(m, e.clientX - box.left - parseFloat(cst.paddingLeft), e.clientY - box.top - parseFloat(cst.paddingTop), cs, found);
+      if (i >= 0 && found.has(i)) return;
+      if (i < 0) {
+        const el = e.target.closest('.spot');
+        if (el) { el.classList.remove('nope'); void el.offsetWidth; el.classList.add('nope'); }
+        return r.miss();
+      }
+      found.add(i);
       pics.forEach((p) => p.children[i].classList.add('found'));
-      found++;
       count();
       r.hit(0.5);
-      if (found === m.diffs.length) r.after(350, () => r.next());
-    })));
+      if (found.size === m.diffs.length) r.after(350, () => r.next());
+    }));
     r.stage.append(left, pics[0], pics[1]);
   },
 };
