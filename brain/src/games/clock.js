@@ -18,8 +18,8 @@ export const swing = (a, b) => { const d = (((b - a) % 360) + 540) % 360 - 180; 
 
 // Hands for time t (minutes, not wrapped, so a turn past 12 keeps animating forward).
 const rot = (deg) => `style="transform:rotate(${deg}deg)"`;
-const hands = (t, cls = '') => `<g class="hh ${cls}" ${rot(t / 2)}><line y1="4" y2="-19" stroke="${O}" stroke-width="7" stroke-linecap="round"/></g>
-  <g class="mh ${cls}" ${rot(t * 6)}><line y1="5" y2="-31" stroke="${O}" stroke-width="6.5" stroke-linecap="round"/><line y1="3" y2="-29" stroke="#ec4a32" stroke-width="3" stroke-linecap="round"/></g>`;
+const hands = (t, cls = '') => `<g class="clock-hh ${cls}" ${rot(t / 2)}><line y1="4" y2="-19" stroke="${O}" stroke-width="7" stroke-linecap="round"/></g>
+  <g class="clock-mh ${cls}" ${rot(t * 6)}><line y1="5" y2="-31" stroke="${O}" stroke-width="6.5" stroke-linecap="round"/><line y1="3" y2="-29" stroke="#ec4a32" stroke-width="3" stroke-linecap="round"/></g>`;
 
 // A vector clock face (view box centred on 0,0). `extra` goes under the hands.
 export function face(t, extra = '') {
@@ -48,7 +48,7 @@ function sweep(a, b) {
 
 const DIAL = `<svg viewBox="-50 -50 100 100" width="100%" height="100%">
   <circle r="47" fill="#1d3f8f" stroke="${O}" stroke-width="3"/>
-  <g class="knob">
+  <g class="clock-knob">
     <circle r="41" fill="#3a6fe0" stroke="${O}" stroke-width="3"/>
     ${Array.from({ length: 12 }, (_, i) => `<circle cx="${(Math.sin((i * Math.PI) / 6) * 34).toFixed(2)}" cy="${(-Math.cos((i * Math.PI) / 6) * 34).toFixed(2)}" r="2.2" fill="#9fc0ff"/>`).join('')}
     <circle cy="-24" r="7.5" fill="#1d3f8f" stroke="${O}" stroke-width="2.5"/><circle cy="-25.5" r="3" fill="#fff" opacity=".35"/>
@@ -67,16 +67,16 @@ export default {
     const m = make(r.level, r.rng);
     const d = m.delta >= 60 ? `${Math.floor(m.delta / 60)}시간${m.delta % 60 ? ` ${m.delta % 60}분` : ''}` : `${m.delta}분`;
     let t = m.start; // the time the hands show; unwrapped so it can run past 12 either way
-    const box = h('div.clockbox', {}, frag(face(t, `<g class="sweep"></g>${hands(t, 'ghost')}`)));
-    const dial = h('div.dial', {}, frag(DIAL));
-    const [hh, mh] = [box.querySelector('.hh:not(.ghost)'), box.querySelector('.mh:not(.ghost)')];
-    const knob = dial.querySelector('.knob'), fan = box.querySelector('.sweep');
+    const box = h('div.clockbox', {}, frag(face(t, `<g class="clock-sweep"></g>${hands(t, 'clock-ghost')}`)));
+    const dial = h('div.clock-dial', {}, frag(DIAL));
+    const [hh, mh] = [box.querySelector('.clock-hh:not(.clock-ghost)'), box.querySelector('.clock-mh:not(.clock-ghost)')];
+    const knob = dial.querySelector('.clock-knob'), fan = box.querySelector('.clock-sweep');
     const show = () => {
       hh.style.transform = `rotate(${t / 2}deg)`;
       mh.style.transform = `rotate(${t * 6}deg)`;
       knob.style.transform = `rotate(${(t - m.start) * 6}deg)`;
       fan.innerHTML = sweep(m.start, t);
-      fan.classList.toggle('back', t < m.start);
+      fan.classList.toggle('clock-back', t < m.start);
     };
     const set = (next) => {
       if (next === t || !r.live) return;
@@ -101,7 +101,7 @@ export default {
         if (a == null || !r.live) return;
         try { el.setPointerCapture(e.pointerId); } catch {}
         drag = { id: e.pointerId, a, t0: t, sum: grab ? swing(t * 6, a) : 0 };
-        el.classList.add('held');
+        el.classList.add('clock-held');
         if (grab) set(t + Math.round(drag.sum / 30) * 5);
       });
       el.addEventListener('pointermove', (e) => {
@@ -112,7 +112,7 @@ export default {
         drag.a = a;
         set(drag.t0 + Math.round(drag.sum / 30) * 5);
       });
-      const up = (e) => { if (drag && e.pointerId === drag.id) { drag = null; el.classList.remove('held'); } };
+      const up = (e) => { if (drag && e.pointerId === drag.id) { drag = null; el.classList.remove('clock-held'); } };
       el.addEventListener('pointerup', up);
       el.addEventListener('pointercancel', up);
     };
@@ -122,20 +122,20 @@ export default {
     const ok = btn('확인', () => {
       if (!r.live) return;
       const right = mod(t) === m.answer;
-      box.classList.add(right ? 'ok' : 'no');
+      box.classList.add(right ? 'clock-ok' : 'clock-no');
       if (right) {
-        box.append(...Array.from({ length: 10 }, (_, i) => h('i.spark', { style: { '--a': `${i * 36 + 18}deg` } })));
+        box.append(...Array.from({ length: 10 }, (_, i) => h('i.clock-spark', { style: { '--a': `${i * 36 + 18}deg` } })));
         tone(1320, 120);
         r.right();
       } else {
         // Show where the hands should have gone while the next question loads.
         const svg = box.querySelector('svg'), goal = m.start + (m.back ? -m.delta : m.delta);
-        svg.insertAdjacentHTML('beforeend', `<g class="goal">${hands(t, 'fix')}</g>`);
-        requestAnimationFrame(() => svg.querySelectorAll('.fix').forEach((g, i) => { g.style.transform = `rotate(${i ? goal * 6 : goal / 2}deg)`; }));
+        svg.insertAdjacentHTML('beforeend', `<g class="clock-goal">${hands(t, 'clock-fix')}</g>`);
+        requestAnimationFrame(() => svg.querySelectorAll('.clock-fix').forEach((g, i) => { g.style.transform = `rotate(${i ? goal * 6 : goal / 2}deg)`; }));
         tone(196, 220);
         r.wrong();
       }
-    }, 'go');
+    }, 'clock-go');
 
     r.stage.append(h('div.q', { html: `<b>${d} ${m.back ? '전' : '후'}</b> 시각으로 돌려!` }), box);
     r.pad.className = 'pad clockpad';
