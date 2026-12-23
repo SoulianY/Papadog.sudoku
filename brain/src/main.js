@@ -16,7 +16,7 @@ const view = {
 };
 const catOf = (id) => CATS.find((c) => c.id === id);
 const gameOf = (id) => GAMES.find((g) => g.id === id);
-const WHO = { raccoon: 'img/raccoon.png', cat: 'img/cat.png' };
+const WHO = { raccoon: 'img/raccoon.svg', cat: 'img/cat.svg' };
 let stop = null; // stops the minigame on screen
 
 function showScreen(name) {
@@ -79,6 +79,8 @@ function setup(g) {
   view.score.textContent = '0';
   view.combo.textContent = '';
   view.time.textContent = `0:${DURATION}`;
+  view.bar.style.setProperty('--t', 1);
+  view.bar.classList.remove('low');
 }
 
 // A number that counts up from 0 (results feel earned).
