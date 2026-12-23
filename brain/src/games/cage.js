@@ -74,7 +74,7 @@ export default {
       if (TOP + BOT + 2 * arc + dy + ch <= H || size < 40) break;
       size *= 0.96;
     }
-    const cy = (TOP + H - BOT) / 2;
+    const cy = H - BOT - arc - (dy + ch) / 2; // hang low (thumb zone); the rod and strings fill the top
     const slots = Array.from({ length: m.n }, (_, i) => [W / 2 + (i - (m.n - 1) / 2) * sp, cy + (i % 2 ? dy : -dy) / 2]);
     const lo = [size / 2, TOP + ch / 2], hi = [W - size / 2, H - BOT - ch / 2];
     const cages = slots.map((p, i) => {
