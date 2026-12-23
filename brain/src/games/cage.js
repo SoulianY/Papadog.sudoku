@@ -19,7 +19,7 @@ export function make(level, rng) {
       moves.push([a, b]);
     }
   }
-  return { n, bird: int(rng, 0, n - 1), moves, ms: Math.max(380, 820 - 45 * level) };
+  return { n, bird: int(rng, 0, n - 1), moves, ms: Math.max(340, 700 - 40 * level) };
 }
 
 // Where the bird ends up.
@@ -65,11 +65,18 @@ export default {
     const q = h('div.q', {}, '새가 어디 있는지 봐!');
     r.stage.append(q, box);
     const W = box.clientWidth, H = box.clientHeight;
-    // Zigzag: even slots on the upper line, odd slots on the lower one.
-    const size = Math.min(124, (W - 16) / (m.n === 3 ? 2.6 : (m.n - 1) * 0.55 + 1), (H * 0.78 - 8) / 2.4);
-    const ch = size * 1.2, sp = Math.min(size * 0.95, (W - 16 - size) / (m.n - 1)), dy = Math.max(ch + 8, Math.min(H * 0.36, ch * 1.4));
-    const cy = Math.min(H * 0.66, H - 12 - (ch + dy) / 2);
+    // Zigzag: even slots on the upper line, odd slots on the lower one. Around it stays room for a swapping
+    // cage to pass by: a quarter cage at the sides, about half a cage (arc) above and below.
+    const TOP = 24, BOT = 4;
+    let size = Math.min(124, (W - 16) / (m.n === 3 ? 2.9 : (m.n - 1) * 0.55 + 1.5)), ch, sp, dy, arc;
+    for (;;) {
+      ch = size * 1.2; sp = Math.min(size * 0.7, (W - 16 - size * 1.5) / (m.n - 1)); dy = ch + 8; arc = ch / 2 + 4;
+      if (TOP + BOT + 2 * arc + dy + ch <= H || size < 40) break;
+      size *= 0.96;
+    }
+    const cy = (TOP + H - BOT) / 2;
     const slots = Array.from({ length: m.n }, (_, i) => [W / 2 + (i - (m.n - 1) / 2) * sp, cy + (i % 2 ? dy : -dy) / 2]);
+    const lo = [size / 2, TOP + ch / 2], hi = [W - size / 2, H - BOT - ch / 2];
     const cages = slots.map((p, i) => {
       const inner = h('div.cage-in', { html: cage(i === m.bird) }, h('div.cloth', { html: CLOTH }));
       const el = h('div.cage', { style: { width: `${size}px`, height: `${ch}px` } }, inner);
@@ -77,16 +84,16 @@ export default {
       box.append(str, el);
       return { el, inner, str, slot: i };
     });
-    const place = (c, [x, y]) => {
-      x = Math.max(size / 2, Math.min(W - size / 2, x));
-      y = Math.max(ch / 2 + 16, Math.min(H - ch / 2 - 2, y));
+    // Moving cages pass in front of the standing ones; among themselves the lower one is in front.
+    const place = (c, [x, y], moving) => {
       c.el.style.transform = `translate(${x - size / 2}px, ${y - ch / 2}px)`;
-      c.el.style.zIndex = 1 + Math.round(y);
+      c.el.style.zIndex = moving ? 1000 + Math.round(y) : 1;
       c.str.style.transform = `translate(${x}px, ${y - ch / 2 + 4 - H}px)`;
     };
     cages.forEach((c) => place(c, slots[c.slot]));
 
-    // Every cage in a move turns round the move's centre, all the same way: a swap crosses over and under.
+    // A swap: the two cages trade places along half an ellipse, one on each side of the line between them,
+    // so they cross over and under (or left and right). Three cages turn round their centre like a wheel.
     let k = 0;
     const turn = () => {
       if (k === m.moves.length) {
@@ -98,27 +105,42 @@ export default {
       const ctr = [0, 1].map((a) => mv.reduce((s, i) => s + slots[i][a], 0) / mv.length);
       const polar = (i) => [Math.hypot(slots[i][0] - ctr[0], slots[i][1] - ctr[1]), Math.atan2(slots[i][1] - ctr[1], slots[i][0] - ctr[0])];
       const go = mv.map((s, i) => {
-        const [r0, a0] = polar(s), [r1, a1] = polar(mv[(i + 1) % mv.length]);
-        return { c: cages.find((c) => c.slot === s), r0, r1, a0, d: (((a1 - a0) % (2 * Math.PI)) + 2 * Math.PI) % (2 * Math.PI) || 2 * Math.PI, to: mv[(i + 1) % mv.length] };
+        const to = mv[(i + 1) % mv.length], [r0, a0] = polar(s), [r1, a1] = polar(to);
+        return { c: cages.find((c) => c.slot === s), from: s, to, r0, r1, a0, d: (((a1 - a0) % (2 * Math.PI)) + 2 * Math.PI) % (2 * Math.PI) || 2 * Math.PI };
       });
-      // Deltas in (0, 2π] sum to 2π when all turn one way; otherwise turn the other way.
+      // Turns of a wheel in (0, 2π] sum to 2π when all go one way; otherwise go the other way. Swaps alternate.
       const back = mv.length === 2 ? k % 2 === 0 : go.reduce((s, g) => s + g.d, 0) > 3 * Math.PI;
       if (back) go.forEach((g) => (g.d -= 2 * Math.PI));
+      // [straight-line point, curve point] per axis at eased time e.
+      const at = (g, e) => {
+        const S = slots[g.from], E = slots[g.to], line = (d) => S[d] + (E[d] - S[d]) * e;
+        if (mv.length === 2) {
+          // Far enough apart sideways to clear a cage's width, or up and down to clear its height.
+          const u = [S[0] - ctr[0], S[1] - ctr[1]], len = Math.hypot(...u);
+          const side = (back ? -1 : 1) * Math.min(len, size / 2 / (Math.abs(u[1]) / len) + 4, arc * len / Math.abs(u[0])) / len;
+          return [0, 1].map((d) => [line(d), ctr[d] + u[d] * Math.cos(Math.PI * e) + (d ? u[0] : -u[1]) * side * Math.sin(Math.PI * e)]);
+        }
+        const rr = g.r0 + (g.r1 - g.r0) * e, a = g.a0 + g.d * e;
+        return [0, 1].map((d) => [line(d), ctr[d] + rr * (d ? Math.sin(a) : Math.cos(a))]);
+      };
+      // Near the edge, flatten the curve toward the straight line until it stays in the box.
+      let fit = 1;
+      for (let i = 1; i < 32; i++) for (const g of go) at(g, i / 32).forEach(([l, c], d) => {
+        if (c < lo[d]) fit = Math.min(fit, (lo[d] - l) / (c - l));
+        if (c > hi[d]) fit = Math.min(fit, (hi[d] - l) / (c - l));
+      });
       let t = 0;
       r.frame((dt) => {
         t = Math.min(1, t + (dt * 1000) / m.ms);
         const e = ease(t);
-        for (const g of go) {
-          const rr = g.r0 + (g.r1 - g.r0) * e, a = g.a0 + g.d * e;
-          place(g.c, [ctr[0] + rr * Math.cos(a), ctr[1] + rr * Math.sin(a)]);
-        }
+        for (const g of go) place(g.c, at(g, e).map(([l, c]) => l + (c - l) * fit), t < 1);
         if (t < 1) return;
         for (const g of go) g.c.slot = g.to;
         r.after(70, turn);
         return false;
       });
     };
-    r.after(1400, () => { box.classList.add('covered'); q.textContent = '잘 따라가!'; r.after(600, turn); });
+    r.after(1200, () => { box.classList.add('covered'); q.textContent = '잘 따라가!'; r.after(500, turn); });
 
     const kick = (el, cls) => { el.classList.remove(cls); void el.offsetWidth; el.classList.add(cls); };
     cages.forEach((c) => onTap(c.el, () => {

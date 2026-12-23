@@ -1,7 +1,7 @@
 /* 새장 셔플 */
 .play[data-game="cage"] .panel { background: radial-gradient(120% 80% at 50% 30%, #ffe9b0, #f4c862 55%, #e0a43e); }
 .cages { align-self: stretch; flex: 1; min-height: 0; position: relative; overflow: hidden; isolation: isolate; }
-.cage-rod { position: absolute; left: 6px; right: 6px; top: 3px; height: 14px; z-index: 900; border-radius: 7px;
+.cage-rod { position: absolute; left: 6px; right: 6px; top: 3px; height: 14px; z-index: 5000; border-radius: 7px;
   background: linear-gradient(#c48a52, #8a5a33); box-shadow: 0 0 0 3px #2a1d48, 0 5px 0 rgba(42, 29, 72, 0.18); }
 .cage-str { position: absolute; left: -1.5px; top: 0; width: 3px; height: 100%; border-radius: 2px; background: #7a4e2c; }
 .cage { position: absolute; left: 0; top: 0; touch-action: none; }
