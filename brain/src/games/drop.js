@@ -74,6 +74,7 @@ export default {
     // Blocks above the gap fall with gravity: measure, move, then play the fall from where they were (FLIP).
     const fall = (x) => {
       const before = els[x].map((el) => el.getBoundingClientRect().top);
+      els[x].forEach((el) => el.getAnimations().forEach((a) => a.cancel()));
       place(x);
       els[x].forEach((el, y) => {
         const dy = before[y] - el.getBoundingClientRect().top;
