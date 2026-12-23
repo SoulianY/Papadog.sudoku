@@ -328,7 +328,6 @@ papadog-podium { color: #fff; }
 .fall { overflow: hidden; }
 .faller { border-radius: 12px; cursor: pointer; padding: 5px; background: #fdf8ec; box-shadow: inset 0 -3px 0 #d8ccb0, 0 0 0 2px #1a1030; }
 .faller.good { filter: drop-shadow(0 0 6px #46e08a); }
-.faller.bad { opacity: 0.4; }
 .play[data-game="sort"] .stage { gap: 8px; }
 .play[data-game="sort"] .fall { touch-action: none; }
 .faller.sort-picked { z-index: 4; pointer-events: none; }
