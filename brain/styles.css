@@ -394,9 +394,9 @@ papadog-podium { color: #fff; }
 .play[data-game="rail"] .btn.rp:disabled { opacity: 0.3; }
 .play[data-game="rail"] .btn.rp.shake { animation: rail-shake 0.36s ease-in-out; }
 .rail { position: relative; }
-/* the gap takes taps over at least 48px even when cells are smaller (gaps never touch each other) */
-.rail.gap { z-index: 1; }
-.rail.gap::before { content: ''; position: absolute; inset: min(0px, calc((100% - 48px) / 2)); }
+/* the board takes taps a little past its edge so a gap on the rim still gets 48px (rail.js picks the nearest gap) */
+.rails { position: relative; isolation: isolate; }
+.rails::before { content: ''; position: absolute; inset: -24px; z-index: -1; }
 .rail.gap.over { background: rgba(255, 201, 60, 0.35); outline-style: solid; }
 .rail.snap svg { animation: rail-snap 0.3s cubic-bezier(0.3, 1.6, 0.5, 1); }
 @keyframes rail-snap { from { transform: scale(1.25); } }

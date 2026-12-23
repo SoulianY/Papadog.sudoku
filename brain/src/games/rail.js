@@ -112,14 +112,20 @@ export default {
       const c = at(x, y), gap = m.gaps.includes(c);
       const el = h(`div.rail${gap ? '.gap' : c ? '' : '.grass'}`, { html: c && !gap ? tile(c.piece) : '' });
       if (c) cells.set(c, el);
-      if (gap) { gapEls.set(el, c); onTap(el, () => (held ? place(c, el) : nudge())); }
+      if (gap) gapEls.set(el, c);
       map.append(el);
     }
     map.append(...sign(m.goal, 'goal'));
     r.stage.append(map);
-    // The open gap nearest a point (within three quarters of a cell).
+    // One tap handler for the board: the tap goes to the nearest open gap, so small cells still take
+    // taps over 48px and gaps that touch at a corner split the space between them.
+    onTap(map, (e) => {
+      const el = gapAt(e.clientX, e.clientY);
+      if (el) held ? place(gapEls.get(el), el) : nudge();
+    });
+    // The open gap nearest a point (within three quarters of a cell, and never under 25px).
     function gapAt(x, y) {
-      let best = null, bd = cs * 0.75;
+      let best = null, bd = Math.max(25, cs * 0.75);
       gapEls.forEach((_, el) => {
         if (!el.classList.contains('gap')) return;
         const b = el.getBoundingClientRect(), d = Math.hypot(x - (b.left + b.width / 2), y - (b.top + b.height / 2));
