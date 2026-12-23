@@ -4,7 +4,8 @@ import { sprite, THINGS, ANIMALS } from '../art.js';
 import { pick, sample, shuffle } from '../rand.js';
 
 // weights: a hidden ranking. Every item but the answer loses (or wins) against someone on a balance,
-// so exactly one item is never beaten and the answer is certain.
+// so exactly one item is never beaten and the answer is certain. From level 5 each item meets only its
+// next in line (A>B, B>C …), so the answer has to be chained together across the balances.
 export function make(level, rng) {
   const n = Math.min(5, 3 + Math.floor(level / 3));
   const items = sample(rng, [...THINGS, ...ANIMALS], n);
@@ -12,8 +13,10 @@ export function make(level, rng) {
   const ask = level < 4 || rng() < 0.5 ? 'heavy' : 'light';
   const better = (a, b) => (ask === 'heavy' ? weight[a] > weight[b] : weight[a] < weight[b]);
   const answer = items.find((a) => items.every((b) => a === b || better(a, b)));
+  const gap = (a, b) => Math.abs(weight[a] - weight[b]);
   const pairs = shuffle(rng, items.filter((a) => a !== answer).map((a) => {
-    const b = pick(rng, items.filter((x) => better(x, a)));
+    const up = items.filter((x) => better(x, a));
+    const b = level < 5 ? pick(rng, up) : up.find((x) => gap(x, a) === 1);
     return rng() < 0.5 ? [a, b] : [b, a];
   }));
   return { items, weight, ask, answer, pairs };
