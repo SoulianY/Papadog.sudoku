@@ -96,7 +96,7 @@ const seams = (cells, stroke) => {
 export function pieceSvg(cells, color) {
   const [w, hgt] = size(cells);
   return `<svg viewBox="0 0 ${w * 100} ${hgt * 100}" overflow="visible">
-    <path class="body" d="${outline(cells)}" fill="${color}" stroke="${O}" stroke-width="8" stroke-linejoin="round"/>
+    <path class="pz-body" d="${outline(cells)}" fill="${color}" stroke="${O}" stroke-width="8" stroke-linejoin="round"/>
     ${cells.map(([x, y]) => `<rect x="${x * 100 + 14}" y="${y * 100 + 14}" width="72" height="72" rx="18" fill="#fff" opacity=".16"/>
       <path d="M${x * 100 + 24} ${y * 100 + 44}q2-18 20-20" fill="none" stroke="#fff" stroke-width="9" stroke-linecap="round" opacity=".6"/>`).join('')}
     ${seams(cells, 'rgba(42,29,72,.35)')}</svg>`;
@@ -110,7 +110,7 @@ export default {
     <g transform="translate(8 54) scale(.2)">${pieceSvg([[0, 0], [0, 1], [1, 1], [2, 1]], '#1fb8c9').replace(/<\/?svg[^>]*>/g, '')}</g>
     <path d="M69 80a12 12 0 1 1 11 8" fill="none" stroke="${O}" stroke-width="5" stroke-linecap="round"/><path d="M83 82l-8 6 8 6z" fill="${O}" stroke="${O}" stroke-width="3"/></svg>`,
   desc: '위의 모양대로 조각을 끌어다 돌려서 맞추기',
-  line: '조각을 끌어다 놓아서<br>위의 모양을 만들어!', hint: '조각을 톡 하면 돌아가요',
+  line: '조각을 끌어다 놓아서<br>위의 모양을 방향까지 똑같이!', hint: '조각을 톡 하면 돌아가요',
   round(r) {
     const m = make(r.level, r.rng);
     const box = h('div.pz');
@@ -126,18 +126,19 @@ export default {
     const trayTop = H - trayH;
 
     const goal = normalize(m.shape), [sw, sh] = size(goal);
-    box.append(h('div.goal', { style: { width: `${sw * tc + 20}px`, height: `${sh * tc + 20}px`, left: `${Math.round((W - sw * tc) / 2 - 10)}px`, top: `${Math.round(18 + (N - sh) * tc / 2)}px` },
+    const goalEl = h('div.pz-goal', { style: { width: `${sw * tc + 20}px`, height: `${sh * tc + 20}px`, left: `${Math.round((W - sw * tc) / 2 - 10)}px`, top: `${Math.round(18 + (N - sh) * tc / 2)}px` },
       html: `<svg viewBox="-4 -4 ${sw * 100 + 8} ${sh * 100 + 8}"><path d="${outline(goal, 16)}" fill="${O}"/>${seams(goal, 'rgba(253,248,236,.3)')}</svg>` },
-    h('b', {}, '이 모양!')));
+    h('b', {}, '이 모양, 방향도 똑같이!'));
+    box.append(goalEl);
     const slots = [];
     for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) slots.push(`<rect x="${x * 100 + 8}" y="${y * 100 + 8}" width="84" height="84" rx="16"/>`);
-    const board = h('div.board', { style: { left: `${bx - 8}px`, top: `${by - 8}px`, width: `${N * cs + 16}px`, height: `${N * cs + 16}px` },
+    const board = h('div.pz-board', { style: { left: `${bx - 8}px`, top: `${by - 8}px`, width: `${N * cs + 16}px`, height: `${N * cs + 16}px` },
       html: `<svg viewBox="0 0 ${N * 100} ${N * 100}">${slots.join('')}</svg>` });
-    const ghost = h('div.ghost');
-    box.append(board, ghost, h('div.tray', { style: { top: `${trayTop}px` } }));
+    const ghost = h('div.pz-ghost');
+    box.append(board, ghost, h('div.pz-tray', { style: { top: `${trayTop}px` } }));
 
     const pieces = m.pieces.map((cells, i) => {
-      const el = h('div.piece');
+      const el = h('div.pz-piece');
       box.append(el);
       return { cells, el, color: COLORS[i % COLORS.length], at: null, x: 0, y: 0 };
     });
@@ -174,7 +175,7 @@ export default {
       p.el.style.transform = `translate(${x}px, ${y}px)`;
     };
     const rest = (p) => {
-      p.el.classList.toggle('home', !p.at);
+      p.el.classList.toggle('pz-home', !p.at);
       if (p.at) return move(p, bx + p.at[0] * cs, by + p.at[1] * cs, cs);
       const [w, hgt] = size(p.cells);
       move(p, p.home[0] - (w * ts) / 2, p.home[1] - (hgt * ts) / 2, ts);
@@ -190,12 +191,14 @@ export default {
       if (pieces.some((p) => !p.at)) return;
       const built = pieces.flatMap((p) => p.cells.map(([x, y]) => [p.at[0] + x, p.at[1] + y]));
       if (same(built, m.shape)) {
-        board.classList.add('win');
+        board.classList.add('pz-win');
         pieces.forEach((p, i) => p.el.firstChild.animate([{ transform: 'scale(1)' }, { transform: 'scale(1.14)' }, { transform: 'scale(1)' }], { duration: 320, delay: i * 50, easing: 'ease-out' }));
         r.right();
       } else {
         navigator.vibrate?.(20);
+        board.classList.remove('pz-bad'); void board.offsetWidth; board.classList.add('pz-bad');
         board.animate([{ transform: 'translateX(0)' }, { transform: 'translateX(-7px)' }, { transform: 'translateX(6px)' }, { transform: 'translateX(-3px)' }, { transform: 'translateX(0)' }], { duration: 300 });
+        goalEl.animate([{ transform: 'scale(1)' }, { transform: 'scale(1.18) rotate(-4deg)' }, { transform: 'scale(.96) rotate(3deg)' }, { transform: 'scale(1)' }], { duration: 420, easing: 'ease-out' });
       }
     };
     layout();
@@ -209,13 +212,14 @@ export default {
         p.el.setPointerCapture(e.pointerId);
         const rect = box.getBoundingClientRect();
         drag = { sx: e.clientX, sy: e.clientY, ox: e.clientX - rect.left - p.x, oy: e.clientY - rect.top - p.y, moved: false };
-        p.el.classList.add('held');
+        p.el.classList.add('pz-held');
       });
       p.el.addEventListener('pointermove', (e) => {
         if (!drag) return;
         if (!drag.moved && Math.hypot(e.clientX - drag.sx, e.clientY - drag.sy) > 6) {
           drag.moved = true;
-          p.el.classList.add('lift');
+          p.el.classList.add('pz-lift');
+          board.classList.remove('pz-bad');
           if (!p.at) { // from the tray: grow to board size and float above the finger
             const [w, hgt] = size(p.cells);
             drag.ox = (w * cs) / 2; drag.oy = (hgt * cs) / 2 + (e.pointerType === 'touch' ? cs * 0.9 : 0);
@@ -227,7 +231,7 @@ export default {
         move(p, e.clientX - rect.left - drag.ox, e.clientY - rect.top - drag.oy, cs);
         const [gx, gy] = snap(p);
         const ok = fits(p, gx, gy);
-        ghost.classList.toggle('on', ok);
+        ghost.classList.toggle('pz-on', ok);
         if (ok) {
           const [w, hgt] = size(p.cells);
           Object.assign(ghost.style, { width: `${w * cs}px`, height: `${hgt * cs}px`, transform: `translate(${bx + gx * cs}px, ${by + gy * cs}px)` });
@@ -236,15 +240,15 @@ export default {
       });
       const up = () => {
         if (!drag) return;
-        p.el.classList.remove('held', 'lift');
-        ghost.classList.remove('on');
+        p.el.classList.remove('pz-held', 'pz-lift');
+        ghost.classList.remove('pz-on');
         if (!drag.moved) { // tap: turn it, in place if it still fits there
           p.cells = turn(p.cells);
           if (p.at && !fits(p, ...p.at)) p.at = null;
           pop(paint(p), [{ transform: 'rotate(-90deg)' }, { transform: 'none' }], 240);
           drag = null;
           layout();
-          pieces.forEach((q) => q === p || q.at || q.el.classList.contains('held') || rest(q));
+          pieces.forEach((q) => q === p || q.at || q.el.classList.contains('pz-held') || rest(q));
           rest(p);
         } else {
           const [gx, gy] = snap(p);
