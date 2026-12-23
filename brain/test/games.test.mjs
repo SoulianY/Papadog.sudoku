@@ -101,9 +101,10 @@ test('블록 덜기: every target column can be reached by removing blocks', () 
   assert.ok(m.start.some((col, i) => col.join() !== m.target[i].join()));
 }));
 
-test('주제 골라 담기: 3–6 of the 10 pictures fit the topic', () => each(sort, (m) => {
+test('주제 골라 담기: 3–6 of the 10 pictures fit the topic, one tray slot each', () => each(sort, (m) => {
   const fit = m.items.filter((id) => m.topic.ids.includes(id)).length;
   assert.ok(fit >= 3 && fit <= 6);
+  assert.equal(m.fit, fit);
 }));
 
 test('블록 세기: the answer is the block count, among four different choices; turning keeps the count', () => each(cube, (m) => {
