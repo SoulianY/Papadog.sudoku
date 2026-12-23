@@ -315,6 +315,30 @@ papadog-podium { color: #fff; }
 .faller { border-radius: 12px; cursor: pointer; padding: 5px; background: #fdf8ec; box-shadow: inset 0 -3px 0 #d8ccb0, 0 0 0 2px #1a1030; }
 .faller.good { filter: drop-shadow(0 0 6px #46e08a); }
 .faller.bad { opacity: 0.4; }
+.play[data-game="sort"] .stage { gap: 8px; }
+.play[data-game="sort"] .fall { touch-action: none; }
+.faller.sort-picked { z-index: 4; pointer-events: none; }
+.faller.sort-bad { background: #ffe1dc; box-shadow: inset 0 -3px 0 #e8a89e, 0 0 0 2px #b8281c, 0 0 10px var(--danger); animation: sort-shake 0.26s ease-in-out; }
+.sort-mark { position: absolute; right: -10px; top: -10px; width: 26px; height: 26px; animation: sort-pop 0.25s cubic-bezier(.3, 1.6, .5, 1); }
+.sort-mark svg, .sort-bin svg { display: block; width: 100%; height: 100%; }
+@keyframes sort-pop { from { transform: scale(0); } }
+@keyframes sort-shake { 25% { translate: -6px 0; } 50% { translate: 6px 0; } 75% { translate: -4px 0; } }
+.sort-tray { position: relative; z-index: 3; align-self: stretch; flex-shrink: 0; display: flex; align-items: center; gap: 8px; padding: 8px; border-radius: 14px;
+  background: linear-gradient(#232b66, #151a42); box-shadow: inset 0 0 0 2px var(--neon), 0 0 0 2px var(--line), 0 0 12px rgba(85, 227, 255, 0.4); }
+.sort-slots { flex: 1; min-width: 0; display: grid; justify-content: center; gap: 5px; }
+.sort-slot { position: relative; min-width: 0; aspect-ratio: 1; display: grid; place-items: center; border-radius: 10px; background: rgba(12, 16, 48, 0.6); border: 2px dashed rgba(85, 227, 255, 0.55); }
+.sort-slot.sort-got, .sort-slot.sort-lost { border: 0; animation: sort-land 0.32s cubic-bezier(.3, 1.6, .5, 1); }
+.sort-slot.sort-got { background: var(--cream); box-shadow: inset 0 0 0 2px var(--ok), 0 0 8px var(--ok); }
+.sort-slot.sort-lost { background: #ffd2cc; box-shadow: inset 0 0 0 2px var(--danger); }
+.sort-slot .sprite { width: 80%; height: 80%; }
+.sort-slot.sort-lost .sprite { opacity: 0.45; }
+.sort-slot > svg { position: absolute; right: -5px; bottom: -5px; width: 45%; height: 45%; }
+@keyframes sort-land { from { transform: scale(1.35); } }
+.sort-bin { position: relative; width: 44px; height: 44px; flex-shrink: 0; padding: 7px; border-radius: 12px; background: #3a1630; box-shadow: inset 0 0 0 2px var(--danger), 0 0 8px rgba(255, 91, 91, 0.5); }
+.sort-bin b { position: absolute; right: -8px; top: -8px; min-width: 24px; height: 24px; padding: 0 6px; display: grid; place-items: center; border-radius: 12px;
+  font: 800 14px G; color: #fff; background: var(--danger); box-shadow: 0 0 0 2px var(--line); font-variant-numeric: tabular-nums; }
+.sort-bin b:empty { display: none; }
+.sort-bin.sort-bump { animation: sort-land 0.32s cubic-bezier(.3, 1.6, .5, 1); }
 
 /* 블록 세기 */
 .btn.turn { min-height: 52px; padding: 4px 16px 12px; flex-shrink: 0; font-size: 17px; }
