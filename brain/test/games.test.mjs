@@ -170,6 +170,20 @@ test('빈 조각 찾기: the picture mirrors itself, the hole sits on one side, 
   assert.equal(m.choices.filter((c) => JSON.stringify(c) === JSON.stringify(m.answer)).length, 1);
 }));
 
+test('빈 조각 찾기: a busy hole, pieces clearly apart, repaints in far colours', () => each(patch, (m) => {
+  const hole = m.pic.slice(m.hy, m.hy + m.k).flatMap((row) => row.slice(m.hx, m.hx + m.k));
+  assert.deepEqual(m.answer.flat(), hole);
+  assert.ok(patch.busy(hole));
+  for (const a of m.choices) for (const b of m.choices) if (a !== b) assert.ok(patch.gap(a, b) >= patch.near(m.k));
+  for (const c of m.painted) c.flat().forEach((f, i) => { if (f !== hole[i]) assert.ok(patch.far(f, hole[i])); });
+}));
+
+test('빈 조각 찾기: colours closer than 140 never count as far', () => {
+  assert.equal(patch.far(0, 1), false); // red and yellow
+  assert.equal(patch.far(0, 2), true);
+  assert.ok(!patch.busy([1, 1, 1, 2]) && patch.busy([1, 1, 2, 3]) && patch.busy([1, 1, 2, 2]));
+});
+
 test('틀린 곳 찾기: the pictures differ exactly at the marked places', () => each(diff, (m) => {
   m.a.forEach((id, i) => assert.equal(id !== m.b[i], m.diffs.includes(i)));
 }));
