@@ -9,11 +9,16 @@ const randomFace = (rng) => Object.fromEntries(FACE_KEYS.map((k) => [k, int(rng,
 const look = (f) => ({ ...f, glasses: FACE.glasses[f.glasses], beard: FACE.beard[f.beard], hat: f.hat === 0 ? null : f.hat });
 export const ASK = { glasses: '안경 쓴', hat: '모자 쓴', beard: '수염 난' };
 
-// A copy of f with `times` features (never `keep`) moved to another value.
+// Under a hat with no beard only a sliver of hair shows, so hair colour does not tell faces apart.
+const hidesHair = (f) => f.hat !== 0 && f.beard === 0;
+const visible = (f) => (hidesHair(f) ? { ...f, hair: -1 } : f);
+export const looksSame = (a, b) => sameFace(visible(a), visible(b));
+
+// A copy of f with `times` features (never `keep`, nor hidden hair) moved to another value.
 function nudge(rng, f, times, keep) {
   const g = { ...f };
   for (let c = times; c > 0; c--) {
-    const k = pick(rng, FACE_KEYS.filter((x) => x !== keep));
+    const k = pick(rng, FACE_KEYS.filter((x) => x !== keep && !(x === 'hair' && hidesHair(g))));
     g[k] = (g[k] + int(rng, 1, FACE[k].length - 1)) % FACE[k].length;
   }
   return g;
@@ -24,7 +29,7 @@ export function make(level, rng) {
   const k = level >= 6 ? 4 : 3; // montage cards
   const speed = 170 + 40 * level; // px per second
   const changes = level >= 6 ? 1 : 2;
-  const fresh = (list, f) => !list.some((s) => sameFace(s, f));
+  const fresh = (list, f) => !list.some((s) => looksSame(s, f));
   if (level >= 3 && rng() < 0.6) {
     // Exactly one passenger has the asked feature. Cards: that passenger, look-alikes with the
     // feature who never passed, and maybe a passenger without it.
@@ -111,16 +116,16 @@ export default {
   round(r) {
     const m = make(r.level, r.rng);
     const t = trainSvg(m.seen);
-    const train = h('div.train', { html: t.html });
-    const scene = h('div.scene', { html: SCENE }, train);
-    const photo = h('div.photo', { html: shadow(m.kind === 'cond' ? m.feat : null) });
-    const shot = h('div.shot', {}, photo);
+    const train = h('div.faces-train', { html: t.html });
+    const scene = h('div.faces-scene', { html: SCENE }, train);
+    const photo = h('div.faces-photo', { html: shadow(m.kind === 'cond' ? m.feat : null) });
+    const shot = h('div.faces-shot', {}, photo);
     const q = h('div.q', {}, '승객 얼굴을 잘 봐요!');
     r.stage.append(q, scene, shot);
     const cards = m.choices.map((f) => {
       const b = btn('', () => {
         if (!r.live) return;
-        const ok = sameFace(f, m.answer);
+        const ok = f === m.answer;
         b.classList.add(ok ? 'hit' : 'bad');
         if (!ok) cards[m.choices.indexOf(m.answer)].classList.add('ans');
         photo.innerHTML = face(look(m.answer));
@@ -151,7 +156,7 @@ export default {
 };
 
 // Backdrop: sky, clouds, hills and the track the train runs on (rail 18px above the bottom).
-const SCENE = `<svg class="bg" viewBox="0 0 360 170" preserveAspectRatio="xMidYMax slice">
+const SCENE = `<svg class="faces-bg" viewBox="0 0 360 170" preserveAspectRatio="xMidYMax slice">
 <rect width="360" height="170" fill="#bfe6ff"/>
 <path d="M40 40a12 12 0 0 1 22-6a10 10 0 0 1 16 8h-38z" fill="#fff"/><path d="M250 28a14 14 0 0 1 26-6a10 10 0 0 1 16 8h-42z" fill="#fff"/>
 <path d="M0 120C40 84 80 86 120 108S200 70 250 96S330 84 360 100V170H0Z" fill="#a6dc8f"/>

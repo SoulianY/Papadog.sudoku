@@ -84,7 +84,9 @@ test('거꾸로 따라쟁이: the answer is the sequence reversed, no picture tw
 test('창밖 얼굴: exactly one montage card fits the question', () => each(faces, (m, level) => {
   assert.ok(uniq(m.seen) && uniq(m.choices));
   assert.equal(m.choices.length, level >= 6 ? 4 : 3);
-  const fits = (f) => m.seen.some((s) => sameFace(s, f)) && (m.kind === 'seen' || f[m.feat] !== 0);
+  // Cards must look different on screen, from each other and (but the answer) from every passenger.
+  m.choices.forEach((f, i) => m.choices.slice(i + 1).forEach((g) => assert.ok(!faces.looksSame(f, g))));
+  const fits = (f) => m.seen.some((s) => faces.looksSame(s, f)) && (m.kind === 'seen' || f[m.feat] !== 0);
   assert.deepEqual(m.choices.filter(fits), [m.answer]);
   if (m.kind === 'cond') assert.ok(m.choices.filter((f) => f[m.feat] !== 0).length >= 2); // the feature alone does not give it away
 }));
